@@ -1,0 +1,5406 @@
+{
+  "s1007": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400001": {
+        "rect": [
+          567.52,
+          3449.6,
+          13.62,
+          12.11,
+          -1.1694
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83451/169268",
+        "front": [
+          560.99,
+          3463.9
+        ]
+      },
+      "-400003": {
+        "rect": [
+          612.35,
+          3467.3,
+          12.1,
+          10.96,
+          0.2269
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83451/169268",
+        "front": [
+          604.77,
+          3483.89
+        ]
+      },
+      "-400004": {
+        "rect": [
+          669.48,
+          3474.48,
+          12.49,
+          11.73,
+          0.5934
+        ],
+        "kind": "house",
+        "roof": "31568f",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83451/169269"
+      },
+      "-400005": {
+        "rect": [
+          706.19,
+          3512.31,
+          14.0,
+          11.73,
+          -0.8203
+        ],
+        "kind": "house",
+        "roof": "71504b",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83452/169269",
+        "front": [
+          694.55,
+          3524.88
+        ]
+      },
+      "-400007": {
+        "rect": [
+          562.78,
+          3483.94,
+          9.08,
+          7.56,
+          -1.117
+        ],
+        "kind": "house",
+        "roof": "284673",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83451/169268",
+        "front": [
+          570.04,
+          3468.03
+        ]
+      },
+      "-400009": {
+        "rect": [
+          693.32,
+          3566.78,
+          12.49,
+          11.73,
+          0.384
+        ],
+        "kind": "house",
+        "roof": "71504b",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83452/169269",
+        "front": [
+          706.2,
+          3577.59
+        ]
+      }
+    }
+  },
+  "s1014": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400246": {
+        "rect": [
+          2218.99,
+          442.36,
+          13.98,
+          9.83,
+          0.4712
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83417/169287",
+        "front": [
+          2210.87,
+          457.34
+        ]
+      },
+      "-400247": {
+        "rect": [
+          2252.89,
+          463.69,
+          16.57,
+          9.31,
+          0.4014
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83417/169287",
+        "front": [
+          2246.43,
+          476.14
+        ]
+      },
+      "-400250": {
+        "rect": [
+          2324.1,
+          497.71,
+          13.98,
+          8.79,
+          0.4189
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83418/169288",
+        "front": [
+          2315.46,
+          512.95
+        ]
+      },
+      "-400251": {
+        "rect": [
+          2371.69,
+          530.1,
+          12.84,
+          7.13,
+          0.4014
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83418/169288",
+        "front": [
+          2364.26,
+          541.29
+        ]
+      },
+      "-400252": {
+        "rect": [
+          2393.64,
+          539.62,
+          16.47,
+          8.69,
+          -1.1694
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83418/169288",
+        "front": [
+          2383.88,
+          554.32
+        ]
+      },
+      "-400253": {
+        "rect": [
+          2407.46,
+          548.92,
+          16.06,
+          8.79,
+          -1.1345
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83418/169289",
+        "front": [
+          2397.76,
+          563.53
+        ]
+      },
+      "-400254": {
+        "rect": [
+          2437.65,
+          563.1,
+          15.53,
+          11.9,
+          -1.2741
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83418/169289",
+        "front": [
+          2431.18,
+          578.86
+        ]
+      },
+      "-400255": {
+        "rect": [
+          2457.69,
+          572.2,
+          12.43,
+          11.9,
+          0.2618
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83419/169289",
+        "front": [
+          2451.53,
+          587.21
+        ]
+      },
+      "-400256": {
+        "rect": [
+          2421.01,
+          590.03,
+          11.91,
+          10.34,
+          0.4363
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83419/169289",
+        "front": [
+          2426.4,
+          576.9
+        ]
+      },
+      "-400257": {
+        "rect": [
+          2442.67,
+          598.06,
+          16.57,
+          8.8,
+          0.4189
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83419/169289",
+        "front": [
+          2447.76,
+          585.66
+        ]
+      }
+    }
+  },
+  "s1022": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400324": {
+        "rect": [
+          2553.59,
+          1131.51,
+          14.68,
+          11.73,
+          0.3665
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83425/169290"
+      },
+      "-400325": {
+        "rect": [
+          2573.65,
+          1154.97,
+          11.74,
+          9.28,
+          0.0698
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83425/169291",
+        "front": [
+          2591.78,
+          1140.07
+        ]
+      },
+      "-400326": {
+        "rect": [
+          2599.09,
+          1177.45,
+          11.25,
+          9.29,
+          0.0698
+        ],
+        "kind": "house",
+        "roof": "914841",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83425/169291",
+        "front": [
+          2613.06,
+          1165.97
+        ]
+      }
+    }
+  },
+  "s1026": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400213": {
+        "rect": [
+          2540.02,
+          219.41,
+          10.87,
+          8.28,
+          0.2967
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169290",
+        "front": [
+          2553.26,
+          224.63
+        ]
+      },
+      "-400214": {
+        "rect": [
+          2535.88,
+          234.93,
+          12.42,
+          9.83,
+          0.384
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169290",
+        "front": [
+          2547.41,
+          239.47
+        ]
+      },
+      "-400215": {
+        "rect": [
+          2526.04,
+          249.93,
+          13.46,
+          9.31,
+          0.4538
+        ],
+        "kind": "house",
+        "roof": "487261",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169290",
+        "front": [
+          2540.97,
+          255.81
+        ]
+      },
+      "-400216": {
+        "rect": [
+          2555.38,
+          246.94,
+          11.91,
+          8.79,
+          0.4538
+        ],
+        "kind": "house",
+        "roof": "a83e3d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169290"
+      },
+      "-400217": {
+        "rect": [
+          2544.16,
+          277.86,
+          12.43,
+          8.8,
+          0.4712
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169290",
+        "front": [
+          2533.88,
+          273.81
+        ]
+      },
+      "-400218": {
+        "rect": [
+          2561.25,
+          226.65,
+          8.71,
+          7.15,
+          0.3491
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169290",
+        "front": [
+          2553.65,
+          223.65
+        ]
+      }
+    }
+  },
+  "s1034": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400080": {
+        "rect": [
+          2647.37,
+          -576.15,
+          13.31,
+          9.71,
+          -0.2269
+        ],
+        "kind": "house",
+        "roof": "31568f",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83406/169291"
+      },
+      "-400081": {
+        "rect": [
+          2657.61,
+          -453.98,
+          15.35,
+          12.27,
+          -0.5934
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83407/169291",
+        "front": [
+          2673.29,
+          -464.01
+        ]
+      },
+      "-400082": {
+        "rect": [
+          2669.89,
+          -438.64,
+          13.31,
+          8.69,
+          -0.6109
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83407/169292",
+        "front": [
+          2683.82,
+          -447.54
+        ]
+      },
+      "-400083": {
+        "rect": [
+          2693.95,
+          -448.86,
+          11.26,
+          8.17,
+          -0.5934
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83407/169292",
+        "front": [
+          2686.16,
+          -443.88
+        ]
+      },
+      "-400084": {
+        "rect": [
+          2683.2,
+          -410.52,
+          16.89,
+          8.18,
+          -0.5934
+        ],
+        "kind": "house",
+        "roof": "a83e3d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83407/169292",
+        "front": [
+          2699.9,
+          -425.83
+        ]
+      },
+      "-400085": {
+        "rect": [
+          2701.11,
+          -390.59,
+          11.26,
+          9.72,
+          -0.6283
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83408/169292",
+        "front": [
+          2718.01,
+          -406.08
+        ]
+      },
+      "-400086": {
+        "rect": [
+          2721.58,
+          -378.32,
+          14.33,
+          9.72,
+          0.6458
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83408/169292",
+        "front": [
+          2733.47,
+          -389.22
+        ]
+      },
+      "-400087": {
+        "rect": [
+          2633.26,
+          -671.21,
+          17.17,
+          10.18,
+          0.5061
+        ],
+        "kind": "house",
+        "roof": "a83e3d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83405/169291",
+        "front": [
+          2618.17,
+          -677.34
+        ]
+      },
+      "-400088": {
+        "rect": [
+          2621.99,
+          -652.99,
+          12.34,
+          7.51,
+          0.5061
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83405/169291",
+        "front": [
+          2610.22,
+          -657.77
+        ]
+      },
+      "-400089": {
+        "rect": [
+          2636.48,
+          -607.96,
+          12.88,
+          8.57,
+          1.0821
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83405/169291",
+        "front": [
+          2649.09,
+          -613.96
+        ]
+      },
+      "-400090": {
+        "rect": [
+          2676.73,
+          -479.33,
+          10.73,
+          9.11,
+          1.0123
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83407/169292",
+        "front": [
+          2667.34,
+          -473.32
+        ]
+      },
+      "-400091": {
+        "rect": [
+          2861.33,
+          -368.38,
+          15.56,
+          10.72,
+          0.0698
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83408/169294",
+        "front": [
+          2863.42,
+          -354.34
+        ]
+      },
+      "-400093": {
+        "rect": [
+          2823.23,
+          -320.14,
+          23.61,
+          12.87,
+          -0.7156
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83408/169293"
+      },
+      "-400094": {
+        "rect": [
+          2884.29,
+          -323.46,
+          16.03,
+          9.04,
+          0.4189
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83408/169294",
+        "front": [
+          2896.88,
+          -321.38
+        ]
+      },
+      "-400095": {
+        "rect": [
+          2877.96,
+          -277.79,
+          16.1,
+          11.79,
+          0.733
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83409/169294",
+        "front": [
+          2897.48,
+          -284.57
+        ]
+      },
+      "-400096": {
+        "rect": [
+          2880.64,
+          -253.14,
+          13.96,
+          7.51,
+          0.2793
+        ],
+        "kind": "house",
+        "roof": "914841",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83409/169294"
+      },
+      "-400097": {
+        "rect": [
+          2924.53,
+          -241.73,
+          11.74,
+          10.11,
+          -0.1745
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83409/169294",
+        "front": [
+          2916.05,
+          -233.91
+        ]
+      },
+      "-400098": {
+        "rect": [
+          2968.11,
+          -235.98,
+          12.88,
+          11.25,
+          -0.1396
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83409/169295",
+        "front": [
+          2970.45,
+          -221.32
+        ]
+      },
+      "-400100": {
+        "rect": [
+          2936.45,
+          -194.71,
+          13.42,
+          9.65,
+          -0.1745
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169295",
+        "front": [
+          2933.15,
+          -215.36
+        ]
+      }
+    }
+  },
+  "s1035": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400142": {
+        "rect": [
+          3362,
+          56.69,
+          16.1,
+          10.72,
+          -0.6283
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83413/169299",
+        "front": [
+          3373.86,
+          46.39
+        ]
+      },
+      "-400143": {
+        "rect": [
+          3384,
+          79.74,
+          13.95,
+          10.19,
+          -0.4887
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83413/169300",
+        "front": [
+          3394.73,
+          70.43
+        ]
+      },
+      "-400144": {
+        "rect": [
+          3416.73,
+          105.47,
+          12.82,
+          11.19,
+          -0.6109
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83413/169300",
+        "front": [
+          3424.08,
+          97.15
+        ]
+      },
+      "-400146": {
+        "rect": [
+          3341.61,
+          -13.53,
+          15.02,
+          11.26,
+          0.8203
+        ],
+        "kind": "house",
+        "roof": "a83e3d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83412/169299",
+        "front": [
+          3330.33,
+          -3.74
+        ]
+      },
+      "-400147": {
+        "rect": [
+          3381.32,
+          33.64,
+          15.56,
+          12.33,
+          0.9599
+        ],
+        "kind": "house",
+        "roof": "af9371",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83412/169300",
+        "front": [
+          3370.75,
+          42.82
+        ]
+      },
+      "-400148": {
+        "rect": [
+          3407.61,
+          64.73,
+          17.64,
+          10.11,
+          -0.576
+        ],
+        "kind": "house",
+        "roof": "508db6",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83413/169300",
+        "front": [
+          3398.74,
+          74.77
+        ]
+      },
+      "-400149": {
+        "rect": [
+          3420.49,
+          76.53,
+          11.81,
+          9.11,
+          -0.6632
+        ],
+        "kind": "house",
+        "roof": "376584",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83413/169300",
+        "front": [
+          3411.83,
+          86.33
+        ]
+      },
+      "-400150": {
+        "rect": [
+          3434.44,
+          91.54,
+          10.73,
+          8.57,
+          0.733
+        ],
+        "kind": "house",
+        "roof": "914841",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83413/169300",
+        "front": [
+          3427.12,
+          99.83
+        ]
+      },
+      "-400151": {
+        "rect": [
+          3449.47,
+          102.79,
+          11.27,
+          8.58,
+          0.7679
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83413/169300",
+        "front": [
+          3441.14,
+          112.22
+        ]
+      },
+      "-400152": {
+        "rect": [
+          3467.18,
+          110.3,
+          13.95,
+          10.72,
+          0.6807
+        ],
+        "kind": "house",
+        "roof": "71504b",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83413/169301",
+        "front": [
+          3454.82,
+          124.29
+        ]
+      }
+    }
+  },
+  "s1038": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400259": {
+        "rect": [
+          3010.83,
+          782.48,
+          12.23,
+          10.27,
+          0.6632
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83421/169295"
+      },
+      "-400260": {
+        "rect": [
+          3020.77,
+          827.98,
+          12.72,
+          10.27,
+          0.6458
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83421/169296",
+        "front": [
+          3032.67,
+          814.73
+        ]
+      },
+      "-400262": {
+        "rect": [
+          3046.69,
+          851.93,
+          12.72,
+          9.78,
+          0.6632
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83422/169296",
+        "front": [
+          3058.92,
+          838.3
+        ]
+      },
+      "-400263": {
+        "rect": [
+          3059.41,
+          859.75,
+          12.72,
+          8.8,
+          0.733
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83422/169296",
+        "front": [
+          3069.86,
+          848.11
+        ]
+      },
+      "-400264": {
+        "rect": [
+          3068.42,
+          869.17,
+          10.6,
+          6.68,
+          0.576
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83422/169296",
+        "front": [
+          3078.84,
+          856.18
+        ]
+      }
+    }
+  },
+  "s1047": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400166": {
+        "rect": [
+          3295.48,
+          346.14,
+          13.47,
+          10.86,
+          -0.5411
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83416/169299",
+        "front": [
+          3290.22,
+          335.43
+        ]
+      },
+      "-400167": {
+        "rect": [
+          3319.82,
+          330.62,
+          10.78,
+          8.19,
+          -0.2793
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83416/169299",
+        "front": [
+          3315.97,
+          322.78
+        ]
+      },
+      "-400168": {
+        "rect": [
+          3333.51,
+          329.59,
+          12.43,
+          10.34,
+          -0.5061
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83416/169299",
+        "front": [
+          3328.05,
+          317.96
+        ]
+      },
+      "-400169": {
+        "rect": [
+          3347.78,
+          324.42,
+          13.98,
+          9.82,
+          -0.3665
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83416/169299",
+        "front": [
+          3344.33,
+          313.03
+        ]
+      },
+      "-400170": {
+        "rect": [
+          3363.83,
+          319.24,
+          12.95,
+          9.83,
+          -0.4014
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83416/169299",
+        "front": [
+          3360.47,
+          308.14
+        ]
+      },
+      "-400171": {
+        "rect": [
+          3382.47,
+          315.11,
+          12.95,
+          9.82,
+          -0.2618
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83416/169300",
+        "front": [
+          3378.69,
+          302.62
+        ]
+      },
+      "-400172": {
+        "rect": [
+          3416.65,
+          300.62,
+          15.01,
+          11.38,
+          -0.576
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169300",
+        "front": [
+          3409.48,
+          290.06
+        ]
+      },
+      "-400173": {
+        "rect": [
+          3438.4,
+          288.21,
+          12.94,
+          10.34,
+          -0.6807
+        ],
+        "kind": "house",
+        "roof": "487261",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169300",
+        "front": [
+          3430.14,
+          276.04
+        ]
+      },
+      "-400174": {
+        "rect": [
+          3365.39,
+          294.41,
+          12.42,
+          10.35,
+          0.4189
+        ],
+        "kind": "house",
+        "roof": "71504b",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169299",
+        "front": [
+          3368.78,
+          305.62
+        ]
+      },
+      "-400176": {
+        "rect": [
+          3472.05,
+          264.41,
+          11.91,
+          9.83,
+          0.733
+        ],
+        "kind": "house",
+        "roof": "914841",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169301",
+        "front": [
+          3464.25,
+          252.91
+        ]
+      }
+    }
+  },
+  "s1051": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400266": {
+        "rect": [
+          2703.28,
+          765.42,
+          13.21,
+          10.27,
+          0.576
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83421/169292",
+        "front": [
+          2713.94,
+          754.36
+        ]
+      },
+      "-400267": {
+        "rect": [
+          2722.85,
+          781.06,
+          10.76,
+          8.31,
+          0.6109
+        ],
+        "kind": "house",
+        "roof": "487261",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83421/169292",
+        "front": [
+          2731.9,
+          771.67
+        ]
+      },
+      "-400268": {
+        "rect": [
+          2756.12,
+          760.53,
+          14.18,
+          8.8,
+          -0.8378
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83421/169293"
+      },
+      "-400269": {
+        "rect": [
+          2773.24,
+          780.08,
+          16.63,
+          9.78,
+          0.6807
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83421/169293",
+        "front": [
+          2759.79,
+          796.05
+        ]
+      },
+      "-400270": {
+        "rect": [
+          2801.12,
+          802.08,
+          14.68,
+          11.24,
+          0.6458
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83421/169293",
+        "front": [
+          2786.94,
+          818.91
+        ]
+      },
+      "-400272": {
+        "rect": [
+          2759.05,
+          814.3,
+          13.21,
+          9.28,
+          -0.7679
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83421/169293",
+        "front": [
+          2768.35,
+          803.26
+        ]
+      },
+      "-400273": {
+        "rect": [
+          2770.3,
+          824.56,
+          11.74,
+          7.82,
+          0.6109
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83421/169293",
+        "front": [
+          2779.99,
+          813.06
+        ]
+      },
+      "-400275": {
+        "rect": [
+          2688.61,
+          791.33,
+          12.23,
+          8.79,
+          -0.9076
+        ],
+        "kind": "house",
+        "roof": "914841",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83421/169292"
+      }
+    }
+  },
+  "s1054": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400043": {
+        "rect": [
+          2375.33,
+          -192.66,
+          14.17,
+          12.13,
+          0.576
+        ],
+        "kind": "house",
+        "roof": "a83e3d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169288",
+        "front": [
+          2389.67,
+          -183.56
+        ]
+      },
+      "-400044": {
+        "rect": [
+          2361.67,
+          -175.98,
+          18.72,
+          13.14,
+          0.6283
+        ],
+        "kind": "house",
+        "roof": "a83e3d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169288",
+        "front": [
+          2378.2,
+          -165.49
+        ]
+      },
+      "-400045": {
+        "rect": [
+          2346.99,
+          -152.23,
+          17.21,
+          12.13,
+          0.576
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169288",
+        "front": [
+          2363.25,
+          -141.92
+        ]
+      },
+      "-400046": {
+        "rect": [
+          2336.37,
+          -137.57,
+          16.7,
+          13.14,
+          0.5236
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83411/169288",
+        "front": [
+          2353.56,
+          -126.66
+        ]
+      },
+      "-400047": {
+        "rect": [
+          2325.24,
+          -111.79,
+          12.14,
+          11.12,
+          0.6458
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83411/169288",
+        "front": [
+          2338.71,
+          -103.24
+        ]
+      },
+      "-400048": {
+        "rect": [
+          2311.58,
+          -93.6,
+          16.19,
+          12.13,
+          0.5585
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83411/169288",
+        "front": [
+          2326.56,
+          -84.1
+        ]
+      },
+      "-400050": {
+        "rect": [
+          2378.36,
+          -141.61,
+          13.16,
+          9.6,
+          -0.6109
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169288",
+        "front": [
+          2367.45,
+          -148.54
+        ]
+      },
+      "-400051": {
+        "rect": [
+          2387.76,
+          -163.02,
+          12.01,
+          7.45,
+          -0.6632
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169288",
+        "front": [
+          2379.83,
+          -168.06
+        ]
+      },
+      "-400052": {
+        "rect": [
+          2391.47,
+          -208.59,
+          14.33,
+          10.22,
+          0.6109
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169288",
+        "front": [
+          2401.51,
+          -202.22
+        ]
+      },
+      "-400053": {
+        "rect": [
+          2405.8,
+          -183.54,
+          13.3,
+          9.71,
+          0.5061
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169289",
+        "front": [
+          2394.29,
+          -190.84
+        ]
+      },
+      "-400055": {
+        "rect": [
+          2432.92,
+          -231.08,
+          11.26,
+          8.69,
+          -0.9425
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83409/169289",
+        "front": [
+          2423.58,
+          -237.01
+        ]
+      },
+      "-400057": {
+        "rect": [
+          2430.88,
+          -287.32,
+          12.28,
+          9.2,
+          0.6807
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83409/169289",
+        "front": [
+          2448.11,
+          -278.14
+        ]
+      },
+      "-400058": {
+        "rect": [
+          2408.87,
+          -307.77,
+          12.79,
+          10.74,
+          -0.8552
+        ],
+        "kind": "house",
+        "roof": "397976",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83409/169289"
+      },
+      "-400061": {
+        "rect": [
+          2483.59,
+          -292.43,
+          13.82,
+          9.2,
+          0.576
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83409/169289"
+      },
+      "-400062": {
+        "rect": [
+          2475.14,
+          -306.58,
+          12.79,
+          8.69,
+          0.5411
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83409/169289",
+        "front": [
+          2465.9,
+          -311.51
+        ]
+      },
+      "-400063": {
+        "rect": [
+          2449.81,
+          -317.99,
+          10.75,
+          8.69,
+          0.5061
+        ],
+        "kind": "house",
+        "roof": "af9371",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83409/169289",
+        "front": [
+          2465.03,
+          -309.88
+        ]
+      },
+      "-400064": {
+        "rect": [
+          2462.1,
+          -337.93,
+          13.81,
+          9.2,
+          0.4363
+        ],
+        "kind": "house",
+        "roof": "a83e3d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83408/169289",
+        "front": [
+          2476.02,
+          -330.51
+        ]
+      },
+      "-400065": {
+        "rect": [
+          2473.36,
+          -360.42,
+          15.86,
+          12.78,
+          0.5585
+        ],
+        "kind": "house",
+        "roof": "a83e3d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83408/169289",
+        "front": [
+          2487.85,
+          -352.7
+        ]
+      },
+      "-400066": {
+        "rect": [
+          2495.36,
+          -343.55,
+          13.31,
+          11.24,
+          0.5934
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83408/169290",
+        "front": [
+          2485.72,
+          -348.69
+        ]
+      },
+      "-400067": {
+        "rect": [
+          2514.3,
+          -373.21,
+          13.31,
+          9.72,
+          0.5411
+        ],
+        "kind": "house",
+        "roof": "a83e3d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83408/169290",
+        "front": [
+          2502.22,
+          -379.65
+        ]
+      },
+      "-400068": {
+        "rect": [
+          2521.98,
+          -387.52,
+          9.72,
+          8.18,
+          0.5411
+        ],
+        "kind": "house",
+        "roof": "71504b",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83408/169290",
+        "front": [
+          2509.86,
+          -393.98
+        ]
+      },
+      "-400069": {
+        "rect": [
+          2526.07,
+          -399.79,
+          10.75,
+          9.2,
+          0.5236
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83408/169290",
+        "front": [
+          2515.86,
+          -405.23
+        ]
+      },
+      "-400070": {
+        "rect": [
+          2530.68,
+          -411.03,
+          12.28,
+          9.71,
+          0.5061
+        ],
+        "kind": "house",
+        "roof": "508db6",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83407/169290",
+        "front": [
+          2521.54,
+          -415.9
+        ]
+      },
+      "-400071": {
+        "rect": [
+          2505.09,
+          -411.03,
+          14.33,
+          10.73,
+          0.4363
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83407/169290",
+        "front": [
+          2515.88,
+          -405.28
+        ]
+      },
+      "-400072": {
+        "rect": [
+          2541.94,
+          -429.95,
+          12.28,
+          10.74,
+          0.5585
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83407/169290",
+        "front": [
+          2525.37,
+          -424.63
+        ]
+      },
+      "-400073": {
+        "rect": [
+          2492.8,
+          -472.89,
+          13.82,
+          12.27,
+          0.6458
+        ],
+        "kind": "house",
+        "roof": "a83e3d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83407/169290",
+        "front": [
+          2509.04,
+          -475.44
+        ]
+      },
+      "-400074": {
+        "rect": [
+          2527.1,
+          -472.89,
+          17.91,
+          14.82,
+          -0.7156
+        ],
+        "kind": "house",
+        "roof": "3384ab",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83407/169290",
+        "front": [
+          2518.38,
+          -483.28
+        ]
+      },
+      "-400075": {
+        "rect": [
+          2554.73,
+          -514.3,
+          13.31,
+          10.23,
+          -1.5708
+        ],
+        "kind": "house",
+        "roof": "983837",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83406/169290",
+        "front": [
+          2554.12,
+          -503.51
+        ]
+      },
+      "-400076": {
+        "rect": [
+          2606.86,
+          -504.48,
+          13.19,
+          11.64,
+          -0.576
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83406/169291",
+        "front": [
+          2601.55,
+          -493.11
+        ]
+      },
+      "-400077": {
+        "rect": [
+          2631.51,
+          -495.9,
+          15.35,
+          10.23,
+          -1.5359
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83406/169291",
+        "front": [
+          2628.7,
+          -483.32
+        ]
+      },
+      "-400078": {
+        "rect": [
+          2572.14,
+          -477.49,
+          11.26,
+          8.69,
+          0.4887
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83407/169290"
+      },
+      "-400079": {
+        "rect": [
+          2616.66,
+          -465.73,
+          13.82,
+          11.24,
+          0.4363
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83407/169291",
+        "front": [
+          2620.98,
+          -485.04
+        ]
+      }
+    }
+  },
+  "s1057": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400011": {
+        "rect": [
+          1960.44,
+          -622.73,
+          13.66,
+          12.64,
+          -0.5411
+        ],
+        "kind": "house",
+        "roof": "31568f",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83405/169284",
+        "front": [
+          1951.8,
+          -616.13
+        ]
+      },
+      "-400012": {
+        "rect": [
+          1937.17,
+          -569.16,
+          15.68,
+          11.12,
+          1.1694
+        ],
+        "kind": "house",
+        "roof": "508db6",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83406/169283",
+        "front": [
+          1952.4,
+          -572.87
+        ]
+      },
+      "-400013": {
+        "rect": [
+          1952.35,
+          -537.83,
+          14.67,
+          11.12,
+          -0.3665
+        ],
+        "kind": "house",
+        "roof": "284673",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83406/169283",
+        "front": [
+          1966.1,
+          -547.39
+        ]
+      },
+      "-400014": {
+        "rect": [
+          1969.04,
+          -514.58,
+          15.69,
+          11.62,
+          -0.5934
+        ],
+        "kind": "house",
+        "roof": "3384ab",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83406/169284",
+        "front": [
+          1982.43,
+          -523.89
+        ]
+      },
+      "-400015": {
+        "rect": [
+          1982.7,
+          -504.47,
+          15.18,
+          10.61,
+          0.9599
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83406/169284",
+        "front": [
+          1991.62,
+          -510.68
+        ]
+      },
+      "-400016": {
+        "rect": [
+          2009.52,
+          -459.5,
+          15.18,
+          12.64,
+          -0.6807
+        ],
+        "kind": "house",
+        "roof": "3384ab",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83407/169284",
+        "front": [
+          2020.75,
+          -468.79
+        ]
+      },
+      "-400017": {
+        "rect": [
+          2052.53,
+          -417.05,
+          13.66,
+          10.11,
+          -0.6981
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83407/169285",
+        "front": [
+          2061.76,
+          -425.87
+        ]
+      },
+      "-400018": {
+        "rect": [
+          2069.39,
+          -434.31,
+          14.17,
+          10.11,
+          -0.6807
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83407/169285",
+        "front": [
+          2061.19,
+          -426.47
+        ]
+      },
+      "-400019": {
+        "rect": [
+          2070.23,
+          -390.26,
+          16.19,
+          10.61,
+          -0.5934
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83408/169285",
+        "front": [
+          2083.59,
+          -403.03
+        ]
+      },
+      "-400020": {
+        "rect": [
+          2082.38,
+          -370.05,
+          16.19,
+          11.12,
+          -0.6458
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83408/169285",
+        "front": [
+          2099.49,
+          -386.4
+        ]
+      },
+      "-400021": {
+        "rect": [
+          2108.69,
+          -355.39,
+          15.18,
+          11.62,
+          -0.5934
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83408/169285",
+        "front": [
+          2119.37,
+          -365.59
+        ]
+      },
+      "-400022": {
+        "rect": [
+          2123.87,
+          -341.24,
+          15.68,
+          11.62,
+          -0.6807
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83408/169285",
+        "front": [
+          2133.68,
+          -350.62
+        ]
+      },
+      "-400024": {
+        "rect": [
+          2141.57,
+          -309.4,
+          22.27,
+          15.66,
+          -0.6981
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83409/169286",
+        "front": [
+          2157.94,
+          -325.23
+        ]
+      },
+      "-400025": {
+        "rect": [
+          2029.25,
+          -437.77,
+          14.17,
+          10.11,
+          -0.6981
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83407/169284",
+        "front": [
+          2040.3,
+          -448.33
+        ]
+      }
+    }
+  },
+  "s1062": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400279": {
+        "rect": [
+          2802.59,
+          679.4,
+          13.21,
+          9.29,
+          -0.8378
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83420/169293"
+      },
+      "-400280": {
+        "rect": [
+          2808.46,
+          695.04,
+          13.7,
+          9.78,
+          0.7156
+        ],
+        "kind": "house",
+        "roof": "af9371",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83420/169293",
+        "front": [
+          2794.71,
+          710.72
+        ]
+      },
+      "-400281": {
+        "rect": [
+          2822.16,
+          753.69,
+          12.23,
+          10.27,
+          0.7505
+        ],
+        "kind": "house",
+        "roof": "31568f",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83421/169293",
+        "front": [
+          2831.52,
+          743.02
+        ]
+      },
+      "-400282": {
+        "rect": [
+          2839.77,
+          767.38,
+          14.67,
+          8.79,
+          0.6807
+        ],
+        "kind": "house",
+        "roof": "397976",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83421/169294",
+        "front": [
+          2848.26,
+          757.7
+        ]
+      },
+      "-400283": {
+        "rect": [
+          2851.72,
+          747.52,
+          13.21,
+          10.75,
+          0.6109
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83421/169294",
+        "front": [
+          2845.17,
+          754.99
+        ]
+      },
+      "-400284": {
+        "rect": [
+          2883.79,
+          762.49,
+          15.17,
+          11.24,
+          0.6632
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83421/169294",
+        "front": [
+          2870.71,
+          777.4
+        ]
+      },
+      "-400286": {
+        "rect": [
+          2892.6,
+          827.98,
+          12.23,
+          8.8,
+          -0.7156
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83421/169294",
+        "front": [
+          2908.23,
+          810.41
+        ]
+      },
+      "-400287": {
+        "rect": [
+          2904.83,
+          832.87,
+          11.25,
+          8.31,
+          0.6283
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83422/169294",
+        "front": [
+          2917.49,
+          818.64
+        ]
+      },
+      "-400289": {
+        "rect": [
+          2925.37,
+          848.02,
+          16.64,
+          10.75,
+          0.5236
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83422/169294",
+        "front": [
+          2936.48,
+          835.53
+        ]
+      },
+      "-400290": {
+        "rect": [
+          2946.9,
+          867.57,
+          13.7,
+          9.78,
+          0.5934
+        ],
+        "kind": "house",
+        "roof": "71504b",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83422/169295",
+        "front": [
+          2958.21,
+          854.86
+        ]
+      },
+      "-400291": {
+        "rect": [
+          2970.87,
+          849.98,
+          13.21,
+          9.77,
+          0.6632
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83422/169295",
+        "front": [
+          2962.85,
+          858.99
+        ]
+      },
+      "-400292": {
+        "rect": [
+          2998.26,
+          875.88,
+          13.21,
+          11.73,
+          -0.8378
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83422/169295",
+        "front": [
+          2991,
+          884.04
+        ]
+      },
+      "-400294": {
+        "rect": [
+          3014.41,
+          893.47,
+          14.18,
+          8.31,
+          0.733
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83422/169295",
+        "front": [
+          3008.76,
+          899.83
+        ]
+      },
+      "-400295": {
+        "rect": [
+          3011.47,
+          923.78,
+          13.7,
+          10.75,
+          0.7156
+        ],
+        "kind": "house",
+        "roof": "397976",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83423/169295",
+        "front": [
+          3022.17,
+          911.76
+        ]
+      },
+      "-400296": {
+        "rect": [
+          3043.76,
+          936.49,
+          10.76,
+          6.35,
+          0.5236
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83423/169296",
+        "front": [
+          3036.85,
+          924.82
+        ]
+      }
+    }
+  },
+  "s1065": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400028": {
+        "rect": [
+          1906.81,
+          -353.88,
+          92.08,
+          22.75,
+          0.8029
+        ],
+        "kind": "hall",
+        "roof": "397976",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83408/169283",
+        "fabric": "metal",
+        "shape": "gable"
+      },
+      "-400029": {
+        "rect": [
+          1947.43,
+          -171.25,
+          20.24,
+          13.64,
+          -0.6283
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169283"
+      },
+      "-400030": {
+        "rect": [
+          1976.63,
+          -167.89,
+          16.19,
+          11.62,
+          -0.5934
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169284",
+        "front": [
+          1988.29,
+          -151.25
+        ]
+      },
+      "-400031": {
+        "rect": [
+          1986.6,
+          -130.27,
+          16.19,
+          11.62,
+          -0.5411
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83411/169284",
+        "front": [
+          1977.3,
+          -143.55
+        ]
+      },
+      "-400032": {
+        "rect": [
+          2001.85,
+          -180.57,
+          17.71,
+          12.13,
+          -0.5934
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169284",
+        "front": [
+          2011.16,
+          -167.28
+        ]
+      },
+      "-400033": {
+        "rect": [
+          2006.99,
+          -143.13,
+          16.7,
+          14.15,
+          -0.5585
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169284",
+        "front": [
+          1997.01,
+          -157.36
+        ]
+      },
+      "-400034": {
+        "rect": [
+          2015.08,
+          -195.18,
+          12.65,
+          11.11,
+          0.9076
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169284",
+        "front": [
+          2027.06,
+          -178.56
+        ]
+      },
+      "-400035": {
+        "rect": [
+          2032.2,
+          -204.48,
+          15.69,
+          11.62,
+          0.9774
+        ],
+        "kind": "house",
+        "roof": "914841",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169284",
+        "front": [
+          2042.74,
+          -189.86
+        ]
+      },
+      "-400036": {
+        "rect": [
+          2077.82,
+          -245.22,
+          19.23,
+          14.66,
+          -0.7156
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83409/169285",
+        "front": [
+          2090.54,
+          -231.78
+        ]
+      },
+      "-400037": {
+        "rect": [
+          2104.64,
+          -223.49,
+          15.05,
+          10.49,
+          -0.6458
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169285",
+        "front": [
+          2093.84,
+          -234.9
+        ]
+      },
+      "-400038": {
+        "rect": [
+          2183.27,
+          -298.63,
+          13.56,
+          12.02,
+          -0.7505
+        ],
+        "kind": "house",
+        "roof": "397976",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83409/169286",
+        "front": [
+          2171.6,
+          -310.03
+        ]
+      },
+      "-400041": {
+        "rect": [
+          2249.34,
+          -347.81,
+          12.65,
+          9.6,
+          -0.8203
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83408/169287"
+      }
+    }
+  },
+  "s1067": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400361": {
+        "rect": [
+          251.13,
+          2097.26,
+          15.19,
+          11.52,
+          0.2967
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83436/169264",
+        "front": [
+          266.31,
+          2100.13
+        ]
+      },
+      "-400362": {
+        "rect": [
+          237.51,
+          2121.87,
+          12.05,
+          9.95,
+          0.384
+        ],
+        "kind": "house",
+        "roof": "31568f",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83436/169264"
+      },
+      "-400363": {
+        "rect": [
+          161.54,
+          2363.78,
+          12.05,
+          7.33,
+          0.3665
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83439/169263",
+        "front": [
+          179.52,
+          2371.03
+        ]
+      },
+      "-400364": {
+        "rect": [
+          115.43,
+          2444.42,
+          12.58,
+          10.47,
+          0.4189
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83440/169263"
+      }
+    }
+  },
+  "s1072": {
+    "note": "По ортофото добавлен недостающий контур. Высота и отделка приблизительные.",
+    "buildings": {
+      "-400327": {
+        "rect": [
+          2352.05,
+          1029.35,
+          14.18,
+          10.27,
+          0.5934
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83424/169288",
+        "front": [
+          2363.16,
+          1013.69
+        ]
+      }
+    }
+  },
+  "s1077": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400177": {
+        "rect": [
+          2871.41,
+          234.41,
+          14.5,
+          10.35,
+          -0.8901
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169294",
+        "front": [
+          2881.78,
+          242.77
+        ]
+      },
+      "-400178": {
+        "rect": [
+          2882.29,
+          213.22,
+          12.86,
+          9.22,
+          -0.8901
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83414/169294"
+      },
+      "-400179": {
+        "rect": [
+          2898.69,
+          234.68,
+          24.33,
+          7.76,
+          -0.9076
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169294",
+        "front": [
+          2884.35,
+          239.58
+        ]
+      },
+      "-400180": {
+        "rect": [
+          2908.11,
+          237.35,
+          13.98,
+          8.27,
+          -0.925
+        ],
+        "kind": "house",
+        "roof": "a83e3d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169294",
+        "front": [
+          2884.35,
+          239.58
+        ]
+      },
+      "-400181": {
+        "rect": [
+          2846.56,
+          261.83,
+          16.05,
+          9.82,
+          0.5585
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169294",
+        "front": [
+          2858.61,
+          271.54
+        ]
+      },
+      "-400182": {
+        "rect": [
+          2836.72,
+          275.28,
+          12.42,
+          10.86,
+          0.733
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169293",
+        "front": [
+          2848.16,
+          284.5
+        ]
+      },
+      "-400183": {
+        "rect": [
+          2824.81,
+          292.86,
+          12.94,
+          10.35,
+          0.6109
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169293",
+        "front": [
+          2834.89,
+          300.98
+        ]
+      },
+      "-400184": {
+        "rect": [
+          2812.38,
+          308.9,
+          12.95,
+          10.34,
+          0.6458
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83416/169293",
+        "front": [
+          2822.16,
+          316.78
+        ]
+      },
+      "-400185": {
+        "rect": [
+          2798.4,
+          325.97,
+          10.36,
+          8.27,
+          0.5934
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83416/169293",
+        "front": [
+          2808.31,
+          333.96
+        ]
+      },
+      "-400186": {
+        "rect": [
+          2811.86,
+          354.42,
+          16.57,
+          9.83,
+          0.5934
+        ],
+        "kind": "house",
+        "roof": "31568f",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83416/169293",
+        "front": [
+          2799.71,
+          344.63
+        ]
+      },
+      "-400187": {
+        "rect": [
+          2837.75,
+          324.93,
+          11.39,
+          9.83,
+          0.5934
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83416/169293",
+        "front": [
+          2824.31,
+          314.1
+        ]
+      },
+      "-400188": {
+        "rect": [
+          2846.56,
+          314.59,
+          14.49,
+          9.31,
+          0.733
+        ],
+        "kind": "house",
+        "roof": "71504b",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83416/169294",
+        "front": [
+          2832.83,
+          303.53
+        ]
+      },
+      "-400189": {
+        "rect": [
+          2860.02,
+          293.38,
+          12.42,
+          8.79,
+          0.733
+        ],
+        "kind": "house",
+        "roof": "af9371",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169294",
+        "front": [
+          2848.49,
+          284.09
+        ]
+      },
+      "-400190": {
+        "rect": [
+          2872.96,
+          278.38,
+          15.54,
+          10.34,
+          -0.9425
+        ],
+        "kind": "house",
+        "roof": "a83e3d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169294",
+        "front": [
+          2860.91,
+          268.67
+        ]
+      },
+      "-400191": {
+        "rect": [
+          2775.62,
+          355.45,
+          17.08,
+          9.83,
+          0.5585
+        ],
+        "kind": "house",
+        "roof": "376584",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83416/169293",
+        "front": [
+          2786.56,
+          362.76
+        ]
+      },
+      "-400192": {
+        "rect": [
+          2760.08,
+          376.66,
+          18.13,
+          11.9,
+          0.5934
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83416/169293",
+        "front": [
+          2771.96,
+          384.6
+        ]
+      },
+      "-400193": {
+        "rect": [
+          2807.2,
+          375.11,
+          12.95,
+          11.38,
+          0.6981
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83416/169293"
+      },
+      "-400196": {
+        "rect": [
+          2765.78,
+          413.91,
+          12.94,
+          9.82,
+          0.6981
+        ],
+        "kind": "house",
+        "roof": "3384ab",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83417/169293",
+        "front": [
+          2756.51,
+          407.71
+        ]
+      },
+      "-400198": {
+        "rect": [
+          2741.96,
+          402.53,
+          11.39,
+          7.24,
+          0.5061
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83417/169292",
+        "front": [
+          2754.41,
+          410.85
+        ]
+      },
+      "-400199": {
+        "rect": [
+          2733.16,
+          417.53,
+          13.46,
+          9.83,
+          0.5061
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83417/169292",
+        "front": [
+          2744.76,
+          425.28
+        ]
+      }
+    }
+  },
+  "s1079": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400420": {
+        "rect": [
+          1716.39,
+          402.38,
+          30.71,
+          10.73,
+          -0.6981
+        ],
+        "kind": "hall",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83417/169281",
+        "fabric": "render",
+        "shape": "flat"
+      },
+      "-400421": {
+        "rect": [
+          1667.77,
+          445.84,
+          53.23,
+          13.29,
+          -0.6458
+        ],
+        "kind": "hall",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83417/169280",
+        "fabric": "metal",
+        "shape": "gable"
+      },
+      "-400422": {
+        "rect": [
+          1557.22,
+          542.99,
+          21.49,
+          13.8,
+          0.9425
+        ],
+        "kind": "hall",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83418/169279",
+        "fabric": "render",
+        "shape": "flat"
+      },
+      "-400423": {
+        "rect": [
+          1612.49,
+          557.82,
+          47.09,
+          14.31,
+          -0.733
+        ],
+        "kind": "hall",
+        "roof": "494f57",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83418/169280",
+        "fabric": "metal",
+        "shape": "gable"
+      },
+      "-400424": {
+        "rect": [
+          1667.26,
+          508.73,
+          89.56,
+          13.8,
+          -0.7156
+        ],
+        "kind": "hall",
+        "roof": "af9371",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83418/169280",
+        "fabric": "metal",
+        "shape": "gable"
+      },
+      "-400425": {
+        "rect": [
+          1744.03,
+          443.79,
+          35.31,
+          13.3,
+          0.8901
+        ],
+        "kind": "hall",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83417/169281",
+        "fabric": "render",
+        "shape": "flat"
+      },
+      "-400426": {
+        "rect": [
+          1568.99,
+          428.45,
+          53.74,
+          12.27,
+          0.8901
+        ],
+        "kind": "hall",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83417/169279",
+        "fabric": "render",
+        "shape": "flat"
+      }
+    }
+  },
+  "s1081": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400101": {
+        "rect": [
+          2676.73,
+          -246.17,
+          11.27,
+          8.04,
+          -1.0821
+        ],
+        "kind": "house",
+        "roof": "376584",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83409/169292",
+        "front": [
+          2671.86,
+          -237.9
+        ]
+      },
+      "-400102": {
+        "rect": [
+          2676.19,
+          -212.4,
+          12.88,
+          9.65,
+          0.4887
+        ],
+        "kind": "house",
+        "roof": "914841",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169292",
+        "front": [
+          2686.22,
+          -229.45
+        ]
+      },
+      "-400103": {
+        "rect": [
+          2699.27,
+          -203.29,
+          11.8,
+          10.19,
+          0.4712
+        ],
+        "kind": "house",
+        "roof": "397976",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169292",
+        "front": [
+          2707.35,
+          -217.01
+        ]
+      },
+      "-400104": {
+        "rect": [
+          2715.9,
+          -186.13,
+          19.86,
+          13.4,
+          -1.0647
+        ],
+        "kind": "house",
+        "roof": "a83e3d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169292",
+        "front": [
+          2727.2,
+          -205.33
+        ]
+      },
+      "-400105": {
+        "rect": [
+          2735.22,
+          -181.31,
+          12.34,
+          6.97,
+          -1.0647
+        ],
+        "kind": "house",
+        "roof": "a83e3d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169292",
+        "front": [
+          2743.66,
+          -195.64
+        ]
+      },
+      "-400108": {
+        "rect": [
+          2755.97,
+          -199.46,
+          11.27,
+          8.04,
+          -1.0297
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169293",
+        "front": [
+          2751.13,
+          -191.24
+        ]
+      },
+      "-400111": {
+        "rect": [
+          2794.25,
+          -241.88,
+          17.17,
+          10.72,
+          0.5061
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83409/169293"
+      },
+      "-400113": {
+        "rect": [
+          2826.98,
+          -153.44,
+          9.05,
+          7.43,
+          0.4887
+        ],
+        "kind": "house",
+        "roof": "a83e3d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169293",
+        "front": [
+          2822.19,
+          -146.17
+        ]
+      },
+      "-400114": {
+        "rect": [
+          2798.66,
+          -172.92,
+          12.88,
+          9.64,
+          0.4712
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169293"
+      },
+      "-400115": {
+        "rect": [
+          2816.25,
+          -128.78,
+          12.88,
+          9.11,
+          0.5934
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83411/169293",
+        "front": [
+          2824.75,
+          -144.48
+        ]
+      },
+      "-400116": {
+        "rect": [
+          2859.18,
+          -124.49,
+          12.88,
+          9.11,
+          0.6981
+        ],
+        "kind": "house",
+        "roof": "505056",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83411/169294"
+      },
+      "-400117": {
+        "rect": [
+          2872.6,
+          -131.99,
+          13.41,
+          8.57,
+          0.5236
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83411/169294"
+      },
+      "-400118": {
+        "rect": [
+          2896.74,
+          -156.12,
+          12.88,
+          9.65,
+          0.8727
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169294",
+        "front": [
+          2907.52,
+          -166.92
+        ]
+      },
+      "-400119": {
+        "rect": [
+          2909.09,
+          -133.07,
+          11.8,
+          8.04,
+          -0.5934
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83411/169294"
+      }
+    }
+  },
+  "s1096": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400219": {
+        "rect": [
+          2450.44,
+          281.48,
+          10.87,
+          8.8,
+          0.3491
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169289",
+        "front": [
+          2445.93,
+          291.91
+        ]
+      },
+      "-400220": {
+        "rect": [
+          2462.52,
+          284.32,
+          11.91,
+          8.28,
+          0.3491
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169289",
+        "front": [
+          2456.47,
+          296.47
+        ]
+      },
+      "-400221": {
+        "rect": [
+          2473.22,
+          291.31,
+          11.91,
+          8.28,
+          -1.2217
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169289",
+        "front": [
+          2468.7,
+          301.76
+        ]
+      },
+      "-400222": {
+        "rect": [
+          2487.72,
+          288.72,
+          15.54,
+          8.8,
+          -1.1694
+        ],
+        "kind": "house",
+        "roof": "983837",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169290",
+        "front": [
+          2479.97,
+          306.64
+        ]
+      },
+      "-400223": {
+        "rect": [
+          2494.97,
+          303.73,
+          13.46,
+          6.2,
+          0.2269
+        ],
+        "kind": "house",
+        "roof": "914841",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83416/169290",
+        "front": [
+          2491.55,
+          311.64
+        ]
+      },
+      "-400224": {
+        "rect": [
+          2517.24,
+          313.04,
+          11.91,
+          8.79,
+          0.2967
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83416/169290",
+        "front": [
+          2514.05,
+          321.26
+        ]
+      },
+      "-400225": {
+        "rect": [
+          2537.95,
+          346.66,
+          15.01,
+          10.86,
+          0.3491
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83416/169290",
+        "front": [
+          2543.39,
+          332.66
+        ]
+      },
+      "-400226": {
+        "rect": [
+          2566.43,
+          330.11,
+          16.57,
+          11.38,
+          0.384
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83416/169290",
+        "front": [
+          2562.55,
+          340.1
+        ]
+      },
+      "-400227": {
+        "rect": [
+          2567.46,
+          353.9,
+          14.5,
+          9.31,
+          0.3316
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83416/169290",
+        "front": [
+          2571.47,
+          343.57
+        ]
+      },
+      "-400231": {
+        "rect": [
+          2128.37,
+          22.86,
+          12.43,
+          9.31,
+          0.6807
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83412/169285"
+      },
+      "-400232": {
+        "rect": [
+          2130.44,
+          42.51,
+          14.5,
+          9.83,
+          -0.576
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83413/169286",
+        "front": [
+          2119.12,
+          52.05
+        ]
+      },
+      "-400233": {
+        "rect": [
+          2152.19,
+          64.75,
+          13.46,
+          8.8,
+          -0.4538
+        ],
+        "kind": "house",
+        "roof": "71504b",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83413/169286",
+        "front": [
+          2138.38,
+          75.69
+        ]
+      },
+      "-400234": {
+        "rect": [
+          2158.4,
+          79.75,
+          12.43,
+          7.76,
+          -0.5934
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83413/169286",
+        "front": [
+          2148.08,
+          87.93
+        ]
+      },
+      "-400235": {
+        "rect": [
+          2201.38,
+          119.06,
+          19.68,
+          12.42,
+          -0.6109
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83413/169286",
+        "front": [
+          2183.78,
+          133
+        ]
+      },
+      "-400236": {
+        "rect": [
+          2210.18,
+          136.13,
+          12.95,
+          8.28,
+          -0.6632
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83414/169286",
+        "front": [
+          2195.49,
+          147.77
+        ]
+      },
+      "-400237": {
+        "rect": [
+          2214.84,
+          151.65,
+          11.91,
+          9.83,
+          -0.576
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83414/169286",
+        "front": [
+          2204.84,
+          159.57
+        ]
+      },
+      "-400238": {
+        "rect": [
+          2227.79,
+          169.75,
+          13.98,
+          11.9,
+          -0.733
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83414/169287",
+        "front": [
+          2218.64,
+          177
+        ]
+      },
+      "-400239": {
+        "rect": [
+          2246.43,
+          188.89,
+          14.5,
+          11.38,
+          -0.6109
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83414/169287",
+        "front": [
+          2235.15,
+          197.83
+        ]
+      },
+      "-400240": {
+        "rect": [
+          2263.52,
+          206.48,
+          13.46,
+          9.83,
+          -0.7679
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83414/169287",
+        "front": [
+          2250.3,
+          216.96
+        ]
+      },
+      "-400241": {
+        "rect": [
+          2279.05,
+          215.27,
+          16.05,
+          9.83,
+          0.5236
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169287",
+        "front": [
+          2260.56,
+          229.92
+        ]
+      }
+    }
+  },
+  "s1097": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400306": {
+        "rect": [
+          2676.73,
+          1061.74,
+          16.63,
+          10.75,
+          0.8901
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83424/169292",
+        "front": [
+          2684.62,
+          1071.15
+        ]
+      },
+      "-400307": {
+        "rect": [
+          2693.01,
+          1046.46,
+          15.65,
+          9.29,
+          0.8552
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83424/169292",
+        "front": [
+          2701.7,
+          1056.82
+        ]
+      },
+      "-400308": {
+        "rect": [
+          2706.71,
+          1036.68,
+          13.21,
+          9.78,
+          0.8203
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83424/169292",
+        "front": [
+          2714.56,
+          1046.03
+        ]
+      },
+      "-400309": {
+        "rect": [
+          2722.36,
+          1022.02,
+          17.12,
+          11.24,
+          0.925
+        ],
+        "kind": "house",
+        "roof": "397976",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83424/169292",
+        "front": [
+          2730.96,
+          1032.26
+        ]
+      },
+      "-400310": {
+        "rect": [
+          2745.35,
+          1002.96,
+          15.66,
+          10.26,
+          0.8378
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83423/169292",
+        "front": [
+          2753.83,
+          1013.06
+        ]
+      },
+      "-400311": {
+        "rect": [
+          2766.88,
+          984.87,
+          11.74,
+          8.31,
+          0.9076
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83423/169293",
+        "front": [
+          2775.37,
+          994.99
+        ]
+      },
+      "-400312": {
+        "rect": [
+          2776.17,
+          971.19,
+          11.25,
+          7.82,
+          0.8552
+        ],
+        "kind": "house",
+        "roof": "505056",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83423/169293",
+        "front": [
+          2787.56,
+          984.76
+        ]
+      },
+      "-400313": {
+        "rect": [
+          2709.64,
+          1072.36,
+          12.23,
+          8.31,
+          -0.6632
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83424/169292",
+        "front": [
+          2698.7,
+          1059.33
+        ]
+      },
+      "-400314": {
+        "rect": [
+          2725.79,
+          1059.66,
+          11.74,
+          10.75,
+          -0.5934
+        ],
+        "kind": "house",
+        "roof": "397976",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83424/169292",
+        "front": [
+          2714.43,
+          1046.13
+        ]
+      },
+      "-400316": {
+        "rect": [
+          2743.89,
+          1043.53,
+          14.18,
+          8.3,
+          -0.6807
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83424/169292",
+        "front": [
+          2733,
+          1030.55
+        ]
+      },
+      "-400317": {
+        "rect": [
+          2758.07,
+          1029.84,
+          11.25,
+          7.33,
+          -0.6109
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83424/169293",
+        "front": [
+          2748.06,
+          1017.91
+        ]
+      },
+      "-400318": {
+        "rect": [
+          2786.93,
+          1008.82,
+          11.26,
+          8.8,
+          -0.7505
+        ],
+        "kind": "house",
+        "roof": "a83e3d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83424/169293",
+        "front": [
+          2775.34,
+          995.01
+        ]
+      },
+      "-400319": {
+        "rect": [
+          2802.59,
+          991.23,
+          15.16,
+          10.75,
+          -0.6458
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83423/169293",
+        "front": [
+          2793.19,
+          980.03
+        ]
+      },
+      "-400320": {
+        "rect": [
+          2812.37,
+          979.99,
+          14.19,
+          9.77,
+          0.8901
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83423/169293",
+        "front": [
+          2804.46,
+          970.57
+        ]
+      },
+      "-400321": {
+        "rect": [
+          2846.62,
+          950.66,
+          10.76,
+          8.31,
+          -0.5585
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83423/169294",
+        "front": [
+          2839,
+          941.58
+        ]
+      },
+      "-400322": {
+        "rect": [
+          2860.8,
+          938.44,
+          12.23,
+          8.8,
+          -0.6458
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83423/169294",
+        "front": [
+          2853.34,
+          929.55
+        ]
+      }
+    }
+  },
+  "s1105": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400297": {
+        "rect": [
+          2693.01,
+          879.3,
+          12.23,
+          10.26,
+          -0.9774
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83422/169292",
+        "front": [
+          2676.72,
+          869.83
+        ]
+      },
+      "-400299": {
+        "rect": [
+          2669.53,
+          923.78,
+          18.59,
+          12.22,
+          0.4887
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83423/169292",
+        "front": [
+          2652.04,
+          914.49
+        ]
+      },
+      "-400301": {
+        "rect": [
+          2639.2,
+          889.08,
+          12.23,
+          7.82,
+          0.5236
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83422/169291",
+        "front": [
+          2659.74,
+          899.98
+        ]
+      },
+      "-400302": {
+        "rect": [
+          2636.26,
+          912.05,
+          12.23,
+          8.31,
+          0.5934
+        ],
+        "kind": "house",
+        "roof": "a83e3d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83422/169291",
+        "front": [
+          2649.58,
+          919.12
+        ]
+      },
+      "-400303": {
+        "rect": [
+          2657.3,
+          940.88,
+          11.74,
+          9.29,
+          0.4189
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83423/169291",
+        "front": [
+          2642.27,
+          932.9
+        ]
+      },
+      "-400304": {
+        "rect": [
+          2639.69,
+          972.17,
+          14.67,
+          10.75,
+          0.5585
+        ],
+        "kind": "house",
+        "roof": "376584",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83423/169291",
+        "front": [
+          2625.44,
+          964.6
+        ]
+      },
+      "-400305": {
+        "rect": [
+          2615.23,
+          956.52,
+          14.19,
+          10.76,
+          0.4887
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83423/169291",
+        "front": [
+          2626.54,
+          962.52
+        ]
+      }
+    }
+  },
+  "s1108": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400392": {
+        "rect": [
+          1111.05,
+          2356.2,
+          16.06,
+          12.38,
+          0.192
+        ],
+        "kind": "house",
+        "roof": "397976",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83439/169274",
+        "front": [
+          1129.38,
+          2359.92
+        ]
+      },
+      "-400393": {
+        "rect": [
+          1093.62,
+          2449.74,
+          16.05,
+          12.84,
+          -1.4312
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83440/169274",
+        "front": [
+          1110.52,
+          2453.64
+        ]
+      },
+      "-400395": {
+        "rect": [
+          1150.96,
+          2317.23,
+          12.85,
+          7.79,
+          0.1745
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83438/169274",
+        "front": [
+          1138.56,
+          2314.71
+        ]
+      },
+      "-400396": {
+        "rect": [
+          1148.67,
+          2330.07,
+          12.39,
+          7.79,
+          0.192
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83438/169274",
+        "front": [
+          1135.96,
+          2327.49
+        ]
+      },
+      "-400397": {
+        "rect": [
+          1148.67,
+          2343.82,
+          13.76,
+          9.17,
+          0.1571
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83439/169274",
+        "front": [
+          1133.28,
+          2340.7
+        ]
+      },
+      "-400398": {
+        "rect": [
+          1146.83,
+          2364,
+          12.39,
+          11.46,
+          0.2443
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83439/169274",
+        "front": [
+          1129.27,
+          2360.44
+        ]
+      },
+      "-400399": {
+        "rect": [
+          1139.49,
+          2407.1,
+          14.23,
+          11.46,
+          0.1396
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83439/169274",
+        "front": [
+          1120.9,
+          2403.57
+        ]
+      },
+      "-400400": {
+        "rect": [
+          1129.86,
+          2434.61,
+          14.68,
+          10.55,
+          -1.3265
+        ],
+        "kind": "house",
+        "roof": "305950",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83440/169274",
+        "front": [
+          1115.52,
+          2431.89
+        ]
+      },
+      "-400401": {
+        "rect": [
+          1128.26,
+          2452.02,
+          17.44,
+          11.92,
+          -1.4312
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83440/169274",
+        "front": [
+          1111.99,
+          2447.31
+        ]
+      },
+      "-400403": {
+        "rect": [
+          1074.81,
+          2533.65,
+          12.84,
+          8.71,
+          0.2443
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83441/169274",
+        "front": [
+          1090.96,
+          2537.45
+        ]
+      },
+      "-400404": {
+        "rect": [
+          1057.37,
+          2597.39,
+          12.39,
+          8.25,
+          0.2094
+        ],
+        "kind": "house",
+        "roof": "71504b",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83441/169273",
+        "front": [
+          1075.21,
+          2602.37
+        ]
+      },
+      "-400405": {
+        "rect": [
+          1056.46,
+          2621.69,
+          14.22,
+          11.47,
+          0.2094
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83442/169273",
+        "front": [
+          1068.85,
+          2625.15
+        ]
+      },
+      "-400406": {
+        "rect": [
+          1051.41,
+          2640.95,
+          16.06,
+          11.46,
+          0.1571
+        ],
+        "kind": "house",
+        "roof": "305950",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83442/169273",
+        "front": [
+          1063.49,
+          2644.32
+        ]
+      },
+      "-400407": {
+        "rect": [
+          1045.9,
+          2662.5,
+          15.14,
+          11.01,
+          0.2094
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83442/169273",
+        "front": [
+          1057.51,
+          2665.74
+        ]
+      },
+      "-400408": {
+        "rect": [
+          1030.77,
+          2709.27,
+          16.05,
+          10.55,
+          0.2094
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83443/169273",
+        "front": [
+          1047.79,
+          2712.72
+        ]
+      },
+      "-400409": {
+        "rect": [
+          1012.87,
+          2749.63,
+          15.14,
+          8.71,
+          0.2618
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83443/169273"
+      },
+      "-400410": {
+        "rect": [
+          1107.38,
+          2521.73,
+          14.68,
+          11.46,
+          -1.3788
+        ],
+        "kind": "house",
+        "roof": "397976",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83441/169274",
+        "front": [
+          1095.33,
+          2518.89
+        ]
+      },
+      "-400411": {
+        "rect": [
+          1104.63,
+          2550.16,
+          15.6,
+          7.34,
+          0.2094
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83441/169274",
+        "front": [
+          1088.84,
+          2546.44
+        ]
+      },
+      "-400412": {
+        "rect": [
+          1104.17,
+          2567.13,
+          10.09,
+          7.79,
+          0.2443
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83441/169274",
+        "front": [
+          1085.03,
+          2562.63
+        ]
+      },
+      "-400413": {
+        "rect": [
+          1096.37,
+          2584.55,
+          13.76,
+          9.63,
+          -1.2741
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83441/169274",
+        "front": [
+          1080.74,
+          2580.87
+        ]
+      },
+      "-400414": {
+        "rect": [
+          1093.16,
+          2606.1,
+          15.14,
+          11.01,
+          0.2269
+        ],
+        "kind": "house",
+        "roof": "508db6",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83442/169274",
+        "front": [
+          1075.54,
+          2601.18
+        ]
+      },
+      "-400415": {
+        "rect": [
+          1087.65,
+          2627.19,
+          16.06,
+          11.01,
+          0.3316
+        ],
+        "kind": "house",
+        "roof": "397976",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83442/169274",
+        "front": [
+          1069.68,
+          2622.17
+        ]
+      },
+      "-400416": {
+        "rect": [
+          1083.52,
+          2648.29,
+          17.44,
+          12.38,
+          0.2443
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83442/169274",
+        "front": [
+          1063.91,
+          2642.81
+        ]
+      },
+      "-400417": {
+        "rect": [
+          1077.56,
+          2673.97,
+          15.14,
+          11.92,
+          -1.309
+        ],
+        "kind": "house",
+        "roof": "397976",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83442/169274",
+        "front": [
+          1056.52,
+          2669.7
+        ]
+      },
+      "-400418": {
+        "rect": [
+          1066.55,
+          2696.89,
+          11.93,
+          11.47,
+          0.2269
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83443/169273",
+        "front": [
+          1051.62,
+          2693.86
+        ]
+      },
+      "-400419": {
+        "rect": [
+          1059.21,
+          2720.28,
+          15.6,
+          11.46,
+          -1.3788
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83443/169273",
+        "front": [
+          1046.77,
+          2717.76
+        ]
+      }
+    }
+  },
+  "s1113": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400154": {
+        "rect": [
+          3038.41,
+          3.62,
+          14.49,
+          11.26,
+          0.733
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83412/169296",
+        "front": [
+          3049.36,
+          -8.33
+        ]
+      },
+      "-400155": {
+        "rect": [
+          3063.1,
+          -12.99,
+          15.56,
+          11.79,
+          0.8552
+        ],
+        "kind": "house",
+        "roof": "397976",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83412/169296",
+        "front": [
+          3054.51,
+          -3.62
+        ]
+      },
+      "-400156": {
+        "rect": [
+          3091.85,
+          14.45,
+          15.56,
+          12.33,
+          -0.7854
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83412/169296",
+        "front": [
+          3083.8,
+          23.23
+        ]
+      },
+      "-400157": {
+        "rect": [
+          3071.15,
+          37.93,
+          12.88,
+          10.19,
+          0.7156
+        ],
+        "kind": "house",
+        "roof": "a83e3d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83413/169296",
+        "front": [
+          3084.25,
+          23.64
+        ]
+      },
+      "-400158": {
+        "rect": [
+          3087.78,
+          55.08,
+          13.42,
+          10.19,
+          0.7156
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83413/169296",
+        "front": [
+          3101.83,
+          39.76
+        ]
+      },
+      "-400159": {
+        "rect": [
+          3110.86,
+          75.99,
+          16.1,
+          10.19,
+          0.6981
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83413/169297",
+        "front": [
+          3124.78,
+          60.8
+        ]
+      },
+      "-400160": {
+        "rect": [
+          3118.72,
+          43.83,
+          11.81,
+          8.58,
+          0.6981
+        ],
+        "kind": "house",
+        "roof": "3384ab",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83413/169297"
+      },
+      "-400161": {
+        "rect": [
+          3140.37,
+          103.33,
+          13.42,
+          10.18,
+          -0.8378
+        ],
+        "kind": "house",
+        "roof": "376584",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83413/169297",
+        "front": [
+          3154.44,
+          87.98
+        ]
+      }
+    }
+  },
+  "s1114": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400201": {
+        "rect": [
+          2474.78,
+          198.72,
+          13.46,
+          9.83,
+          -0.3491
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83414/169289",
+        "front": [
+          2481.54,
+          181.24
+        ]
+      },
+      "-400202": {
+        "rect": [
+          2476.85,
+          163.55,
+          15.53,
+          10.34,
+          0.3316
+        ],
+        "kind": "house",
+        "roof": "31568f",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83414/169289",
+        "front": [
+          2471.51,
+          177.36
+        ]
+      },
+      "-400203": {
+        "rect": [
+          2507.4,
+          172.86,
+          12.94,
+          10.34,
+          0.3491
+        ],
+        "kind": "house",
+        "roof": "397976",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83414/169290",
+        "front": [
+          2501.22,
+          188.85
+        ]
+      },
+      "-400206": {
+        "rect": [
+          2589.69,
+          209.63,
+          8.81,
+          7.76,
+          0.3665
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83414/169291",
+        "front": [
+          2585.06,
+          221.41
+        ]
+      },
+      "-400207": {
+        "rect": [
+          2602.05,
+          211.64,
+          13.37,
+          11.28,
+          0.2269
+        ],
+        "kind": "house",
+        "roof": "71504b",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169291",
+        "front": [
+          2596.46,
+          225.89
+        ]
+      },
+      "-400210": {
+        "rect": [
+          2615.1,
+          262.34,
+          13.46,
+          9.83,
+          0.384
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169291"
+      },
+      "-400211": {
+        "rect": [
+          2593.35,
+          242.17,
+          16.57,
+          9.83,
+          0.3142
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83415/169291",
+        "front": [
+          2599.3,
+          227
+        ]
+      }
+    }
+  },
+  "s1128": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400329": {
+        "rect": [
+          1973.16,
+          1474.26,
+          11.54,
+          9.34,
+          0.5411
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83429/169284",
+        "front": [
+          1961.24,
+          1467.18
+        ]
+      },
+      "-400330": {
+        "rect": [
+          1961.06,
+          1500.64,
+          12.65,
+          10.44,
+          0.5061
+        ],
+        "kind": "house",
+        "roof": "ba4644",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83429/169284",
+        "front": [
+          1946.5,
+          1492
+        ]
+      },
+      "-400331": {
+        "rect": [
+          1949.51,
+          1520.42,
+          14.85,
+          11.54,
+          0.4363
+        ],
+        "kind": "house",
+        "roof": "31568f",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83429/169283",
+        "front": [
+          1934.81,
+          1511.69
+        ]
+      },
+      "-400332": {
+        "rect": [
+          1935.76,
+          1546.8,
+          12.65,
+          9.89,
+          0.4538
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83430/169283",
+        "front": [
+          1919.64,
+          1537.23
+        ]
+      },
+      "-400333": {
+        "rect": [
+          1923.66,
+          1563.84,
+          12.65,
+          9.34,
+          0.5236
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83430/169283",
+        "front": [
+          1909.01,
+          1555.14
+        ]
+      },
+      "-400334": {
+        "rect": [
+          1903.31,
+          1596.26,
+          17.05,
+          8.8,
+          0.5411
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83430/169283",
+        "front": [
+          1889.47,
+          1588.04
+        ]
+      },
+      "-400335": {
+        "rect": [
+          1882.41,
+          1635.83,
+          15.39,
+          9.35,
+          2.1118
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83431/169283",
+        "front": [
+          1866.65,
+          1625.54
+        ]
+      },
+      "-400336": {
+        "rect": [
+          1863.71,
+          1658.91,
+          11.55,
+          8.8,
+          0.4712
+        ],
+        "kind": "house",
+        "roof": "af9371",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83431/169282",
+        "front": [
+          1850.5,
+          1650.29
+        ]
+      },
+      "-400337": {
+        "rect": [
+          1859.31,
+          1672.65,
+          9.9,
+          8.79,
+          0.5236
+        ],
+        "kind": "house",
+        "roof": "397976",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83431/169282",
+        "front": [
+          1842.9,
+          1661.94
+        ]
+      },
+      "-400338": {
+        "rect": [
+          1844.47,
+          1681.99,
+          12.64,
+          9.35,
+          0.4538
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83431/169282",
+        "front": [
+          1834.19,
+          1675.28
+        ]
+      },
+      "-400339": {
+        "rect": [
+          1834.02,
+          1702.33,
+          11.0,
+          8.24,
+          0.5934
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83431/169282",
+        "front": [
+          1821.76,
+          1694.33
+        ]
+      },
+      "-400340": {
+        "rect": [
+          1823.57,
+          1719.91,
+          14.85,
+          11.55,
+          0.576
+        ],
+        "kind": "house",
+        "roof": "914841",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83432/169282",
+        "front": [
+          1810.59,
+          1711.44
+        ]
+      },
+      "-400341": {
+        "rect": [
+          1818.78,
+          1730.16,
+          12.65,
+          8.79,
+          0.5585
+        ],
+        "kind": "house",
+        "roof": "ba4644",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83432/169282",
+        "front": [
+          1805.42,
+          1719.38
+        ]
+      },
+      "-400342": {
+        "rect": [
+          1808.72,
+          1747.39,
+          11.55,
+          8.25,
+          0.5061
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83432/169282",
+        "front": [
+          1793.58,
+          1737.51
+        ]
+      },
+      "-400343": {
+        "rect": [
+          1792.77,
+          1763.33,
+          11.0,
+          8.24,
+          0.5585
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83432/169282",
+        "front": [
+          1781.52,
+          1755.99
+        ]
+      },
+      "-400344": {
+        "rect": [
+          1817.52,
+          1781.47,
+          12.1,
+          9.34,
+          0.6283
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83432/169282"
+      }
+    }
+  },
+  "s1131": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400358": {
+        "rect": [
+          509.51,
+          1432.73,
+          12.48,
+          11.4,
+          1.8151
+        ],
+        "kind": "house",
+        "roof": "71504b",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83428/169267",
+        "front": [
+          526.21,
+          1436.12
+        ]
+      },
+      "-400359": {
+        "rect": [
+          497.01,
+          1482.66,
+          15.76,
+          8.15,
+          0.192
+        ],
+        "kind": "house",
+        "roof": "983837",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83429/169267",
+        "front": [
+          516.65,
+          1485.93
+        ]
+      },
+      "-400360": {
+        "rect": [
+          470.4,
+          1648.22,
+          11.95,
+          9.23,
+          -1.2392
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83431/169267",
+        "front": [
+          488.9,
+          1651.35
+        ]
+      }
+    }
+  },
+  "s1137": {
+    "note": "По ортофото добавлен недостающий контур. Высота и отделка приблизительные.",
+    "buildings": {
+      "-400010": {
+        "rect": [
+          501.16,
+          3022.26,
+          13.73,
+          11.36,
+          0.192
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83446/169267"
+      }
+    }
+  },
+  "s1160": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400370": {
+        "rect": [
+          663.98,
+          2031.81,
+          15.19,
+          9.42,
+          0.1745
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83435/169269",
+        "front": [
+          681.98,
+          2034.06
+        ]
+      },
+      "-400371": {
+        "rect": [
+          692.8,
+          2042.81,
+          13.09,
+          8.9,
+          0.1745
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83435/169269",
+        "front": [
+          681.07,
+          2041.34
+        ]
+      }
+    }
+  },
+  "s1173": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400121": {
+        "rect": [
+          3753.73,
+          -101.98,
+          14.49,
+          11.26,
+          -0.6109
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83411/169304",
+        "front": [
+          3761.44,
+          -86.93
+        ]
+      },
+      "-400122": {
+        "rect": [
+          3751.05,
+          -43.55,
+          16.1,
+          9.65,
+          0.7156
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83412/169304"
+      },
+      "-400123": {
+        "rect": [
+          3761.25,
+          -59.09,
+          14.49,
+          9.65,
+          0.6807
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83411/169304"
+      },
+      "-400124": {
+        "rect": [
+          3771.98,
+          -67.67,
+          12.88,
+          9.11,
+          0.8029
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83411/169304",
+        "front": [
+          3761.97,
+          -87.2
+        ]
+      },
+      "-400125": {
+        "rect": [
+          3785.93,
+          -137.89,
+          13.42,
+          9.65,
+          0.6807
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83411/169304",
+        "front": [
+          3801.29,
+          -125.8
+        ]
+      },
+      "-400126": {
+        "rect": [
+          3803.1,
+          -157.72,
+          12.35,
+          10.18,
+          0.6807
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169304",
+        "front": [
+          3817.48,
+          -146.16
+        ]
+      },
+      "-400127": {
+        "rect": [
+          3836.91,
+          -192.57,
+          12.88,
+          9.12,
+          0.5934
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169305",
+        "front": [
+          3847.77,
+          -183.84
+        ]
+      },
+      "-400128": {
+        "rect": [
+          3848.72,
+          -208.11,
+          13.41,
+          11.26,
+          0.6632
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169305",
+        "front": [
+          3860,
+          -199.04
+        ]
+      },
+      "-400129": {
+        "rect": [
+          3857.84,
+          -218.83,
+          11.8,
+          9.11,
+          0.6807
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169305",
+        "front": [
+          3868.81,
+          -210.01
+        ]
+      },
+      "-400130": {
+        "rect": [
+          3879.84,
+          -250.46,
+          20.93,
+          15.55,
+          -0.8029
+        ],
+        "kind": "house",
+        "roof": "ba4644",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83409/169305",
+        "front": [
+          3893.26,
+          -239.14
+        ]
+      },
+      "-400131": {
+        "rect": [
+          3905.6,
+          -280.47,
+          20.39,
+          15.54,
+          0.7156
+        ],
+        "kind": "house",
+        "roof": "487261",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83409/169306",
+        "front": [
+          3918.75,
+          -269.33
+        ]
+      },
+      "-400132": {
+        "rect": [
+          3940.48,
+          -266,
+          14.49,
+          11.79,
+          0.7679
+        ],
+        "kind": "house",
+        "roof": "31568f",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83409/169306",
+        "front": [
+          3926.19,
+          -278.11
+        ]
+      },
+      "-400133": {
+        "rect": [
+          3923.31,
+          -246.7,
+          13.95,
+          10.72,
+          0.7156
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83409/169306",
+        "front": [
+          3909.47,
+          -258.37
+        ]
+      },
+      "-400134": {
+        "rect": [
+          3894.33,
+          -214.54,
+          20.39,
+          12.86,
+          0.6458
+        ],
+        "kind": "house",
+        "roof": "284673",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169305",
+        "front": [
+          3881.58,
+          -225.29
+        ]
+      },
+      "-400135": {
+        "rect": [
+          3876.08,
+          -186.67,
+          14.49,
+          10.19,
+          0.6632
+        ],
+        "kind": "house",
+        "roof": "397976",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169305",
+        "front": [
+          3860.27,
+          -199.38
+        ]
+      },
+      "-400136": {
+        "rect": [
+          3859.45,
+          -168.98,
+          12.88,
+          9.11,
+          0.5934
+        ],
+        "kind": "house",
+        "roof": "af9371",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169305",
+        "front": [
+          3845.1,
+          -180.52
+        ]
+      },
+      "-400137": {
+        "rect": [
+          3847.11,
+          -153.44,
+          13.41,
+          9.65,
+          0.576
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83410/169305",
+        "front": [
+          3832.67,
+          -165.05
+        ]
+      },
+      "-400138": {
+        "rect": [
+          3838.52,
+          -140.03,
+          15.03,
+          9.11,
+          0.6283
+        ],
+        "kind": "house",
+        "roof": "31568f",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83411/169305",
+        "front": [
+          3822.75,
+          -152.71
+        ]
+      },
+      "-400139": {
+        "rect": [
+          3822.42,
+          -126.1,
+          12.34,
+          9.11,
+          0.6283
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83411/169305",
+        "front": [
+          3809.52,
+          -136.25
+        ]
+      }
+    }
+  },
+  "s1176": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400381": {
+        "rect": [
+          1006.45,
+          2317.23,
+          13.3,
+          8.25,
+          -1.3439
+        ],
+        "kind": "house",
+        "roof": "983837",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83438/169273"
+      },
+      "-400384": {
+        "rect": [
+          1122.06,
+          2307.14,
+          15.6,
+          10.09,
+          0.2094
+        ],
+        "kind": "house",
+        "roof": "898b89",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83438/169274"
+      },
+      "-400385": {
+        "rect": [
+          1198.68,
+          2293.39,
+          11.01,
+          8.71,
+          0.1571
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83438/169275",
+        "front": [
+          1199.4,
+          2270.72
+        ]
+      }
+    }
+  },
+  "s1179": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400346": {
+        "rect": [
+          1413.2,
+          2043.26,
+          13.69,
+          9.83,
+          0.6458
+        ],
+        "kind": "house",
+        "roof": "397976",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83435/169277"
+      },
+      "-400347": {
+        "rect": [
+          1396.8,
+          2071.11,
+          18.7,
+          11.54,
+          0.576
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83436/169277"
+      },
+      "-400348": {
+        "rect": [
+          1387.45,
+          2095.29,
+          11.55,
+          10.99,
+          0.6632
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83436/169277",
+        "front": [
+          1403,
+          2106.38
+        ]
+      },
+      "-400349": {
+        "rect": [
+          1375.9,
+          2118.37,
+          14.3,
+          10.45,
+          0.5585
+        ],
+        "kind": "house",
+        "roof": "a83e3d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83436/169277",
+        "front": [
+          1388.2,
+          2127.14
+        ]
+      },
+      "-400350": {
+        "rect": [
+          1357.2,
+          2146.4,
+          12.65,
+          11.0,
+          0.4538
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83436/169277",
+        "front": [
+          1372.66,
+          2154.81
+        ]
+      },
+      "-400351": {
+        "rect": [
+          1346.2,
+          2168.39,
+          17.05,
+          12.09,
+          -1.0647
+        ],
+        "kind": "house",
+        "roof": "29428d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83437/169277",
+        "front": [
+          1360.91,
+          2176.39
+        ]
+      },
+      "-400352": {
+        "rect": [
+          1335.76,
+          2184.88,
+          15.94,
+          9.89,
+          0.4538
+        ],
+        "kind": "house",
+        "roof": "86a2ad",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83437/169277",
+        "front": [
+          1351.61,
+          2193.5
+        ]
+      },
+      "-400353": {
+        "rect": [
+          1365.34,
+          2204.82,
+          11.55,
+          8.8,
+          0.384
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83437/169277",
+        "front": [
+          1350.08,
+          2196.3
+        ]
+      }
+    }
+  },
+  "s1192": {
+    "note": "По ортофото добавлен недостающий контур. Высота и отделка приблизительные.",
+    "buildings": {
+      "-400355": {
+        "rect": [
+          578.49,
+          1834.96,
+          14.13,
+          9.77,
+          0.2094
+        ],
+        "kind": "house",
+        "roof": "563e39",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83433/169268"
+      }
+    }
+  },
+  "s1200": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400427": {
+        "rect": [
+          -514.84,
+          1613.93,
+          33.03,
+          5.5,
+          1.5184
+        ],
+        "kind": "hall",
+        "roof": "a83e3d",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83430/169256",
+        "fabric": "metal",
+        "shape": "gable"
+      },
+      "-400428": {
+        "rect": [
+          -251.05,
+          1840.4,
+          24.32,
+          8.25,
+          -0.5585
+        ],
+        "kind": "hall",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83433/169259",
+        "fabric": "metal",
+        "shape": "gable"
+      },
+      "-400429": {
+        "rect": [
+          -225.81,
+          1823.9,
+          16.97,
+          7.79,
+          -0.5585
+        ],
+        "kind": "hall",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83433/169259",
+        "fabric": "metal",
+        "shape": "gable"
+      }
+    }
+  },
+  "s1201": {
+    "note": "Недостающие контуры нанесены по крышам на ортофото. Форма пристроек, точное число этажей и невидимые со стороны улицы фасады остаются приблизительными.",
+    "buildings": {
+      "-400356": {
+        "rect": [
+          701.26,
+          1757.87,
+          11.41,
+          9.23,
+          0.1745
+        ],
+        "kind": "house",
+        "roof": "6f838c",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83432/169269",
+        "front": [
+          684.84,
+          1754.7
+        ]
+      },
+      "-400357": {
+        "rect": [
+          744.18,
+          1815.27,
+          11.88,
+          9.72,
+          1.7977
+        ],
+        "kind": "house",
+        "roof": "b7bfbe",
+        "ref": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83433/169270"
+      }
+    }
+  }
+}

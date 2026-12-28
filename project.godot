@@ -1,0 +1,97 @@
+config_version=5
+
+[application]
+config/name="Leninogorsk"
+config/name_localized={"ru": "Лениногорск"}
+config/version="0.1.0"
+run/main_scene="res://game/main.tscn"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Leninogorsk"
+config/features=PackedStringArray("4.5", "Forward Plus")
+boot_splash/bg_color=Color(0.93, 0.89, 0.8, 1)
+boot_splash/show_image=false
+
+[display]
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1600
+window/size/window_height_override=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[gui]
+theme/custom_font="res://tex/Literata.ttf"
+
+[importer_defaults]
+texture={
+"compress/mode": 2,
+"compress/high_quality": false,
+"mipmaps/generate": true,
+"process/fix_alpha_border": true,
+"detect_3d/compress_to": 0
+}
+
+[rendering]
+renderer/rendering_method="forward_plus"
+anti_aliasing/quality/msaa_3d=0
+anti_aliasing/quality/use_taa=false
+anti_aliasing/quality/use_debanding=true
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+lights_and_shadows/positional_shadow/atlas_size=2048
+textures/default_filters/anisotropic_filtering_level=3
+environment/volumetric_fog/volume_size=96
+environment/volumetric_fog/volume_depth=64
+environment/defaults/default_clear_color=Color(0.93, 0.89, 0.8, 1)
+
+[shader_globals]
+plot_focus={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+site_centre={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
+socket_centre={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
+track_centre={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
+detail_grid={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 1)
+}
+daylight_sun={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 1)
+}
+night={
+"type": "float",
+"value": 0.0
+}
+
+season_mix={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}
+weather_state={
+"type": "vec4",
+"value": Vector4(0.394, 0, 0, 0)
+}
+surface_state={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0.327)
+}
+rainbow_strength={
+"type": "float",
+"value": 0.0
+}
+
+foliage_phase={
+"type": "float",
+"value": 0.0
+}

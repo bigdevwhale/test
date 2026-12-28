@@ -1,0 +1,11 @@
+# Вишкина, Халиуллина, Фаррахова (север)
+
+Данные — `tools/private_west.py`, общий модуль `tools/private_homes.py`. Кровли, сараи, теплицы, кроны и грядки измерены по спутниковому снимку Esri.
+
+| Место | Что видно на фото | Источник |
+|---|---|---|
+| Вишкина, северный конец | кирпичный дом с коричневым забором и двумя елями, бежевый дом с белыми секциями ограды | [1](<https://yandex.com/maps/11126/leninogorsk/?l=stv%2Csta&ll=52.453725%2C54.593541&panorama%5Bpoint%5D=52.45353733%2C54.59365912&panorama%5Bdirection%5D=137.5%2C10&z=18>), [2](<https://yandex.com/maps/11126/leninogorsk/?l=stv%2Csta&ll=52.453465%2C54.593066&panorama%5Bpoint%5D=52.45313981%2C54.59316799&panorama%5Bdirection%5D=119%2C10&z=18>) |
+| Фаррахова 93–97 | заросли клёна вдоль дороги, дома за ними не видны | [1](<https://yandex.com/maps/11126/leninogorsk/?l=stv%2Csta&ll=52.455297%2C54.593244&panorama%5Bpoint%5D=52.45508211%2C54.59362313&panorama%5Bdirection%5D=162.2%2C10&z=18>), [2](<https://yandex.com/maps/11126/leninogorsk/?l=stv%2Csta&ll=52.454947%2C54.59328&panorama%5Bpoint%5D=52.45508211%2C54.59362313&panorama%5Bdirection%5D=-167.3%2C10&z=18>) |
+| Халиуллина 5–18 | дома на две семьи из бежевого кирпича, белый с синим дом и гараж, оранжевый кирпичный дом, гаражи, большая ель (зима) | [1](<https://yandex.com/maps/11126/leninogorsk/?l=stv%2Csta&ll=52.451893%2C54.58545&panorama%5Bpoint%5D=52.45195123%2C54.58482605&panorama%5Bdirection%5D=-3%2C10&z=18>), [2](<https://yandex.com/maps/11126/leninogorsk/?l=stv%2Csta&ll=52.450941%2C54.584834&panorama%5Bpoint%5D=52.45195123%2C54.58482605&panorama%5Bdirection%5D=-89.3%2C10&z=18>), [3](<https://yandex.com/maps/11126/leninogorsk/?l=stv%2Csta&ll=52.453303%2C54.584312&panorama%5Bpoint%5D=52.45184455%2C54.58454772&panorama%5Bdirection%5D=105.7%2C10&z=18>), [4](<https://yandex.com/maps/11126/leninogorsk/?l=stv%2Csta&ll=52.450644%2C54.584589&panorama%5Bpoint%5D=52.45174607%2C54.58431962&panorama%5Bdirection%5D=-67.1%2C10&z=18>), [5](<https://yandex.com/maps/11126/leninogorsk/?l=stv%2Csta&ll=52.450491%2C54.583712&panorama%5Bpoint%5D=52.4515382%2C54.58377592&panorama%5Bdirection%5D=-96.3%2C10&z=18>) |
+
+Самой Вишкина между Короленко и Репина и Фаррахова от Короленко до Репина на открытых панорамах нет. Стены, окна, двери и заборы там — оценка.

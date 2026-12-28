@@ -1,0 +1,11 @@
+* -text
+
+/data/architecture.res filter=lfs diff=lfs merge=lfs -text
+/data/contact_light.bin filter=lfs diff=lfs merge=lfs -text
+/reels/leninogorsk_reel.mp4 filter=lfs diff=lfs merge=lfs -text
+/reels/leninogorsk_reel_v1.mp4 filter=lfs diff=lfs merge=lfs -text
+/reels/leninogorsk_reel_v2.mp4 filter=lfs diff=lfs merge=lfs -text
+/reels/leninogorsk_reel_v3.mp4 filter=lfs diff=lfs merge=lfs -text
+/reels/leninogorsk_reel_v4.mp4 filter=lfs diff=lfs merge=lfs -text
+/reels/leninogorsk_reel_v5.mp4 filter=lfs diff=lfs merge=lfs -text
+/runtime/godot-4.5.1/Godot_v4.5.1-stable_win64.exe filter=lfs diff=lfs merge=lfs -text

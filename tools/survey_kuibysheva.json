@@ -1,0 +1,798 @@
+{
+  "s1007": {
+    "name": "2-й переулок Володарского",
+    "source": "photo",
+    "refs": ["pan:ks_s1007a"],
+    "note": "На подходе видны травянистый откос, опора ЛЭП и дорога без бордюра. Частные дома и длинные ворота находятся по другую сторону поворота.",
+    "house": {"shape":"gable","boundary":"sheet","roof":"85796c","fence":"965245"},
+    "street": {"walk":"none"}
+  },
+  "s1014": {
+    "name": "Базарный переулок",
+    "source": "photo",
+    "refs": ["pan:ks_s1014"],
+    "note": "У церковного участка сетчатое металлическое ограждение на красном основании. Видны теплица, синие крыши и вышка за огородами.",
+    "house": {"shape":"gable","boundary":"rail","roof":"52789a","fence":"454542","socle":"884934","hedge":0.19},
+    "street": {"walk":"none"}
+  },
+  "s1021": {
+    "name": "Верхняя улица",
+    "source": "photo",
+    "refs": ["pan:ks_s1021b","pan:ks_s1021d"],
+    "note": "На выездах к поперечным улицам широкие травяные обочины, светлые кровли и цветные ворота. У одного выхода пешеходный переход, внутри преимущественно частная застройка.",
+    "house": {"shape":"gable","boundary":"sheet","wall":["ded4bb","b68761"],"roof":["8f8b81","397356","a14d42"],"fence":["949a99","984c39","486e58"],"hedge":0.2},
+    "street": {"walk":"none"},
+    "buildings": {
+      "31501987": {"fabric":"brick","shape":"hip","wall":"b6a48a","roof":"8e8a77","lv":2,"ref":"pan:ks_s1021h31501987"},
+      "31502009": {"fabric":"render","shape":"hip","wall":"dbd2b2","roof":"2b5943","socle":"996c52","lv":1,"ref":"pan:ks_s1021h31502009"}
+    }
+  },
+  "s1022": {
+    "name": "Весёлая улица",
+    "source": "photo",
+    "refs": ["pan:ks_res10220","pan:ks_s1022","https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4861952,54.5962177&level=18"],
+    "note": "В начале улицы за поворотом дороги открыт просторный газон с молодой порослью, низкими кустами и опорами проводов. Среди деревьев видны светлые скаты частных домов. Ограждения в глубине квартала скрыты.",
+    "house": {"roof":["a44839","958d83"]},
+    "street": {"walk":"none"}
+  },
+  "s1026": {
+    "name": "Восточный переулок",
+    "source": "aerial",
+    "refs": ["https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4853244,54.6044267&level=18"],
+    "note": "На спутниковом снимке виден узкий светлый проезд между огородами и домами. По сторонам серые, тёмно-синие и красные крыши. Вида фасадов нет.",
+    "house": {"roof":["a3a29b","476a91","a44a39"]}
+  },
+  "s1032": {
+    "name": "Железнодорожный переулок",
+    "source": "photo",
+    "refs": ["pan:ks_s1032a","pan:ks_s1032b"],
+    "note": "Низкая светлая постройка с наружной зелёной лестницей к двери во фронтоне. Дальше краснокирпичный гараж и забор с красными секциями между столбами.",
+    "house": {"shape":"gable","boundary":"sheet","wall":["e5d4a9","b7674a"],"roof":["8e8376","745952"],"fence":["425f48","943e35"],"hedge":0.19},
+    "street": {"walk":"none"}
+  },
+  "s1034": {
+    "name": "Заречная улица",
+    "source": "aerial",
+    "refs": ["https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4920766,54.6085606&level=18"],
+    "note": "Узкая изогнутая дорога выходит на более широкую. Скаты жилых домов соседствуют с длинными участками огородов и деревьями вдоль низины. Оттенки стен не видны.",
+    "house": {"roof":["878a80","326861","43679b"]}
+  },
+  "s1035": {
+    "name": "Заречный переулок",
+    "source": "photo",
+    "refs": ["pan:ks_s1035a"],
+    "note": "На углу светлый силикатный дом, сруб из горизонтальных брёвен, серый профлист вдоль улицы. За огородами виден зелёный склон.",
+    "house": {"fabric":"silicate","shape":"gable","boundary":"sheet","wall":"ded6bf","roof":"9b9b8c","fence":"9da2a0"},
+    "street": {"walk":"none"}
+  },
+  "s1036": {
+    "name": "Зеленогорская улица",
+    "source": "photo",
+    "refs": ["pan:ks_s1036"],
+    "note": "Вдоль двух накатанных колей растёт трава. Одноэтажные дома стоят на разных отступах, за низкими оградами видны кусты и хозяйственные постройки.",
+    "house": {"shape":"gable","wall":["c4a680","9c6a48"],"roof":["958f83","80493f"],"fence":"787662","hedge":0.37},
+    "street": {"walk":"none"}
+  },
+  "s1038": {
+    "name": "Зелёный переулок",
+    "source": "photo",
+    "refs": ["pan:ks_s1038"],
+    "note": "На примыкании широкий зелёный откос. Ниже за ним видны невысокие деревянные строения со светлыми скатами и тёмными воротами.",
+    "house": {"fabric":"wood","shape":"gable","boundary":"sheet","wall":"966d49","roof":"938f83","fence":"4e7460","hedge":0.2},
+    "street": {"walk":"none"}
+  },
+  "s1041": {
+    "name": "Казанская улица",
+    "source": "photo",
+    "refs": ["pan:ks_s1041a"],
+    "note": "На повороте отдельно стоит белый двухэтажный дом, у противоположной обочины светлая одноэтажка с бирюзовой крышей. Обочины широкие, из травы и щебня.",
+    "house": {"shape":"gable","boundary":"sheet","wall":["e3dfcf","b8906a"],"roof":["448872","947e71"],"fence":["2e624b","865647"],"hedge":0.19},
+    "street": {"walk":"none"},
+    "buildings": {
+      "531683973": {"fabric":"siding","shape":"gable","wall":"cfcfca","roof":"81766a","lv":2,"front":[879.96,1999.04],"ref":"pan:ks_s1041h531683973"},
+      "531693167": {"shape":"gable","boundary":"sheet","wall":"ded7c5","fence":"514240","ref":"pan:ks_s1041h531693167"}
+    }
+  },
+  "s1047": {
+    "name": "Колхозный переулок",
+    "source": "aerial",
+    "refs": ["pan:ks_res10471","pan:ks_res10470","pan:ks_s1047","https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4967757,54.6034960&level=18"],
+    "note": "С поперечных улиц просматриваются подходы к переулку по светлой грунтовой дороге и красно-белый забор у другого края квартала. В средней части обзор перекрыт. По снимку сверху узкий проезд разделяет хозяйственные дворы и огороды.",
+    "house": {"roof":["998b7c","8b8276"]},
+    "street": {"walk":"none"}
+  },
+  "s1049": {
+    "name": "Комсомольская улица",
+    "source": "photo",
+    "refs": ["pan:ks_s1049"],
+    "note": "У въезда жёлтый газопровод над дорогой, за ним двухэтажные дома из красного и светлого кирпича. Слева ограда из металла и кирпичных стоек.",
+    "house": {"fabric":"brick","shape":"hip","boundary":"sheet","wall":["b76143","ded9cf"],"roof":["b0482d","50725e"],"fence":["805746","397064"],"hedge":0.1},
+    "street": {"walk":"none"},
+    "buildings": {
+      "527846485": {"boundary":"sheet","fence":"444946","hedge":0.41,"ref":"pan:ks_s1049h527846485"}
+    }
+  },
+  "s1051": {
+    "name": "Краснодонский переулок",
+    "source": "photo",
+    "refs": ["pan:ks_s1051"],
+    "note": "Перед въездом перекрёсток со знаком перехода и одиночное дерево. На противоположных сторонах красные и тёмные металлические ограды, за ними невысокие дома.",
+    "house": {"shape":"gable","boundary":"sheet","roof":["4f8057","8e8578"],"fence":["a4392d","424749"],"hedge":0.18},
+    "street": {"walk":"none"}
+  },
+  "s1052": {
+    "name": "Краснокамская улица",
+    "source": "photo",
+    "refs": ["pan:ks_s1052"],
+    "note": "Светлые многоквартирные дома стоят за рядом крупных берёз. Цветные балконные панели хорошо видны между стволами, у бордюра паркуют автомобили. У № 4А и 6 расположены невысокие рыночные павильоны.",
+    "block": {"fabric":"render","shape":"hip","wall":"ddd5c4","roof":"7b6e61","socle":"775041"},
+    "street": {"walk":"asphalt","line":"birch","space":9,"wash":0.46},
+    "buildings": {
+      "28937831": {"fabric":"render","wall":"ded8c5","socle":"806c5b","ref":"pan:ks_s1052h28937831"},
+      "28937833": {"fabric":"silicate","shape":"gable","wall":"c3ae8b","roof":"8b9095","socle":"99533d","lv":3,"kind":"public","front":[387.3,723.13],"ref":"pan:ks_s1052h28937833"},
+      "28937839": {"fabric":"metal","shape":"gable","wall":"c9a755","roof":"785244","socle":"675655","lv":1,"kind":"hall","front":[431.66,764.39],"ref":"pan:ks_s1052h28937839"},
+      "28937841": {"fabric":"brick","shape":"gable","wall":"c49b73","roof":"843f3d","socle":"9a6646","lv":1,"kind":"public","front":[409.22,743.59],"ref":"pan:ks_s1052h28937841"}
+    }
+  },
+  "s1054": {
+    "name": "Кузнечная улица",
+    "source": "photo",
+    "refs": ["pan:atmos_s1069_b1","https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4827119,54.6080934&level=18"],
+    "note": "У пересечения с Октябрьской заметны широкая полоса травы и небольшие ели. Рядом с угловым домом виден проезд со стороны Кузнечной, зелёная ограда и рыжий дом с тёмной крышей. В глубине квартала по снимку сверху видны длинные огороды и несколько красных крыш.",
+    "house": {"roof":["878781","435b94","b84837"]}
+  },
+  "s1055": {
+    "name": "Ленинградская улица",
+    "source": "photo",
+    "refs": ["pan:ln16","pan:ks_ln25","pan:ln30","pan:ks_sq_cn","pan:ln41","pan:ks_ln46","pan:ks_ln52","pan:ks_lnx75a"],
+    "note": "От озера до внешних кварталов дома, учреждения, магазины и тротуары собраны по адресам. Сравнения есть в [основной таблице](sovetskaya.md) и [дополнении по дворам](tukaya.md)."
+  },
+  "s1057": {
+    "name": "Лесная улица",
+    "source": "photo",
+    "refs": ["pan:ks_res10571","pan:ks_res10570","pan:av_s1101","pan:ks_s1065b","https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4782529,54.6101458&level=18"],
+    "note": "На одном конце Лесной вдоль подъёма идут кирпичный дом с нижним гаражом и зелёный дом с серым фронтоном за красно-коричневой оградой. На другом конце приметно крупное угловое здание с зелёной крышей, дальше виден узкий проезд.",
+    "house": {"roof":["8e9595","336361","5a8590"],"fence":["77473e","32684b"]}
+  },
+  "s1062": {
+    "name": "Молодогвардейский переулок",
+    "source": "photo",
+    "refs": ["pan:ks_s1062"],
+    "note": "У подхода широкая полоса высокой травы и кустов перед светло-серыми секциями ограды. Видны скатные крыши надворных построек, проезд внутри просматривается частично.",
+    "house": {"shape":"gable","boundary":"sheet","roof":["8e8978","85423a"],"fence":"919995","hedge":0.41},
+    "street": {"walk":"none"}
+  },
+  "s1063": {
+    "name": "Молодёжный переулок",
+    "source": "photo",
+    "refs": ["pan:ks_s1063","pan:atmos_jx3_1209b"],
+    "note": "С откоса видна плотная застройка, среди коричневых крыш выделяются синяя, зелёные и красная. У красной двускатной крыши на углу заметны светлые стены с красными вставками и бирюзовая ограда. Кромку проезда внизу частично закрывают сады.",
+    "house": {"shape":"gable","boundary":"sheet","roof":["826953","2957a9","387765","a04236"],"fence":["557364","9a9485"],"hedge":0.27},
+    "buildings": {
+      "254769753": {"shape":"gable","boundary":"sheet","roof":"bb3c31","fence":"3b9286","trim":"a75147","wall":"dbcdb7","lv":1,"ref":"pan:atmos_jx3_1209b"}
+    }
+  },
+  "s1064": {
+    "name": "Набережная улица",
+    "source": "photo",
+    "refs": ["pan:ks_s1064","pan:ks_s1064b","pan:ks_s1064c","pan:ks_s1064d"],
+    "note": "У воды асфальт с бордюром, ниже него пешеходная дорожка со спуском по ступеням. У изгиба берёзы и ели, дальше прямая аллея. Противоположная сторона местами занята парковками и открытыми травянистыми площадками. За первым рядом на № 10 светло-голубые лоджии, на № 12 сине-белая отделка соседствует с кирпичной.",
+    "street": {"walk":"pavers","line":"mixed","space":10,"wash":0.12},
+    "buildings": {
+      "88734680": {"fabric":"silicate","shape":"hip","boundary":"rail","wall":"d3c8b3","roof":"6d796c","fence":"838b86","socle":"998372","lv":2,"front":[1509.01,-78.68],"ref":"pan:ks_s1064h88734680"},
+      "88734704": {"fabric":"panel","wall":"e6ddcc","socle":"674e48","front":[1353.62,-163.4],"ref":"pan:ks_s1064h88734704"},
+      "298780480": {"fabric":"panel","shape":"hip","boundary":"sheet","wall":"e8e4d7","roof":"3364ac","fence":"2f58a0","socle":"848285","lv":2,"front":[1282.22,-133.44],"ref":"pan:ks_s1064h298780480"},
+      "298780785": {"fabric":"brick","shape":"gable","wall":"ac5942","roof":"43658a","socle":"875544","lv":2,"front":[1494.93,-36.45],"ref":"pan:ks_s1064h298780785"},
+      "528051207": {"fabric":"wood","shape":"gable","wall":"5b3b31","roof":"2c7a62","socle":"a8937a","lv":1,"front":[960.61,-105.42],"ref":"pan:ks_s1064c"},
+      "304482116": {"fabric":"silicate","wall":"c4b193","socle":"875745","lv":3,"ref":"pan:ks_s1064h304482116"},
+      "528051208": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"b08a6b","roof":"874637","fence":"30624b","lv":1,"front":[930.25,-98.3],"ref":"pan:ks_s1064h528051208"},
+      "528051212": {"fabric":"brick","shape":"gable","wall":"ae6049","roof":"736869","socle":"795c53","lv":1,"front":[1402,-112.35],"ref":"pan:ks_s1064h528051212"}
+    }
+  },
+  "s1065": {
+    "name": "Нагорная улица",
+    "source": "photo",
+    "refs": ["pan:ks_s1065","pan:ks_s1065a","pan:ks_s1065b"],
+    "note": "Подъём вдоль плотных кустов, перед поворотом узкая асфальтовая дорожка с бордюром и подпорная стенка. Рядом с проезжей частью попадаются старые постройки с воротами из синего профлиста.",
+    "house": {"shape":"gable","boundary":"sheet","wall":"ccbc9d","roof":"6c6254","fence":["305597","754737"],"hedge":0.41},
+    "street": {"walk":"asphalt"},
+    "buildings": {
+      "1436225810": {"fabric":"wood","shape":"gable","boundary":"board","wall":"88745a","roof":"887b62","fence":"695e4a","lv":1,"front":[2104.47,-241.97],"ref":"pan:ks_s1065h1436225810"}
+    }
+  },
+  "s1067": {
+    "name": "Ново-Садовая улица",
+    "source": "photo",
+    "refs": ["pan:ks_s1067d"],
+    "note": "У отснятого выезда светлая грунтово-щебёночная дорога, широкая зелёная обочина и открытый жёлтый газопровод. Крыши разного цвета, на оградах преобладает тёмный профлист.",
+    "house": {"shape":"hip","boundary":"sheet","wall":["cfad89","d8c5a5"],"roof":["8d897d","744738","546e7f"],"fence":["6e4539","9e382f"],"hedge":0.15},
+    "street": {"walk":"none"},
+    "buildings": {
+      "528117249": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"b25d43","roof":"60382d","fence":"533330","lv":2,"front":[492.42,1439.03],"ref":"pan:ks_s1067h528117249"},
+      "528117250": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"d1bda5","roof":"985951","fence":"b8b6a9","lv":2,"front":[466.79,1493.64],"ref":"pan:ks_s1067h528117250"},
+      "528127907": {"fabric":"siding","shape":"gable","boundary":"rail","wall":"c8c1ad","roof":"8f8c88","fence":"656866","lv":1,"ref":"pan:ks_s1067h528127907"},
+      "528127908": {"fabric":"silicate","shape":"gable","boundary":"rail","wall":"baaa98","roof":"646368","fence":"60716a","lv":2,"front":[242.85,2198.2],"ref":"pan:ks_s1067h528127908"}
+    }
+  },
+  "s1071": {
+    "name": "Первомайская улица",
+    "source": "photo",
+    "refs": ["pan:ks_s1071"],
+    "note": "По одной стороне проходит узкий тротуар. За сплошными коричневыми заборами невысокие частные дома и гаражи, на дальнем плане видны многоквартирные корпуса.",
+    "house": {"shape":"gable","boundary":"sheet","wall":["b79c79","b57552"],"roof":["80574a","95816c"],"fence":"764534","hedge":0.21},
+    "street": {"walk":"asphalt"},
+    "buildings": {
+      "528049938": {"fabric":"silicate","shape":"gable","boundary":"sheet","wall":"bba68c","roof":"939591","fence":"8b9698","lv":2,"front":[1410.01,-280.45],"ref":"pan:ks_s1071h528049938"},
+      "528049942": {"fabric":"brick","shape":"hip","boundary":"sheet","wall":"a55336","roof":"3d7454","fence":"347256","lv":2,"front":[1356.49,-251.31],"ref":"pan:ks_s1071h528049942"},
+      "528049952": {"fabric":"wood","shape":"gable","boundary":"sheet","wall":"a37d52","roof":"8b5945","fence":"754c39","lv":2,"front":[1275.32,-209.17],"ref":"pan:ks_s1071h528049952"}
+    }
+  },
+  "s1072": {
+    "name": "Песчаная улица",
+    "source": "photo",
+    "refs": ["pan:ks_s1072a"],
+    "note": "На углу белая кирпичная ограда с тёмным низом и металлическим верхом. Над ней видны светлые стены и фронтон. Тротуар на этом отрезке отсутствует.",
+    "house": {"shape":"gable","boundary":"brick","wall":"e4d9bb","roof":"876751","fence":"ddd8cb","socle":"554f46"},
+    "street": {"walk":"none"}
+  },
+  "s1073": {
+    "name": "Пионерская улица",
+    "source": "photo",
+    "refs": ["pan:ks_s1073a"],
+    "note": "Со стороны въезда виден старый деревянный дом за тёмно-зелёной металлической оградой. Фоном служат незастроенные склоны.",
+    "house": {"fabric":"wood","shape":"gable","boundary":"sheet","wall":"977254","roof":"877767","fence":"315c4d","hedge":0.36},
+    "street": {"walk":"none"}
+  },
+  "s1077": {
+    "name": "Пролетарский переулок",
+    "source": "aerial",
+    "refs": ["pan:ks_s1077","https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4898801,54.6039637&level=18"],
+    "note": "На подходе виден двухэтажный кирпичный дом со светлыми вертикальными вставками и фигурной металлической оградой. Кадр снят с другой дороги, внутренний участок скрыт. По виду сверху видны вытянутые участки с плотным рядом построек.",
+    "house": {"roof":["918879","b24e40","3c6966"]},
+    "street": {"walk":"none"}
+  },
+  "s1079": {
+    "name": "Промышленная улица",
+    "source": "photo",
+    "refs": ["pan:ks_s1079","pan:ks_s1079b","pan:ks_s1079c","pan:ks_s1079d","pan:ks_s1079e","pan:ks_s1079f"],
+    "note": "Большую часть дороги занимают промышленные дворы за длинными секциями рельефного бетона. Есть участки с белыми панелями между синими стойками, ряд тёмных елей и берёз и разные по ширине тротуары. У складов обочина грунтовая. По фотографиям у № 1А и 2 высота исправлена с пяти этажей до одного и двух.",
+    "public": {"fabric":"metal","shape":"gable","wall":["c9c4b8","e2c966","99aa9e"],"roof":["737980","396597"]},
+    "street": {"walk":"asphalt","line":"mixed","space":13,"wash":0.06},
+    "buildings": {
+      "254907296": {"fabric":"silicate","shape":"flat","wall":"bba07e","roof":"736f60","socle":"d3cec1","lv":2,"kind":"public","front":[1767.46,320.59],"ref":"pan:ks_s1079h254907296"},
+      "254907440": {"fabric":"render","shape":"gable","wall":"d4be8e","roof":"356eb4","socle":"31558c","lv":1,"kind":"public","front":[1768.94,384.42],"ref":"pan:ks_s1079h254907440"},
+      "254907477": {"fabric":"panel","shape":"flat","wall":"d0c0a6","roof":"53777d","socle":"96856e","lv":3,"front":[1194.53,875.37],"ref":"pan:ks_s1079h254907477"},
+      "254907560": {"fabric":"render","shape":"hip","boundary":"sheet","wall":"d3ac53","roof":"b8b9b1","fence":"38558b","lv":1,"ref":"pan:ks_s1079h254907560"},
+      "298781551": {"fabric":"render","shape":"flat","wall":"dedcd0","roof":"736861","socle":"807473","lv":1,"kind":"hall","front":[1866.04,301.24],"ref":"pan:ks_s1079h298781551"},
+      "303936915": {"fabric":"panel","shape":"gable","wall":"a5b7a9","roof":"776f63","socle":"61675d","lv":1,"ref":"pan:ks_s1079h303936915"}
+    }
+  },
+  "s1081": {
+    "name": "Прямой переулок",
+    "source": "aerial",
+    "refs": ["pan:ks_res10810","pan:ks_s1081","https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4880339,54.6084575&level=18"],
+    "note": "Ближайшие дома с поперечной улицы частично скрывают переулок. На переднем плане высокие фронтоны, гараж, сплошной забор с кирпичной аркой. По снимку сверху к частным дворам с одной стороны подходит полоса деревьев.",
+    "house": {"roof":["b94d39","877669","396e69"]}
+  },
+  "s1086": {
+    "name": "Советская улица",
+    "source": "photo",
+    "refs": ["pan:ks_svt1","pan:ks_svt6","pan:ks_sq_v7","pan:ks_sq_v8"],
+    "note": "Частные дома у поворота имеют разные ворота и глубину двора. Вынесенные крыльца, спутниковые тарелки и кованые секции сверены по [снимкам отдельных участков](sovetskaya.md)."
+  },
+  "s1096": {
+    "name": "Строительный переулок",
+    "source": "photo",
+    "refs": ["pan:ks_s1096a"],
+    "note": "На перекрёстке один дом с синими стенами, красной крышей и бордовым забором, с другой стороны светлый дом с красной кровлей. Узкий проезд без выделенной пешеходной части.",
+    "house": {"shape":"gable","boundary":"sheet","wall":["3a658d","ddd2bc"],"roof":["b04434","46765b"],"fence":"8b3532","hedge":0.23},
+    "street": {"walk":"none"}
+  },
+  "s1097": {
+    "name": "Тракторная улица",
+    "source": "aerial",
+    "refs": ["pan:ks_res10971","pan:ks_res10970","pan:ks_s1097","https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4887102,54.5975886&level=18"],
+    "note": "Вид с соседних проездов захватывает широкую травяную полосу с опорами линий и частный сектор за серым и синим профлистом. Середина Тракторной с этих точек не просматривается. По снимку сверху дорога отделяет короткие ряды строений от вытянутых огородов.",
+    "house": {"roof":["385e79","87887f"]}
+  },
+  "s1105": {
+    "name": "Шоссейная улица",
+    "source": "photo",
+    "refs": ["pan:ks_s1105","https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4867016,54.5979315&level=18"],
+    "note": "На подходе ярко-синий профлист и синяя кровля над двухэтажным домом из красного кирпича. Боковая стена выходит почти к забору.",
+    "house": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"b25942","roof":"345bb2","fence":"3359a3"}
+  },
+  "s1108": {
+    "name": "Ягодная улица",
+    "source": "photo",
+    "refs": ["pan:ks_s1108a","pan:ks_s1108b"],
+    "note": "Участок у поворота окружён частными дворами. С одной стороны деревянный дом за тёмным коричневым забором, с другой трава, деревья и низины. Бордюр не просматривается.",
+    "house": {"fabric":"wood","shape":"gable","boundary":"sheet","wall":["b38b58","915038"],"roof":["8d5941","645041"],"fence":"704333","hedge":0.41},
+    "street": {"walk":"none"}
+  },
+  "s1113": {
+    "name": "переулок Карла Маркса",
+    "source": "aerial",
+    "refs": ["pan:ks_res11130","pan:ks_s1113","https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4940870,54.6061482&level=18"],
+    "note": "На ближайшей улице видны низкие дома за синим забором. Панорама снята далеко от оси переулка, детали оград к ней не привязывались. По виду сверху виден прямой проезд и узкие дворы с огородами.",
+    "house": {"roof":["978a79","42766c","ac473a"]}
+  },
+  "s1114": {
+    "name": "переулок Кирова",
+    "source": "aerial",
+    "refs": ["pan:ks_res11140","pan:atmos_s1193_b3","https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4845765,54.6048805&level=18"],
+    "note": "Со стороны соседней дороги видны зелёные и белые крыши у начала переулка, проезд за домами скрыт. По снимку сверху вдоль светлого проезда тянутся узкие травянистые полосы.",
+    "house": {"roof":["93948b","3c687d","367162"]}
+  },
+  "s1115": {
+    "name": "переулок Победы",
+    "source": "photo",
+    "refs": ["pan:ks_res11151","pan:ks_res11150","pan:ks_s1115h528049917","pan:av_s1104r68","https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83407/169275","pan:ks_s1115","https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4644183,54.6101620&level=18"],
+    "note": "С Школьной видны тёмный фронтон и светлая стена № 8 за глухой оградой. Слева от этого дома находится соседний краснокирпичный дом с белой мансардой. На ортофото у изгиба заметны крыши красного и коричневого цвета.",
+    "house": {"roof":["aa4436","894138","79544a"]},
+    "buildings": {
+      "528049917": {"shape":"gable","wall":"b29074","roof":"635f5d","trim":"674534","boundary":"sheet","fence":"613833","ref":"pan:ks_s1115h528049917"}
+    }
+  },
+  "s1117": {
+    "name": "посёлок Молодёжный",
+    "source": "photo",
+    "refs": ["pan:ks_s1117"],
+    "note": "У примыкания травяная обочина, отдельно стоящая опора и дорожный знак. Дома за кустарниками, скатные крыши серые и сине-зелёные.",
+    "house": {"shape":"gable","wall":"d6ceae","roof":["4d908f","456790","8c887f"],"hedge":0.42},
+    "street": {"walk":"none"}
+  },
+  "s1126": {
+    "name": "улица Богдана Хмельницкого",
+    "source": "photo",
+    "refs": ["pan:ks_s1126a","pan:ks_s1126b","pan:ks_s1126c","pan:ks_s1126d","pan:ks_s1126f"],
+    "note": "Асфальтированная улица, местами узкая пешеходная дорожка с бордюром, дальше травяные обочины и деревья. У опоры ЛЭП видны зелёные крыши и сплошная металлическая ограда, к воротам подходят жёлтые трубы.",
+    "house": {"shape":"gable","boundary":"sheet","wall":"cdb599","roof":["448266","8d8174","8a6054"],"fence":["883c33","496554"],"hedge":0.35},
+    "buildings": {
+      "318938370": {"boundary":"sheet","fence":"31514a","ref":"pan:ks_s1126h318938370"},
+      "318938374": {"boundary":"sheet","fence":"7d3527","hedge":0.47,"ref":"pan:ks_s1126h318938374"},
+      "354559166": {"fabric":"brick","shape":"hip","wall":"cca879","roof":"6aba74","socle":"8a644c","lv":1,"kind":"public","front":[841.01,1325.5],"ref":"pan:ks_s1126h354559166"},
+      "531693134": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"ded5c0","fence":"713036","lv":1,"ref":"pan:ks_s1126h531693134"},
+      "531693137": {"fabric":"wood","shape":"gable","wall":"c2b99a","roof":"90785e","hedge":0.47,"lv":1,"ref":"pan:ks_s1126h531693137"},
+      "531693139": {"shape":"gable","boundary":"sheet","fence":"60362d","hedge":0.56,"lv":1,"ref":"pan:ks_s1126h531693139"},
+      "531693140": {"shape":"gable","wall":"d3bf87","roof":"30634e","lv":2,"front":[902.52,1430.14],"ref":"pan:ks_s1126h531693140"},
+      "531693141": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"c7a675","roof":"74818a","fence":"40574b","lv":2,"front":[902.52,1430.14],"ref":"pan:ks_s1126h531693141"},
+      "531693142": {"fabric":"render","shape":"gable","boundary":"brick","wall":"ccc3ac","roof":"958873","fence":"674437","lv":1,"front":[913.1,1457.61],"ref":"pan:ks_s1126h531693142"},
+      "531693143": {"boundary":"sheet","fence":"668360","hedge":0.43,"ref":"pan:ks_s1126h531693143"},
+      "531693144": {"fabric":"siding","shape":"gable","boundary":"sheet","wall":"a79983","roof":"9b9e91","fence":"337264","lv":1,"front":[935.15,1513.43],"ref":"pan:ks_s1126h531693144"},
+      "531693145": {"fabric":"silicate","shape":"flat","wall":"bbad95","ref":"pan:ks_s1126h531693145"},
+      "531693146": {"fabric":"siding","shape":"gable","boundary":"sheet","wall":"aeaa9e","roof":"517f60","fence":"346037","lv":1,"front":[957.65,1573.04],"ref":"pan:ks_s1126h531693146"},
+      "531693148": {"fabric":"brick","shape":"gable","wall":"995c44","roof":"625c54","lv":2,"ref":"pan:ks_s1126h531693148"},
+      "531693149": {"hedge":0.45,"ref":"pan:ks_s1126h531693149"},
+      "531693150": {"shape":"gable","boundary":"sheet","wall":"b89f83","roof":"948b79","fence":"355089","ref":"pan:ks_s1126h531693150"},
+      "531693151": {"fabric":"silicate","shape":"gable","wall":"b69e7e","roof":"9a9c8d","lv":1,"front":[937.47,1696.36],"ref":"pan:ks_s1126h531693151"},
+      "531693152": {"shape":"gable","boundary":"sheet","roof":"77473b","fence":"407093","lv":1,"ref":"pan:ks_s1126h531693152"},
+      "531693153": {"boundary":"sheet","fence":"365593","ref":"pan:ks_s1126h531693153"},
+      "531693157": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"c68560","roof":"836747","fence":"743b31","lv":1,"front":[908.39,1846.59],"ref":"pan:ks_s1126h531693157"},
+      "531693158": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"d6c69d","roof":"7e7867","fence":"563836","lv":1,"ref":"pan:ks_s1126h531693158"},
+      "531693159": {"fabric":"wood","shape":"gable","boundary":"sheet","wall":"426177","roof":"633938","fence":"3d64a2","lv":1,"front":[903.88,1877.39],"ref":"pan:ks_s1126h531693159"},
+      "531693161": {"shape":"gable","boundary":"sheet","roof":"867956","fence":"767870","ref":"pan:ks_s1126h531693161"},
+      "531693163": {"boundary":"sheet","fence":"61574e","hedge":0.38,"ref":"pan:ks_s1126h531693163"},
+      "531693164": {"fabric":"siding","shape":"gable","boundary":"sheet","wall":"d2cabc","roof":"9d9c94","fence":"66372d","lv":1,"front":[891.95,1939.66],"ref":"pan:ks_s1126h531693164"},
+      "531693165": {"shape":"gable","boundary":"sheet","roof":"55a4aa","fence":"3d6c77","lv":1,"front":[884.47,1970.02],"ref":"pan:ks_s1126h531693165"},
+      "531693166": {"shape":"gable","boundary":"sheet","roof":"4a8f69","fence":"315c44","front":[884.47,1970.02],"ref":"pan:ks_s1126h531693166"},
+      "531693168": {"fabric":"brick","shape":"gable","boundary":"brick","wall":"c39867","roof":"a06043","fence":"856246","lv":2,"front":[906.71,2055.09],"ref":"pan:ks_s1126h531693168"},
+      "531693169": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"d5cdae","roof":"807576","fence":"683a33","lv":1,"front":[912.32,2084.78],"ref":"pan:ks_s1126h531693169"},
+      "531693171": {"fabric":"render","shape":"gable","boundary":"rail","wall":"d2ba82","roof":"967f61","fence":"627675","lv":1,"ref":"pan:ks_s1126h531693171"},
+      "531693172": {"fabric":"siding","shape":"gable","boundary":"sheet","wall":"e2dcc6","roof":"744532","fence":"6b493c","lv":2,"ref":"pan:ks_s1126h531693172"},
+      "531693173": {"fabric":"wood","shape":"gable","boundary":"sheet","wall":"487396","roof":"526f87","fence":"2d56a0","lv":1,"ref":"pan:ks_s1126h531693173"},
+      "531693174": {"fabric":"wood","shape":"gable","boundary":"board","wall":"3a6086","roof":"318952","fence":"86745b","lv":1,"ref":"pan:ks_s1126h531693174"},
+      "531693175": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"d3ba86","roof":"837a6e","fence":"773b34","lv":1,"front":[890.85,2205.1],"ref":"pan:ks_s1126h531693175"},
+      "531693177": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"e0cda0","roof":"915649","fence":"644535","lv":2,"front":[863,2253.36],"ref":"pan:ks_s1126h531693177"},
+      "531693195": {"fabric":"brick","shape":"hip","boundary":"brick","wall":"bc8664","roof":"7f5637","fence":"6e392d","lv":1,"ref":"pan:ks_s1126h531693195"},
+      "531693212": {"shape":"gable","boundary":"sheet","roof":"3d8755","fence":"8d4131","lv":1,"ref":"pan:ks_s1126h531693212"}
+    }
+  },
+  "s1128": {
+    "name": "улица Будённого",
+    "source": "photo",
+    "refs": ["pan:ks_s1128","pan:ks_s1128a","pan:ks_s1128b","pan:ks_s1128d","https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4720209,54.5895950&level=18"],
+    "note": "Участки обзора с соседних проездов показывают частные дома со скатными крышами, ворота между кирпичными столбами и плодовые деревья. В одном месте заметна открытая стройплощадка.",
+    "house": {"shape":"gable","boundary":"sheet","wall":["d5c3a2","b56847"],"roof":["834637","937d70"],"fence":["a6a49a","427064","704436"],"hedge":0.28}
+  },
+  "s1129": {
+    "name": "улица Булгакова",
+    "source": "photo",
+    "refs": ["pan:ks_s1129","pan:ks_s1129b"],
+    "note": "Светлый угловой пятиэтажный корпус с ярко-синими панелями лоджий и рядом елей. Между кварталами видны берёзы и тротуар.",
+    "block": {"fabric":"panel","shape":"hip","wall":"dddcd1","roof":"74736c","socle":"3f627f"},
+    "street": {"walk":"asphalt","line":"mixed","space":11,"wash":0.17},
+    "buildings": {
+      "28944255": {"fabric":"render","shape":"flat","wall":"ddc385","roof":"85847b","socle":"634743","lv":2,"kind":"public","front":[671.19,205.72],"ref":"pan:ks_s1129h28944255"}
+    }
+  },
+  "s1130": {
+    "name": "улица Вахитова",
+    "source": "photo",
+    "refs": ["pan:ks_s1130","pan:ks_s1130a","pan:ks_s1130b","pan:ks_vb5","pan:ks_vb17","pan:ks_s1130h245104422","pan:ks_s1130h28995868","pan:ks_s1130h28938051"],
+    "note": "Между кирпичными многоквартирными и невысокими общественными зданиями проходит широкая асфальтовая улица. С одной стороны тротуар и ограды с кирпичными столбами, с другой парковочные карманы под деревьями. [Оба автовокзала, пожарная часть № 11 и другие дома](vahitova.md) разобраны отдельно.",
+    "block": {"fabric":"silicate","shape":"flat","wall":"c6b193","roof":"7a7166","socle":"846150"},
+    "public": {"fabric":"render","shape":"hip","wall":["ded0b2","d9b29d"],"roof":"a94334"},
+    "street": {"walk":"asphalt","line":"mixed","space":13,"wash":0.11}
+  },
+  "s1131": {
+    "name": "улица Вишкина",
+    "source": "photo",
+    "refs": ["pan:ks_s1131d","https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4509934,54.5861980&level=18"],
+    "note": "У примыкания видны неровный грунтовый проезд с двумя колеями и высокой травой, двускатные крыши частных домов и синий листовой забор.",
+    "house": {"shape":"gable","boundary":"sheet","wall":"d1c39f","roof":["945845","447868"],"fence":"30587f"},
+    "street": {"walk":"none"}
+  },
+  "s1135": {
+    "name": "улица Гафиатуллина",
+    "source": "photo",
+    "refs": ["pan:ks_s1135","pan:ks_vb10","pan:ks_vb12","pan:ks_vb9","pan:ks_vb13"],
+    "note": "С одной стороны многоквартирные дома с торговыми крыльцами и синим цоколем. С другой низкая застройка и площадки для автомобилей. Газон перед витринами узкий. [Торговый ряд, Гафиатуллина 7, 7А и 9](vahitova.md) разобраны отдельно.",
+    "house": {"shape":"gable","wall":"dad1bb","roof":["4b806b","977860"]},
+    "block": {"fabric":"silicate","shape":"flat","wall":"cdb898","roof":"80776c","socle":"315999"},
+    "street": {"walk":"asphalt"}
+  },
+  "s1136": {
+    "name": "улица Геофизиков",
+    "source": "photo",
+    "refs": ["pan:ks_s1136a","https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4488179,54.5824117&level=18"],
+    "note": "У поворота к частным дворам заметны два этажа из красного кирпича, крупные ворота на красных столбах и широкая обочина без бордюрного камня. Другие точки снимают соседние улицы.",
+    "house": {"fabric":"brick","shape":"hip","boundary":"sheet","wall":"af5d42","roof":["d05b40","765447"],"fence":["9c4035","67473e"]},
+    "street": {"walk":"none"},
+    "buildings": {
+      "313783852": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"b08460","roof":"8d5945","fence":"704032","front":[425.54,2750.09],"ref":"pan:ks_s1136h313783852"},
+      "313783853": {"fabric":"brick","shape":"hip","boundary":"sheet","wall":"a75634","roof":"ae4534","fence":"9e4034","lv":2,"front":[398.84,2759.98],"ref":"pan:ks_s1136h313783853"},
+      "313783855": {"fabric":"siding","shape":"gable","boundary":"sheet","wall":"d7ccab","roof":"99614f","fence":"683c36","lv":1,"ref":"pan:ks_s1136h313783855"},
+      "1449952205": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"e0cda0","roof":"7f5541","fence":"969998","lv":2,"front":[371.57,2774.22],"ref":"pan:ks_s1136h1449952205"}
+    }
+  },
+  "s1137": {
+    "name": "улица Гирфанова",
+    "source": "aerial",
+    "refs": ["pan:ks_res11371","pan:ks_res11370","pan:ks_s1137","https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4531909,54.5794831&level=18"],
+    "note": "Один из выходов на соседние улицы закрыт берёзами и кустарником, с противоположной стороны видны дома за синим профлистом. По снимку сверху дома стоят вдоль прямой светлой дороги. Окраска отдельных фасадов не подтверждена.",
+    "house": {"roof":["80827b","6c8792","406e7f"]}
+  },
+  "s1141": {
+    "name": "улица Губкина",
+    "source": "photo",
+    "refs": ["pan:ks_s1141","pan:ks_s1141a"],
+    "note": "Одноэтажные дома и гаражи тянутся вдоль асфальта с травяными полосами вместо тротуара. Угловой дом из красного кирпича примыкает к двухместному гаражу, у соседей светлые стены и металлические крыши.",
+    "house": {"shape":"gable","boundary":"sheet","wall":["ae5e41","d3ba91"],"roof":["7b6e61","4d8875","91908c"],"fence":["754338","537a62"],"hedge":0.16},
+    "street": {"walk":"none"},
+    "buildings": {
+      "31475163": {"fabric":"brick","shape":"hip","wall":"d2b38b","roof":"577a62","lv":3,"ref":"pan:ks_s1141h31475163"},
+      "31501930": {"fabric":"wood","shape":"gable","boundary":"rail","wall":"347676","roof":"7f6550","fence":"335d52","lv":1,"front":[2185.13,529.42],"ref":"pan:ks_s1141h31501930"},
+      "31501935": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"b2583e","roof":"8b9696","fence":"823c34","lv":1,"front":[2167.59,556.44],"ref":"pan:ks_s1141h31501935"},
+      "31501940": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"d0bfb4","roof":"919195","fence":"63504c","lv":2,"front":[2167.59,556.44],"ref":"pan:ks_s1141h31501940"},
+      "31501941": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"a1523d","roof":"444649","fence":"8f8781","lv":2,"front":[2149.92,582.58],"ref":"pan:ks_s1141h31501941"},
+      "31501944": {"fabric":"silicate","shape":"gable","boundary":"sheet","wall":"ddc7a6","roof":"a3a395","fence":"8a9eab","lv":1,"front":[2149.92,582.58],"ref":"pan:ks_s1141h31501944"},
+      "31501946": {"fabric":"siding","shape":"gable","boundary":"sheet","wall":"cccac3","roof":"4372af","fence":"305ca5","lv":1,"front":[2132.71,608.15],"ref":"pan:ks_s1141h31501946"},
+      "31501949": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"d3d0c0","roof":"3e595a","fence":"535d6a","lv":2,"front":[2132.71,608.15],"ref":"pan:ks_s1141h31501949"},
+      "31501955": {"fabric":"wood","shape":"gable","boundary":"rail","wall":"6f8171","roof":"8f8481","fence":"9d9a89","lv":1,"front":[2132.71,608.15],"ref":"pan:ks_s1141h31501955"},
+      "31501958": {"shape":"gable","boundary":"rail","fence":"696853","hedge":0.53,"front":[2132.71,608.15],"ref":"pan:ks_s1141h31501958"},
+      "31501961": {"fabric":"wood","shape":"gable","boundary":"picket","wall":"c7bba3","roof":"808682","fence":"888a71","lv":1,"front":[2115.88,633.17],"ref":"pan:ks_s1141h31501961"},
+      "31501965": {"fabric":"wood","shape":"gable","boundary":"picket","wall":"745d56","roof":"645a56","fence":"a3a69e","lv":1,"front":[2115.88,633.17],"ref":"pan:ks_s1141h31501965"},
+      "31501969": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"d4c9b9","roof":"285599","fence":"315297","lv":1,"front":[2098.21,658.86],"ref":"pan:ks_s1141h31501969"},
+      "31501972": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"b7744e","roof":"594843","fence":"52382b","lv":1,"front":[2098.21,658.86],"ref":"pan:ks_s1141h31501972"},
+      "31501980": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"d5c298","roof":"63382e","fence":"763e32","lv":2,"front":[2115.88,633.17],"ref":"pan:ks_s1141h31501980"},
+      "31501982": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"e0ceb5","roof":"97815c","fence":"793e32","hedge":0.44,"lv":1,"front":[2098.21,658.86],"ref":"pan:ks_s1141h31501982"}
+    }
+  },
+  "s1143": {
+    "name": "улица Добролюбова",
+    "source": "photo",
+    "refs": ["pan:ks_s1143","pan:ks_s1143a","pan:ks_s1143b"],
+    "note": "Между многоквартирными домами встречаются широкие полосы травы, тротуары с бордюром и въезды в стоянки. У края квартала есть открытая парковка со светлой будкой и зелёной оградой.",
+    "block": {"fabric":"brick","shape":"flat","wall":["bb8969","c2ad8d"],"roof":"726b63","socle":"596882"},
+    "public": {"fabric":"render","shape":"gable","wall":["c2a475","cfc6ae"],"roof":"49434a"},
+    "street": {"walk":"asphalt","line":"mixed","space":19,"wash":0.18},
+    "buildings": {
+      "28937026": {"fabric":"render","shape":"hip","boundary":"sheet","wall":"d9cfb8","roof":"7e7570","fence":"522d29","lv":2,"ref":"pan:ks_s1143h28937026"},
+      "31141177": {"fabric":"panel","shape":"flat","wall":"c6bca7","roof":"6b6f71","socle":"764638","lv":5,"ref":"pan:ks_s1143h31141177"},
+      "31141184": {"fabric":"panel","shape":"flat","wall":"c8bfab","roof":"6b6d6c","socle":"928963","lv":5,"ref":"pan:ks_s1143h31141184"},
+      "31141197": {"fabric":"brick","shape":"flat","wall":"b47456","roof":"766e69","socle":"6e4b40","lv":5,"kind":"flat","ref":"pan:ks_s1143h31141197"},
+      "88734662": {"fabric":"brick","shape":"flat","wall":"ad8766","roof":"746a61","socle":"704737","lv":5,"kind":"flat","ref":"pan:ks_s1143h88734662"},
+      "1532385675": {"fabric":"metal","shape":"flat","wall":"814b35","roof":"52545c","socle":"413d40","lv":1,"ref":"pan:ks_s1143h1532385675"}
+    }
+  },
+  "s1145": {
+    "name": "улица Дружбы Народов",
+    "source": "photo",
+    "refs": ["pan:ks_dr2","pan:ks_dr3","pan:ks_dr4","pan:ks_dr6","pan:ks_dr8","pan:ks_s1145h528049920","pan:ks_s1145h528049927","pan:ks_s1145h528049925"],
+    "note": "В начале [двухэтажные жилые корпуса с синими кровлями](sovetskaya.md), дальше крупные коттеджи с пристроенными гаражами. На выездах из гаражей плитка, между домами стриженые хвойные посадки.",
+    "house": {"fabric":"brick","shape":"hip","boundary":"sheet","wall":["b46444","d3b589","dfc893"],"roof":["924030","754e47"],"fence":["793a35","865747"],"hedge":0.18},
+    "buildings": {
+      "528049915": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"d1b083","roof":"885a47","fence":"967448","lv":2,"ref":"pan:ks_s1145h528049915"},
+      "528049919": {"fabric":"silicate","shape":"gable","boundary":"sheet","wall":"b9aa91","roof":"77514a","fence":"694238","lv":2,"front":[1270.1,-402.21],"ref":"pan:ks_s1145h528049919"},
+      "528049920": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"ad5b3e","roof":"a54c42","fence":"743932","lv":2,"front":[1260.94,-373.41],"ref":"pan:ks_s1145h528049920"},
+      "528049925": {"fabric":"brick","shape":"hip","boundary":"sheet","wall":"d3b48a","roof":"8e5240","fence":"704236","lv":2,"front":[1277.06,-425.34],"ref":"pan:ks_s1145h528049925"},
+      "528049926": {"fabric":"brick","shape":"hip","boundary":"sheet","wall":"c8a678","roof":"8c5c4e","fence":"883535","lv":2,"front":[1270.1,-402.21],"ref":"pan:ks_s1145h528049926"},
+      "528049927": {"fabric":"brick","shape":"hip","boundary":"sheet","wall":"bc6746","roof":"953d31","fence":"7f3832","lv":2,"front":[1260.94,-373.41],"ref":"pan:ks_s1145h528049927"}
+    }
+  },
+  "s1147": {
+    "name": "улица Ибрая Мурзина",
+    "source": "photo",
+    "refs": ["pan:ks_s1147a","pan:ks_s1147c","pan:ks_s1147d","https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83418/169284","https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83419/169284","https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/83418/169285"],
+    "note": "Серебристый карниз с красной кровлей за ним сверены по панорамам и ортофото. У кирпичных трёхэтажных домов в начале улицы асфальт и парковки. Дальше за поворотом частные дворы, травяные кромки, на дальнем участке красные ворота у дома с мансардой.",
+    "house": {"shape":"gable","boundary":"sheet","wall":["b39976","c4b392"],"roof":["965141","6f584d","618777"],"fence":["78433a","9f4338"],"hedge":0.22},
+    "block": {"fabric":"brick","shape":"flat","wall":["a17455","d3c5a4"],"roof":"898277","socle":"625147"},
+    "buildings": {
+      "31142278": {"fabric":"silicate","wall":"c9b498","socle":"963e35","lv":5,"kind":"flat","front":[1932.41,670.75],"ref":"pan:ks_s1147h31142278"},
+      "31142279": {"fabric":"panel","shape":"flat","wall":"b7ae99","roof":"837c74","socle":"763835","lv":5,"ref":"pan:ks_s1147h31142279"},
+      "31142281": {"fabric":"panel","shape":"flat","wall":"ddc3ab","socle":"9a3332","ref":"pan:ks_s1147h31142281"},
+      "31501894": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"d7b788","roof":"934a37","fence":"77392b","lv":2,"front":[2104.08,504.63],"ref":"pan:ks_s1147h31501894"},
+      "31501898": {"fabric":"brick","shape":"hip","boundary":"sheet","wall":"c19a72","roof":"79503c","fence":"71382d","lv":1,"front":[2098.6,512.41],"ref":"pan:ks_s1147h31501898"},
+      "31501899": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"e0d9c8","roof":"368051","fence":"773529","ref":"pan:ks_s1147h31501899"},
+      "31501904": {"boundary":"sheet","fence":"dcded7","hedge":0.31,"ref":"pan:ks_s1147h31501904"},
+      "31501909": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"e0decd","roof":"84827f","fence":"d7d1c5","lv":2,"ref":"pan:ks_s1147h31501909"},
+      "31501910": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"e1c992","roof":"744133","fence":"7b3b32","hedge":0.51,"ref":"pan:ks_s1147h31501910"},
+      "31502209": {"fabric":"brick","shape":"flat","wall":"975f45","roof":"a2463f","socle":"62433a","lv":3,"kind":"flat","front":[2062.17,560.56],"ref":"pan:ks_s1147h31502209"},
+      "31502210": {"fabric":"brick","shape":"flat","wall":"a2654c","roof":"a2463f","socle":"51483e","lv":3,"kind":"flat","front":[2047.67,586.02],"ref":"pan:ks_s1147h31502210"},
+      "31502215": {"fabric":"brick","shape":"flat","wall":"a06645","roof":"a2463f","socle":"695045","lv":3,"kind":"flat","front":[2030.45,611.71],"ref":"pan:ks_s1147h31502215"},
+      "254907382": {"fabric":"brick","shape":"flat","wall":"ad8766","roof":"824033","socle":"734035","lv":3,"front":[2104.08,504.63],"ref":"pan:ks_s1147h254907382"},
+      "298775089": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"c7a579","roof":"ae3c30","fence":"b44334","lv":2,"front":[1685.19,1191.62],"ref":"pan:ks_s1147h298775089"}
+    }
+  },
+  "s1152": {
+    "name": "улица Короленко",
+    "source": "photo",
+    "refs": ["pan:ks_s1152"],
+    "note": "Зимняя панорама показывает спуск с двумя накатанными колеями. Верх у деревянного дома бирюзовый с белыми резными наличниками, забор тёмно-зелёный. На другой стороне виден штакетник.",
+    "house": {"fabric":"wood","shape":"gable","boundary":"sheet","wall":["527e7b","9a7253"],"roof":"7f817b","fence":["365946","737e7b"]},
+    "street": {"walk":"none"},
+    "buildings": {
+      "531693154": {"fabric":"wood","shape":"gable","boundary":"picket","wall":"d1cbbc","fence":"93999d","lv":1,"ref":"pan:ks_s1152h531693154"},
+      "531693155": {"fabric":"wood","shape":"gable","boundary":"sheet","wall":"4f8985","roof":"739aab","fence":"356355","lv":1,"ref":"pan:ks_s1152h531693155"}
+    }
+  },
+  "s1153": {
+    "name": "улица Корчагина",
+    "source": "photo",
+    "refs": ["pan:ks_s1153"],
+    "note": "На примыкании разбитый проезд, зелёная обочина, деревья по одной стороне и низкие коммерческие постройки по другой. Слева синий пояс фасада.",
+    "public": {"shape":"flat","wall":"d0cbbf","roof":"46659b"},
+    "street": {"walk":"none"}
+  },
+  "s1156": {
+    "name": "улица Куйбышева",
+    "source": "photo",
+    "refs": ["pan:kb7","pan:kb13","pan:kb18","pan:ln16","pan:ks_s1156h28937031"],
+    "note": "У начала преобладают светлые дома с разноцветным остеклением лоджий, дальше появляются двухэтажки. Разобраны [дома у Осипенко](kuibysheva.md) и [застройка за Ленинградской](sovetskaya.md).",
+    "buildings": {
+      "28937031": {"fabric":"brick","shape":"flat","wall":"ad7559","roof":"695e57","socle":"783a39","lv":2,"ref":"pan:ks_s1156h28937031"}
+    }
+  },
+  "s1160": {
+    "name": "улица М. Джалиля",
+    "source": "photo",
+    "refs": ["pan:ks_s1160","pan:ks_s1160b","pan:ks_s1160d"],
+    "note": "У открытых участков травяные кромки, жёлтые трубы и опоры ЛЭП, у ворот узкий асфальт. На дальней части заборы с синими и бирюзовыми створками, сверху видны фронтоны.",
+    "house": {"fabric":"silicate","shape":"gable","boundary":"sheet","wall":["ccbc9d","d7c4a8"],"roof":["96958f","8f5847"],"fence":["457770","805346","6f8891"],"hedge":0.18},
+    "street": {"walk":"none"},
+    "buildings": {
+      "313783860": {"fabric":"brick","shape":"gable","boundary":"rail","wall":"cfae87","roof":"938b84","fence":"b7ab88","lv":2,"front":[541.73,2703.41],"ref":"pan:ks_s1160h313783860"},
+      "313783861": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"ded9d2","fence":"285842","lv":1,"front":[536.76,2734.29],"ref":"pan:ks_s1160h313783861"},
+      "313783862": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"bc916c","fence":"2a7076","lv":2,"front":[531.25,2763.01],"ref":"pan:ks_s1160h313783862"},
+      "313783863": {"boundary":"rail","fence":"4f3a38","front":[531.25,2763.01],"ref":"pan:ks_s1160h313783863"},
+      "313783864": {"fabric":"brick","shape":"gable","boundary":"brick","wall":"a55339","fence":"21503e","lv":2,"front":[521.28,2813.39],"ref":"pan:ks_s1160h313783864"},
+      "313783865": {"boundary":"sheet","fence":"345f81","ref":"pan:ks_s1160h313783865"},
+      "314570364": {"fabric":"render","shape":"hip","boundary":"brick","wall":"d7c7b5","roof":"a05440","fence":"784138","lv":2,"ref":"pan:ks_s1160h314570364"},
+      "314570366": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"b8a088","roof":"8e8d82","fence":"65544b","lv":2,"front":[643.72,2244.79],"ref":"pan:ks_s1160h314570366"},
+      "314570367": {"fabric":"siding","shape":"gable","boundary":"sheet","wall":"c6bda8","roof":"8c8d81","fence":"2b6555","lv":1,"front":[636.11,2275.49],"ref":"pan:ks_s1160h314570367"},
+      "314570368": {"fabric":"render","shape":"gable","boundary":"brick","wall":"cdb386","roof":"808079","fence":"34664f","lv":1,"front":[636.11,2275.49],"ref":"pan:ks_s1160h314570368"},
+      "314570369": {"shape":"gable","boundary":"sheet","roof":"357360","fence":"424a93","hedge":0.36,"front":[629.66,2305.29],"ref":"pan:ks_s1160h314570369"},
+      "314570370": {"fabric":"silicate","shape":"gable","boundary":"sheet","wall":"b3a38a","roof":"93928b","fence":"3d5874","lv":1,"front":[629.66,2305.29],"ref":"pan:ks_s1160h314570370"},
+      "314570371": {"fabric":"render","shape":"gable","boundary":"brick","wall":"d9cbb9","roof":"9e5449","fence":"744035","lv":2,"front":[629.66,2305.29],"ref":"pan:ks_s1160h314570371"},
+      "314570372": {"boundary":"brick","fence":"345990","hedge":0.28,"front":[622.7,2335.53],"ref":"pan:ks_s1160h314570372"},
+      "314570373": {"fabric":"wood","shape":"gable","boundary":"sheet","wall":"426958","roof":"387b62","fence":"307377","lv":2,"front":[615.61,2364.78],"ref":"pan:ks_s1160h314570373"},
+      "314570375": {"fabric":"silicate","shape":"gable","boundary":"sheet","wall":"c5b89f","roof":"8a5947","fence":"345499","lv":1,"front":[615.61,2364.78],"ref":"pan:ks_s1160h314570375"},
+      "314570376": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"d9cfba","roof":"86523a","fence":"5a392b","lv":1,"front":[609.68,2394.8],"ref":"pan:ks_s1160h314570376"},
+      "314570377": {"fabric":"silicate","shape":"hip","boundary":"sheet","wall":"c6bda6","roof":"496da0","fence":"275d42","lv":1,"front":[602.65,2426.38],"ref":"pan:ks_s1160h314570377"},
+      "314570378": {"fabric":"wood","shape":"hip","boundary":"sheet","wall":"477977","roof":"50aba7","fence":"336548","lv":1,"front":[595.69,2456.63],"ref":"pan:ks_s1160h314570378"},
+      "314570379": {"fabric":"siding","shape":"gable","boundary":"sheet","wall":"88725d","roof":"a34342","fence":"794232","lv":1,"front":[588.53,2487.21],"ref":"pan:ks_s1160h314570379"},
+      "314570380": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"ad533a","roof":"928d7c","fence":"797b74","lv":1,"ref":"pan:ks_s1160h314570380"},
+      "314570381": {"fabric":"siding","shape":"hip","boundary":"picket","wall":"c1a483","roof":"3e8c61","fence":"306247","lv":1,"front":[582.34,2516.57],"ref":"pan:ks_s1160h314570381"},
+      "314570382": {"fabric":"wood","shape":"gable","boundary":"rail","wall":"6c5947","roof":"786d5e","fence":"675d54","lv":1,"front":[582.34,2516.57],"ref":"pan:ks_s1160h314570382"},
+      "314570383": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"d3cfb1","roof":"9d5047","fence":"979082","hedge":0.37,"lv":1,"front":[569.7,2575.06],"ref":"pan:ks_s1160h314570383"},
+      "314570384": {"fabric":"silicate","shape":"hip","boundary":"sheet","wall":"c0b09b","roof":"969284","fence":"b7afa6","lv":1,"front":[576.21,2545.59],"ref":"pan:ks_s1160h314570384"},
+      "314570385": {"fabric":"siding","shape":"flat","boundary":"rail","wall":"d5bc85","roof":"979382","fence":"4a362c","lv":1,"front":[582.34,2516.57],"ref":"pan:ks_s1160h314570385"},
+      "314570387": {"fabric":"siding","shape":"gable","boundary":"sheet","wall":"bbbdae","roof":"717b78","fence":"769378","lv":1,"ref":"pan:ks_s1160h314570387"},
+      "314570388": {"shape":"gable","boundary":"sheet","roof":"696b64","fence":"394b44","ref":"pan:ks_s1160h314570388"},
+      "314570389": {"boundary":"brick","fence":"954336","socle":"594943","ref":"pan:ks_s1160h314570389"},
+      "314570390": {"fabric":"siding","shape":"gable","boundary":"sheet","wall":"d9d5bd","roof":"827767","fence":"365b46","lv":1,"front":[563.19,2604.64],"ref":"pan:ks_s1160h314570390"},
+      "314570391": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"9b523b","roof":"9e4832","fence":"7e3a34","lv":1,"front":[563.19,2604.64],"ref":"pan:ks_s1160h314570391"},
+      "314570392": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"b9ab7b","roof":"544b42","fence":"6a362d","lv":1,"front":[556.68,2633.99],"ref":"pan:ks_s1160h314570392"},
+      "314570393": {"shape":"gable","roof":"386da7","hedge":0.5,"lv":2,"ref":"pan:ks_s1160h314570393"},
+      "314570407": {"fabric":"siding","shape":"gable","boundary":"sheet","wall":"dad7d1","fence":"2d8691","lv":2,"front":[531.25,2763.01],"ref":"pan:ks_s1160h314570407"},
+      "314570408": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"efdfbd","roof":"8b4140","fence":"863337","lv":1,"front":[521.28,2813.39],"ref":"pan:ks_s1160h314570408"},
+      "531630982": {"fabric":"silicate","shape":"flat","wall":"babbae","roof":"488552","lv":2,"front":[545.72,2684.03],"ref":"pan:ks_s1160h531630982"},
+      "531630984": {"fabric":"silicate","boundary":"sheet","wall":"d2c5a6","fence":"7a463a","ref":"pan:ks_s1160h531630984"},
+      "531630986": {"fabric":"render","shape":"hip","boundary":"sheet","wall":"c8b088","roof":"968d7b","fence":"b8b28e","lv":2,"front":[622.7,2335.53],"ref":"pan:ks_s1160h531630986"},
+      "531683798": {"fabric":"wood","shape":"gable","boundary":"sheet","wall":"4c6c7d","roof":"6d6c61","fence":"54453e","hedge":0.4,"lv":1,"front":[609.68,2394.8],"ref":"pan:ks_s1160h531683798"},
+      "531683799": {"boundary":"sheet","fence":"734438","hedge":0.28,"front":[602.65,2426.38],"ref":"pan:ks_s1160h531683799"},
+      "531683800": {"fabric":"silicate","shape":"gable","wall":"b69a78","roof":"9d9980","lv":2,"ref":"pan:ks_s1160h531683800"},
+      "531683801": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"d6c5a8","roof":"908678","fence":"908e7c","lv":1,"ref":"pan:ks_s1160h531683801"},
+      "531683802": {"fabric":"wood","shape":"gable","boundary":"rail","wall":"765649","roof":"907663","fence":"68402f","lv":1,"ref":"pan:ks_s1160h531683802"},
+      "531683803": {"fabric":"siding","shape":"gable","boundary":"sheet","wall":"c6b6a2","fence":"555653","lv":2,"ref":"pan:ks_s1160h531683803"}
+    }
+  },
+  "s1165": {
+    "name": "улица Нахимова",
+    "source": "photo",
+    "refs": ["pan:ks_s1165","pan:ks_s1165a","pan:ks_s1165c","https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4562155,54.5836392&level=18"],
+    "note": "Вдоль части улицы идёт узкая асфальтовая полоса с краевым камнем. У примыкания к перекрёстку проезд более светлый и грунтовый. За красными, зелёными и синими воротами видны дома со скатными крышами.",
+    "house": {"shape":"gable","boundary":"sheet","wall":["e2cbac","ba815d"],"roof":["a74c46","4c8098","3e8862"],"fence":["872f2d","407452","32589a"],"hedge":0.12},
+    "buildings": {
+      "313783866": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"c69f51","roof":"9c907e","fence":"5b3931","lv":2,"front":[603.04,2697.27],"ref":"pan:ks_s1165h313783866"},
+      "313783867": {"fabric":"silicate","shape":"flat","boundary":"sheet","wall":"d8c6b7","roof":"846e60","fence":"4b7863","lv":2,"front":[620.01,2746.27],"ref":"pan:ks_s1165h313783867"},
+      "313783868": {"fabric":"silicate","shape":"flat","boundary":"brick","wall":"bfae93","roof":"7a6b60","fence":"468d9b","lv":2,"front":[615.51,2769.22],"ref":"pan:ks_s1165h313783868"},
+      "313783869": {"fabric":"silicate","shape":"flat","boundary":"sheet","wall":"d3c0ac","roof":"7b6d62","fence":"593c37","lv":2,"ref":"pan:ks_s1165h313783869"},
+      "314570396": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"b55a38","roof":"695548","fence":"8c3938","lv":2,"front":[632.18,2703.27],"ref":"pan:ks_s1165h314570396"},
+      "314570397": {"fabric":"silicate","shape":"gable","boundary":"sheet","wall":"d4b69c","roof":"98857a","fence":"93353f","lv":1,"front":[641.9,2637.55],"ref":"pan:ks_s1165h314570397"},
+      "314570400": {"fabric":"silicate","shape":"gable","boundary":"rail","wall":"cbbaaa","roof":"817970","fence":"c2bcaa","hedge":0.37,"lv":1,"front":[635.72,2670.4],"ref":"pan:ks_s1165h314570400"},
+      "314570401": {"fabric":"silicate","shape":"gable","boundary":"sheet","wall":"d5cfbb","roof":"37807d","fence":"315498","lv":1,"front":[620.01,2746.27],"ref":"pan:ks_s1165h314570401"},
+      "314570403": {"fabric":"render","shape":"hip","boundary":"sheet","wall":"d7d2ca","roof":"474447","fence":"4a5057","lv":2,"front":[615.51,2769.22],"ref":"pan:ks_s1165h314570403"},
+      "314570405": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"e0cca0","roof":"596a85","fence":"318793","lv":2,"front":[610.84,2795.47],"ref":"pan:ks_s1165h314570405"},
+      "528748139": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"ba926e","roof":"975541","fence":"573829","lv":2,"front":[632.18,2703.27],"ref":"pan:ks_s1165h528748139"},
+      "531683804": {"fabric":"render","shape":"hip","boundary":"rail","wall":"a1cdc1","roof":"568989","fence":"28584e","lv":2,"front":[635.72,2670.4],"ref":"pan:ks_s1165h531683804"},
+      "531683805": {"fabric":"silicate","shape":"gable","boundary":"sheet","wall":"d5cfc4","roof":"6d777c","fence":"305c50","lv":1,"front":[641.9,2637.55],"ref":"pan:ks_s1165h531683805"},
+      "531683806": {"fabric":"wood","shape":"gable","boundary":"rail","wall":"90744b","roof":"7d837e","fence":"84929a","lv":1,"front":[648.82,2602.65],"ref":"pan:ks_s1165h531683806"},
+      "531683807": {"fabric":"render","shape":"gable","wall":"d6af8a","roof":"624b45","lv":2,"front":[648.82,2602.65],"ref":"pan:ks_s1165h531683807"},
+      "531683818": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"e2decf","roof":"496a57","fence":"3056a2","lv":1,"front":[709.81,2223.67],"ref":"pan:ks_s1165h531683818"},
+      "531683881": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"e2cb73","roof":"397957","fence":"939990","lv":1,"front":[740.24,2231.12],"ref":"pan:ks_s1165h531683881"},
+      "531683896": {"fabric":"siding","shape":"gable","boundary":"sheet","wall":"e5d4b8","roof":"a64845","fence":"a4413e","lv":1,"front":[648.82,2602.65],"ref":"pan:ks_s1165h531683896"}
+    }
+  },
+  "s1173": {
+    "name": "улица Подгорье",
+    "source": "photo",
+    "refs": ["pan:ks_s1173a"],
+    "note": "Неширокий светлый проезд тянется между травянистым откосом и оградами. У гаража тропинка поднимается по склону, над въездами проходят жёлтые трубы.",
+    "house": {"shape":"gable","boundary":"sheet","wall":["d7c7ac","916a45"],"roof":["8c8574","777267"],"fence":"625e51"},
+    "street": {"walk":"none"}
+  },
+  "s1176": {
+    "name": "улица Репина",
+    "source": "photo",
+    "refs": ["pan:ks_s1176b"],
+    "note": "Прямая дорога без тротуара, широкие газоны перед оградами, у дальней части опора ЛЭП. На одной стороне видны голубые и зелёные ворота, на другой тёмные металлические секции.",
+    "house": {"shape":"gable","boundary":"sheet","wall":["d7bf96","b7875e"],"roof":["987664","854436"],"fence":["497758","68899a","604b43"],"hedge":0.19},
+    "street": {"walk":"none"},
+    "buildings": {
+      "314570365": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"d4ad83","roof":"a49e8c","fence":"7f4e3b","lv":2,"front":[680.02,2217.11],"ref":"pan:ks_s1176h314570365"},
+      "531683797": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"aa5a3f","roof":"6c8177","fence":"908e84","lv":2,"front":[680.02,2217.11],"ref":"pan:ks_s1176h531683797"},
+      "531683817": {"boundary":"sheet","fence":"346c44","hedge":0.43,"front":[709.81,2223.67],"ref":"pan:ks_s1176h531683817"},
+      "531683882": {"fabric":"siding","shape":"gable","boundary":"sheet","wall":"d8d0bc","roof":"72aa7e","fence":"2e643e","lv":1,"front":[740.24,2231.12],"ref":"pan:ks_s1176h531683882"},
+      "531683964": {"fabric":"wood","shape":"gable","boundary":"sheet","wall":"689891","roof":"838479","fence":"2c503a","lv":1,"front":[831.15,2248.69],"ref":"pan:ks_s1176h531683964"},
+      "531693176": {"boundary":"sheet","fence":"973434","hedge":0.33,"ref":"pan:ks_s1176h531693176"}
+    }
+  },
+  "s1179": {
+    "name": "улица Свободы",
+    "source": "photo",
+    "refs": ["pan:ks_s1179h31502197","pan:ks_s1179h31502142","pan:ks_s1179h31476428","https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4702229,54.5899444&level=18"],
+    "note": "У пересечения на уровне домов № 25–27 видны светлые одноэтажные дома и синий деревянный фронтон. На снимках с параллельного проезда различимы огороды и тыльные части дворов. Вид сверху подтверждает протяжённую прямую застройку.",
+    "house": {"shape":"gable","boundary":"sheet","wall":["d8c698","d5cbb4"],"roof":["797b74","8c6251","406467"],"fence":["617558","858b8a"],"hedge":0.29},
+    "street": {"walk":"none"},
+    "buildings": {
+      "31476428": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"dfcfa9","roof":"987865","fence":"357762","lv":1,"front":[2255.98,818.21],"ref":"pan:ks_s1179h31476428"},
+      "31502142": {"fabric":"wood","shape":"gable","boundary":"picket","wall":"4b83a6","roof":"46788d","fence":"44865e","lv":1,"front":[2228.39,801.75],"ref":"pan:ks_s1179h31502142"},
+      "31502197": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"e2cb95","roof":"878379","fence":"939995","lv":1,"front":[2255.98,818.21],"ref":"pan:ks_s1179h31502197"}
+    }
+  },
+  "s1188": {
+    "name": "улица Тукая",
+    "source": "photo",
+    "refs": ["pan:ks_tk1","pan:ks_tk4","pan:ks_tk7","pan:ks_tk8","pan:ks_tk13","pan:ks_tk17","pan:ks_tk24","pan:ks_tk33","pan:ks_tk34"],
+    "note": "От длинных домов и небольших садов у Горького через Шашина к прогулочной части за Ленинградской. [Сравнение по адресам](tukaya.md) включает участки с закрытым деревьями видом."
+  },
+  "s1189": {
+    "name": "улица Ушакова",
+    "source": "photo",
+    "refs": ["pan:ks_s1189h314570399","pan:ks_s1189h531683960","pan:ks_s1189a","pan:ks_s1189c","pan:ks_s1189d","https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4586552,54.5875170&level=18"],
+    "note": "У дороги светлые дома с двускатными крышами, гаражи и открытые трубы с ограничителями высоты на перекрёстках. Нередко между забором и проезжей частью остаётся широкая полоса травы.",
+    "house": {"shape":"gable","boundary":"sheet","wall":["d9cfb8","c89270"],"roof":["909087","8f674f","426558"],"fence":["63493e","aaa99d"],"hedge":0.26},
+    "street": {"walk":"none"},
+    "buildings": {
+      "314570399": {"fabric":"siding","shape":"gable","boundary":"sheet","wall":"e2dfcc","roof":"7e8282","fence":"9a9d92","lv":2,"ref":"pan:ks_s1189h314570399"},
+      "528748142": {"fabric":"siding","shape":"gable","boundary":"sheet","wall":"d3d0bf","roof":"8c8d85","fence":"918f86","lv":2,"front":[694.78,2714.17],"ref":"pan:ks_s1189h528748142"},
+      "528748145": {"fabric":"metal","shape":"gable","wall":"969390","roof":"696661","ref":"pan:ks_s1189h528748145"},
+      "531683911": {"fabric":"wood","shape":"gable","boundary":"brick","wall":"6a8096","roof":"957b5b","fence":"968e86","lv":1,"front":[770.99,2237.12],"ref":"pan:ks_s1189h531683911"},
+      "531683914": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"a96244","roof":"938d7f","fence":"487454","lv":1,"front":[770.99,2237.12],"ref":"pan:ks_s1189h531683914"},
+      "531683925": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"cdb893","roof":"92948d","fence":"989a93","lv":2,"ref":"pan:ks_s1189h531683925"},
+      "531683963": {"fabric":"wood","shape":"gable","boundary":"sheet","wall":"bd9360","roof":"98907b","fence":"624f42","lv":1,"front":[801.04,2242.57],"ref":"pan:ks_s1189h531683963"},
+      "531683965": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"ae4d31","roof":"356949","fence":"30633b","lv":1,"front":[801.04,2242.57],"ref":"pan:ks_s1189h531683965"},
+      "531683972": {"boundary":"sheet","fence":"594234","ref":"pan:ks_s1189h531683972"}
+    }
+  },
+  "s1192": {
+    "name": "улица Фаррахова",
+    "source": "photo",
+    "refs": ["pan:ks_s1192d","pan:ks_s1192e","pan:ks_s1192f","https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4539507,54.5847787&level=18"],
+    "note": "У поворота видны частные дома и гаражный ряд с двухстворчатыми воротами. Проезжая часть местами в трещинах, соседний проезд грунтовый, под опорами ЛЭП открытая травянистая полоса.",
+    "house": {"shape":"gable","boundary":"sheet","wall":["d9d0c2","b57659"],"roof":["8c877f","a1403c"],"fence":["81888c","823632"],"hedge":0.23},
+    "street": {"walk":"none"},
+    "buildings": {
+      "313783856": {"boundary":"sheet","fence":"5a3934","hedge":0.42,"front":[448.1,2712.06],"ref":"pan:ks_s1192h313783856"},
+      "528117260": {"shape":"gable","wall":"d4cfc5","ref":"pan:ks_s1192h528117260"},
+      "528117262": {"fabric":"siding","shape":"gable","boundary":"sheet","wall":"d1d7d0","roof":"506877","fence":"677886","lv":2,"ref":"pan:ks_s1192h528117262"},
+      "528117263": {"shape":"gable","roof":"807870","ref":"pan:ks_s1192h528117263"},
+      "528117264": {"fabric":"silicate","shape":"gable","boundary":"sheet","wall":"bfa78e","roof":"797676","fence":"8c9195","lv":1,"front":[640.93,1569.4],"ref":"pan:ks_s1192h528117264"},
+      "528117265": {"fabric":"brick","shape":"gable","boundary":"sheet","wall":"c5a489","roof":"726c67","fence":"812b31","lv":2,"front":[639.03,1588.71],"ref":"pan:ks_s1192h528117265"},
+      "528117266": {"fabric":"render","shape":"gable","boundary":"brick","wall":"d9c3aa","roof":"9e403d","fence":"823238","lv":2,"front":[639.03,1588.71],"ref":"pan:ks_s1192h528117266"},
+      "528117267": {"fabric":"render","shape":"gable","boundary":"sheet","wall":"d1b69b","roof":"5e4d44","fence":"6f423e","lv":2,"ref":"pan:ks_s1192h528117267"},
+      "529489561": {"boundary":"sheet","fence":"734236","ref":"pan:ks_s1192h529489561"},
+      "529500423": {"boundary":"sheet","fence":"d9d5c9","ref":"pan:ks_s1192h529500423"}
+    }
+  },
+  "s1200": {
+    "name": "улица Шашина",
+    "source": "photo",
+    "refs": ["pan:ss1","pan:sv34","pan:av_kt11","pan:ks_s1200","pan:ks_s1200a","pan:ks_s1200b","pan:ks_s1200c","pan:ks_s1200d","pan:ks_s1200e","pan:ks_s1200f","https://openaddress.ru/houses/street/8eae63a0-7c77-4428-a79f-452aa6b94c39","pan:ks_s1200h28995072","pan:ks_sh31","pan:ks_sh37","pan:ks_sh42","pan:ks_sh55","pan:ks_sh68","pan:ks_sh76","https://yandex.com/maps/org/40851982089/","https://yandex.com/maps/org/123020691401/","https://yandex.com/maps/org/243446256584/"],
+    "note": "В [центре и у Кутузова](kuibysheva.md) старые дома и высокие деревья, у части тротуаров побелены стволы. На [отрезке от № 31 до 76А](vahitova.md) чередуются кирпичные дома с магазинами и двухэтажки с фронтонами и эркерами. Здесь выделяются выгнутая витрина банка, ограда школы № 8 и серый дом с салатовыми вставками у «Пятёрочки».",
+    "block": {"fabric":"brick","shape":"hip","wall":["d2b38b","e0c9a2"],"roof":"994f40","socle":"86564b"},
+    "buildings": {
+      "28965530": {"fabric":"silicate","shape":"hip","wall":"c5b391","roof":"497da0","lv":2,"kind":"public","ref":"pan:ks_s1200h28965530"},
+      "28994822": {"fabric":"silicate","wall":"c9b393","socle":"895b4e","lv":5,"front":[-485.43,963.21],"ref":"pan:ks_s1200h28994822"},
+      "28994823": {"lv":4,"kind":"flat","ref":"https://openaddress.ru/houses/street/8eae63a0-7c77-4428-a79f-452aa6b94c39"},
+      "28994825": {"fabric":"silicate","wall":"c9b18f","socle":"885850","lv":4,"ref":"pan:ks_s1200h28994825"},
+      "28994826": {"lv":4,"kind":"flat","ref":"https://openaddress.ru/houses/street/8eae63a0-7c77-4428-a79f-452aa6b94c39"},
+      "28994827": {"fabric":"brick","wall":"c7a27a","socle":"724c45","lv":4,"front":[-423.68,1115.3],"ref":"pan:ks_s1200h28994827"},
+      "28994874": {"fabric":"render","shape":"hip","wall":"d2b38c","roof":"884f3e","lv":3,"ref":"pan:ks_s1200h28994874"},
+      "28994928": {"fabric":"render","shape":"hip","wall":"e3d3a6","roof":"845247","socle":"823c34","lv":2,"kind":"flat","front":[-482.6,1058.07],"ref":"pan:ks_s1200h28994928"},
+      "28994932": {"fabric":"render","shape":"hip","wall":"e1bf91","roof":"8f735f","socle":"734533","lv":2,"kind":"flat","front":[-483.76,1025.71],"ref":"pan:ks_s1200h28994932"},
+      "28995071": {"fabric":"render","shape":"hip","boundary":"rail","wall":"d7a483","roof":"895442","fence":"847d67","socle":"8b5147","lv":2,"kind":"flat","ref":"pan:ks_s1200h28995071"},
+      "28995073": {"fabric":"render","shape":"hip","wall":"e1d2b1","roof":"9c5c4c","socle":"8a4037","lv":2,"kind":"flat","ref":"pan:ks_s1200h28995073"},
+      "28995075": {"fabric":"render","shape":"hip","wall":"d5a087","roof":"8d5944","socle":"79564f","lv":2,"kind":"flat","ref":"pan:ks_s1200h28995075"},
+      "28995076": {"fabric":"render","shape":"hip","wall":"dbbf8b","roof":"a25643","socle":"884132","lv":2,"kind":"flat","ref":"pan:ks_s1200h28995076"},
+      "28995077": {"fabric":"render","shape":"hip","wall":"dba083","roof":"7c634d","socle":"703937","lv":2,"kind":"flat","ref":"pan:ks_s1200h28995077"},
+      "28995106": {"fabric":"render","shape":"hip","wall":"e1d3b9","roof":"8f5b49","socle":"723030","lv":2,"kind":"flat","ref":"pan:ks_s1200h28995106"},
+      "28995107": {"fabric":"render","shape":"hip","wall":"ddd1b7","roof":"8c5841","socle":"71362a","lv":2,"kind":"flat","ref":"pan:ks_s1200h28995107"},
+      "28995108": {"fabric":"panel","shape":"flat","wall":"c6d3c3","roof":"77756e","socle":"687967","lv":9,"kind":"flat","front":[-466.67,1537.56],"ref":"pan:ks_s1200h28995108"},
+      "28995109": {"fabric":"render","shape":"hip","wall":"decfa9","roof":"875640","socle":"79392f","lv":2,"kind":"flat","ref":"pan:ks_s1200h28995109"},
+      "28995110": {"fabric":"render","shape":"hip","wall":"e3d7b6","roof":"854a3d","socle":"713936","lv":2,"kind":"flat","ref":"pan:ks_s1200h28995110"},
+      "28995111": {"fabric":"render","shape":"hip","wall":"e2d7c0","roof":"975143","socle":"674644","lv":2,"kind":"flat","front":[-463.9,1630.86],"ref":"pan:ks_s1200h28995111"},
+      "28995261": {"lv":5,"kind":"flat","ref":"https://openaddress.ru/houses/street/8eae63a0-7c77-4428-a79f-452aa6b94c39"},
+      "28995262": {"fabric":"silicate","shape":"flat","wall":"b49c7d","roof":"777367","socle":"773b31","lv":5,"front":[-433.27,1713.93],"ref":"pan:ks_s1200h28995262"},
+      "28995658": {"fabric":"render","shape":"hip","boundary":"rail","wall":"e4bf9e","roof":"ba4838","fence":"787573","socle":"7d4031","lv":2,"kind":"flat","ref":"pan:ks_s1200h28995658"},
+      "28995673": {"fabric":"render","shape":"hip","wall":"dca989","roof":"a44937","socle":"8a3026","lv":2,"kind":"flat","ref":"pan:ks_s1200h28995673"},
+      "28995675": {"lv":5,"kind":"flat","ref":"https://openaddress.ru/houses/street/8eae63a0-7c77-4428-a79f-452aa6b94c39"},
+      "28995676": {"fabric":"silicate","wall":"c8ad92","socle":"824f44","lv":5,"ref":"pan:ks_s1200h28995676"},
+      "28995677": {"fabric":"silicate","wall":"c9b08c","socle":"824c40","lv":5,"front":[-477.5,1221.42],"ref":"pan:ks_s1200h28995677"},
+      "28995680": {"lv":5,"kind":"flat","ref":"https://openaddress.ru/houses/street/8eae63a0-7c77-4428-a79f-452aa6b94c39"},
+      "28995683": {"fabric":"render","shape":"hip","wall":"e3dcd4","roof":"754236","socle":"8c393b","lv":4,"kind":"flat","front":[-435.76,1437.56],"ref":"pan:ks_s1200h28995683"},
+      "28995684": {"fabric":"silicate","shape":"flat","wall":"c6b296","roof":"7d756b","socle":"855040","lv":5,"ref":"pan:ks_s1200h28995684"},
+      "28995689": {"fabric":"silicate","shape":"flat","wall":"bda786","roof":"826756","socle":"903729","lv":4,"ref":"pan:ks_s1200h28995689"},
+      "28995690": {"fabric":"silicate","shape":"flat","wall":"c1a581","roof":"806658","socle":"923a29","lv":4,"ref":"pan:ks_s1200h28995690"},
+      "28995702": {"fabric":"render","boundary":"rail","wall":"e0cdae","fence":"474847","kind":"public","ref":"pan:ks_s1200h28995702"},
+      "30323415": {"lv":5,"kind":"flat","ref":"https://openaddress.ru/houses/street/8eae63a0-7c77-4428-a79f-452aa6b94c39"},
+      "155027317": {"fabric":"render","shape":"flat","boundary":"rail","wall":"bba993","roof":"777975","fence":"7e9186","lv":1,"kind":"public","ref":"pan:ks_s1200h155027317"},
+      "245104412": {"fabric":"brick","shape":"hip","wall":"b09c77","roof":"82604b","socle":"634739","lv":5,"ref":"pan:ks_s1200h245104412"},
+      "248977094": {"fabric":"panel","shape":"flat","wall":"debba8","roof":"86756b","socle":"944538","lv":9,"front":[-426.06,1635.82],"ref":"pan:ks_s1200h248977094"},
+      "254907334": {"fabric":"panel","shape":"hip","wall":"e0c392","roof":"9e503d","socle":"8c6b4d","lv":5,"ref":"pan:ks_s1200h254907334"},
+      "303765266": {"fabric":"render","shape":"hip","wall":"e4d1ac","roof":"c36c4f","socle":"9b593d","lv":2,"front":[-213.86,2009.5],"ref":"pan:ks_s1200h303765266"},
+      "354558045": {"fabric":"panel","shape":"hip","wall":"c19a66","roof":"284b80","socle":"657578","lv":1,"kind":"public","front":[-484.47,994.24],"ref":"pan:ks_s1200h354558045"},
+      "529897446": {"fabric":"panel","shape":"flat","wall":"e1d7bf","roof":"897a70","socle":"7b6f65","lv":5,"ref":"pan:ks_s1200h529897446"},
+      "531628223": {"fabric":"siding","shape":"gable","boundary":"sheet","wall":"e2dfd4","roof":"b63531","fence":"b63829","lv":1,"ref":"pan:ks_s1200h531628223"}
+    }
+  },
+  "s1201": {
+    "name": "улица Шевченко",
+    "source": "photo",
+    "refs": ["pan:ks_s1201h529500477","pan:ks_s1201b","pan:ks_s1201h529500471","pan:ks_s1201h529500474","https://www.arcgis.com/home/webmap/viewer.html?basemap=satellite&center=52.4568591,54.5916159&level=18"],
+    "note": "У одного выхода виден ряд силикатных гаражей с разными воротами. С дальней стороны за тёмным и серым профлистом видны крыши частных домов, границы отдельных фасадов скрыты. На снимке сверху различимы узкие дворы.",
+    "house": {"boundary":"sheet","roof":["927e72","a44d44","405c6a"],"fence":["424342","798487"],"hedge":0.17}
+  },
+  "s1210": {
+    "name": "улица Мурзина",
+    "source": "photo",
+    "refs": ["pan:ks_s1210","pan:ks_s1210h298775595"],
+    "note": "На углу у № 17А светлый двухэтажный корпус с красной мансардой и треугольными слуховыми окнами. Нижний фасад с коричневым поясом и арками обращён к улице.",
+    "public": {"fabric":"siding","shape":"gable","wall":"e3d9ba","roof":"a53a2d","socle":"74503a"},
+    "buildings": {
+      "298775595": {"fabric":"siding","shape":"gable","wall":"e3d9ba","roof":"a53a2d","socle":"74503a","lv":2,"front":[2376.42,135.89],"ref":"pan:ks_s1210h298775595"}
+    }
+  }
+}

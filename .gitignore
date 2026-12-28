@@ -1,0 +1,9 @@
+/.godot/
+/build/*
+!/build/.gdignore
+__pycache__/
+*.py[cod]
+*.nbc
+*.nbi
+*.tmp
+*.log

@@ -10,6 +10,7 @@ uniform vec3 tint : source_color = vec3(1.0); uniform float thin = 0.55; uniform
 uniform sampler2D seasonal : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform int species=0;
 uniform int preview=0;
+uniform bool shadow_model=false;
 uniform bool conifer=false;
 uniform float needles=.0;
 uniform bool trailing=false;
@@ -30,7 +31,10 @@ void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz; float d = distance(o.xz, MAIN_CAM_INV_VIEW_MATRIX[3].xz);
 	keep_in=smoothstep(near_fade.x,near_fade.y,d);
 	keep_out=1.-smoothstep(far_fade.x,far_fade.y,d);
-	if(wholes>0 && preview==0 && abs(PROJECTION_MATRIX[3].w)<.001){
+	// The larger crown impostor follows the sun. Fade the near cluster
+	// at the edge of its own streaming radius in the other light maps.
+	if(shadow_model && abs(PROJECTION_MATRIX[3].w)<.001)keep_out*=1.-smoothstep(11.9,17.1,d);
+	if(wholes>0 && preview==0 && !shadow_model && abs(PROJECTION_MATRIX[3].w)<.001){
 		for(int k=0;k<wholes;k++){
 			if(abs(o.x-whole[k].x)+abs(o.z-whole[k].y)<.06)keep_out=min(keep_out,1.-whole[k].z);
 		}
@@ -72,11 +76,11 @@ void vertex() {
 	if(conifer && INSTANCE_CUSTOM.w>1.5 && (MODEL_MATRIX*vec4(VERTEX,1.)).y-o.y<2.3+.55*COLOR.g)VERTEX=vec3(uintBitsToFloat(0x7fc00000u));
 }
 void fragment() {
-	float i=fract(ign(FRAGCOORD.xy)+(abs(PROJECTION_MATRIX[3].w)<.001?foliage_phase:.0)); if (i >= keep_out || i < 1.0 - keep_in) { discard; }
+	float i=fract(ign(FRAGCOORD.xy)+(!shadow_model && abs(PROJECTION_MATRIX[3].w)<.001?foliage_phase:.0)); if (i >= keep_out || i < 1.0 - keep_in) { discard; }
 	// Let the camera pass through a low branch without large leaves
 	// covering the entire field of view.
-	if(preview==0 && VERTEX.z>-.588 && i>smoothstep(.062,.588,-VERTEX.z))discard;
-	if(needles>.0 && abs(PROJECTION_MATRIX[3].w)<.001){
+	if(!shadow_model && preview==0 && VERTEX.z>-.588 && i>smoothstep(.062,.588,-VERTEX.z))discard;
+	if(needles>.0 && !shadow_model && abs(PROJECTION_MATRIX[3].w)<.001){
 		if(i>smoothstep(needles*.471,needles*.901,length(VERTEX)))discard;
 	}
 	vec2 tap=UV;
@@ -88,7 +92,7 @@ void fragment() {
 	bool bare=shed>.5;
 	vec3 bud=vec3(.5);
 	// The shadow map is too coarse for single leaves, whole cards do there.
-	bool camera=abs(PROJECTION_MATRIX[3].w)<.001;
+	bool camera=!shadow_model && abs(PROJECTION_MATRIX[3].w)<.001;
 	if(sprays>1.5 && !bare && (camera || preview>0)){
 		// Fan of shoots: one at the fork, more towards the outside. Rows
 		// are staggered and mirrored, and draw on both cuts of a species.
@@ -151,7 +155,7 @@ void fragment() {
 	// Distant foliage is partly open. Resolve its coverage over several
 	// frames, instead of closing every shoot into a solid silhouette.
 	// Shift the pattern per shoot, so layers behind each other fill in.
-	if(!bare && preview<3 && abs(PROJECTION_MATRIX[3].w)<.001 || preview==1){
+	if(!bare && preview<3 && !shadow_model && abs(PROJECTION_MATRIX[3].w)<.001 || preview==1){
 		float grain=fract(ign(FRAGCOORD.xy)+(preview==0?foliage_phase:.0)+COLOR.g*7.31+bud.x*3.17+bud.y);
 		ALPHA_SCISSOR_THRESHOLD+=(grain-.5)*(conifer?.41:.74)*smoothstep(1.6,4.3,mip);
 	}

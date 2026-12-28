@@ -92,6 +92,12 @@ func map(intro := false) -> void:
 	c.add_child(picker)
 	picker.setup(main,atlas,intro)
 
+func notes()->void:
+	open("notes")
+	var notebook:=preload("res://game/ui/neighbour_notes.gd").new()
+	sheet.add_child(notebook)
+	notebook.setup(main)
+
 func album(spots: Array, seen: Dictionary) -> void:
 	open("album"); var cw := 336.0; var ch := 236.0; var c := center(Vector2(cw * 4 + 72, ch * 4 + 20)); text(c, "Открытки Лениногорска", Vector2(0, -8), 44, Color("f6efe0"))
 	for i in spots.size():

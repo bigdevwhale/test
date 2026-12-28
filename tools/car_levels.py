@@ -64,15 +64,13 @@ def clustered(v, t, cell):
     return v[first],t
 
 
-def reduced(m, tol, turn, small, skip=None):
+def reduced(m, tol, turn, small):
     out = Mesh()
     grids = getattr(m,'grids',{})
     base = 0
     for i,(v,t) in enumerate(zip(m.v,m.t)):
         t = np.asarray(t)-base
         base += len(v)
-        if skip is not None and skip(v):
-            continue
         if np.linalg.norm(np.ptp(v[:,:3],axis=0))<small:
             continue
         if i in grids:
@@ -113,15 +111,14 @@ def main():
             glass = reduced(m.glazing,.0065*wide,.17,.03)
             shade = reduced(m,.036*wide,9.,.45)
             for v,t in [(np.vstack(q.v),np.vstack(q.t)) for q in
-                        [reduced(m.inside,.08,9.,.6,lambda v:np.floor(v[0,13]*32.)>=8)]]:
+                        [reduced(m.inside,.08,9.,.6)]]:
                 v = v.copy()
                 v[:,8:10] = 0
                 shade.v.append(v)
                 shade.t.append(t+shade.n)
                 shade.n += len(v)
-            rider = lambda v:v[0,13]*32.>=8 and wide<1.1
             far = [reduced(m,.035*wide,9.,.18),
-                   reduced(m.inside,.1*wide,9.,.5,rider),
+                   reduced(m.inside,.1*wide,9.,.5),
                    reduced(m.glazing,.02*wide,.4,.07)]
             low = reduced(m,.07*wide,9.,.75)
             print(index,'full',[sum(map(len,q.t)) for q in (m,m.inside,m.glazing)],

@@ -36,6 +36,8 @@ var startup: bool
 var scale_px := 1.
 var min_scale := 1.
 var active_point := Vector2.INF
+var driving_line:=PackedVector2Array()
+var walking_goal:=Vector2.INF
 var active_yaw := -.75
 var active_name := ""
 var seen: Dictionary
@@ -53,6 +55,11 @@ func setup(main: Node, directory, show_intro: bool) -> void:
 	atlas=directory
 	me=Town.v2(main.walker.position)
 	orientation=main.walker.yaw
+	if not show_intro and main.outing.mode=="car":
+		orientation=main.outing.drive.heading
+		if main.outing.route.state=="road":
+			driving_line=main.outing.route.path.duplicate()
+			walking_goal=main.people.social.tips.track
 	startup=show_intro
 	seen=main.seen
 	houses=main.world.d.houses+main.world.city.houses
@@ -419,8 +426,30 @@ func scale_bar()->void:
 	var sw:=sans.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x
 	tag(line,Vector2(size.x-sw-28,size.y-25.),16,Color("bfd3de"),4,sans)
 
+func trip_bounds()->Rect2:
+	var bounds:=Rect2(me,Vector2.ZERO)
+	for q:Vector2 in driving_line:bounds=bounds.expand(q)
+	if walking_goal.is_finite():bounds=bounds.expand(walking_goal)
+	return bounds
+
+func show_drive()->void:
+	if driving_line.size()<2 or not walking_goal.is_finite():return
+	var line:=PackedVector2Array()
+	for q:Vector2 in driving_line:line.append(project(q))
+	draw_polyline(line,Color("10202e"),10.,true)
+	draw_polyline(line,TEAL,5.5,true)
+	var end:=line[-1]
+	# Only the road section has a solid route. The walking goal is a bearing.
+	draw_circle(end,10.,PAPER,true,-1,true)
+	draw_circle(end,6.,TEAL,true,-1,true)
+	if end.distance_to(project(walking_goal))>41.:
+		var badge:=Rect2(end+Vector2(-12.,-39.),Vector2(24,27))
+		draw_rect(badge,PAPER)
+		draw_string(bold,badge.position+Vector2(6.,20.),"P",HORIZONTAL_ALIGNMENT_LEFT,-1,18,TEAL)
+
 func _draw() -> void:
 	if not footprint_mesh:return
 	backdrop()
+	show_drive()
 	marks()
 	scale_bar()

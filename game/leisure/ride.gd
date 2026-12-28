@@ -44,6 +44,7 @@ static func ground(w:Walker,p:Vector2,ref_y:float)->float:
 	return w.world.ground(p.x,p.y)+w.town.lift(p.x,p.y,ref_y)
 
 static func clear(w:Walker,p:Vector2,level:float)->bool:
+	if w.outing and w.outing.drive.parked and w.outing.drive.occupied(p,.36):return false
 	if p.x< -3069.5 or p.x>5269.5 or p.y< -1819.5 or p.y>5119.5:return false
 	return w.town.push(w.flora_push(p),level).distance_squared_to(p)<.000022
 
@@ -171,7 +172,14 @@ func advance(w:Walker,dt:float,v:Vector2,fast:bool,brake:bool,snow:float)->void:
 		var dir:=along(a)
 		var q:=p+along(heading+dy*.5)*ds
 		var here:=ground(w,q,at)
-		if absf(here-at)>.204 or not check(w,q,dir,here):
+		# A pet at the edge of the lane can deflect a wheel by a few
+		# centimetres. Verify the adjusted contact patch as well.
+		if w.outing:
+			var shifted:Vector2=w.outing.host.people.constrain(p,q,here,true)
+			if shifted!=q:
+				q=shifted
+				here=ground(w,q,at)
+		if q==p or absf(here-at)>.204 or not check(w,q,dir,here):
 			blocked=true
 			speed=.0
 			break

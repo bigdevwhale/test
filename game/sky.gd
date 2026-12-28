@@ -7,6 +7,7 @@ var last_snow:=-1.
 var hour := 18.4
 var sun := DirectionalLight3D.new()
 var moon := DirectionalLight3D.new()
+var moon_quality:=1
 var env := Environment.new()
 var mat := ShaderMaterial.new()
 var night := 0.0
@@ -134,6 +135,11 @@ func _night_sky(ha:float,months:Vector4,dark:float,cover:float)->void:
 	moon.look_at_from_position(moon_dir,Vector3.ZERO)
 	moon.light_energy=.314*dark*(1.-.91*cover)*smoothstep(.0,.256,moon_dir.y)
 	moon.visible=moon.light_energy>.003
+	# A faint cool silhouette stays visible out past the last streetlight
+	# on clear nights. Hand the directional atlas back to the sun at dawn.
+	var shade:=smoothstep(.043,.194,moon.light_energy)
+	moon.shadow_enabled=moon_quality>0 and shade>.001 and not sun.shadow_enabled
+	if moon.shadow_enabled:moon.shadow_opacity=.714*shade
 
 func _cloud_shade(dir:Vector3,amount:float,snap:bool)->float:
 	var travel:=_eye.distance_to(_sample_eye)+absf(drift-_sample_wind)
@@ -213,6 +219,14 @@ func build(noise: Texture2D) -> void:
 	var we := WorldEnvironment.new(); we.environment = env; we.camera_attributes=eye; add_child(we)
 	sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 210.0; sun.directional_shadow_split_1 = 0.055; sun.directional_shadow_split_2 = 0.16; sun.directional_shadow_split_3 = 0.42; sun.directional_shadow_blend_splits = true; sun.directional_shadow_fade_start = 0.85
 	sun.light_angular_distance = 0.5; sun.shadow_bias = 0.04; sun.shadow_normal_bias = 1.4; sun.light_volumetric_fog_energy = 1.1; add_child(sun)
+	moon.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	moon.directional_shadow_split_1=.247
+	moon.directional_shadow_blend_splits=true
+	moon.directional_shadow_fade_start=.745
+	moon.shadow_normal_bias=.97
+	moon.shadow_bias=.046
+	moon.shadow_blur=1.86
+	moon.shadow_caster_mask=preload("res://game/nature/local_shadows.gd").ROAD
 	moon.light_color = Color("9fb4e6"); moon.light_energy = 0.0; moon.shadow_enabled = false; moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; moon.light_volumetric_fog_energy = 0.3; add_child(moon)
 	set_hour(hour, true)
 

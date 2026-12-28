@@ -13,6 +13,7 @@ func caster(tree:ArrayMesh) -> ArrayMesh:
 	for s in tree.get_surface_count():
 		light.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,tree.surface_get_arrays(s))
 		var mat:ShaderMaterial=tree.surface_get_material(s).duplicate()
+		if mat.shader==preload("res://game/sh/leaf.gdshader"):mat.set_shader_parameter("shadow_model",true)
 		mat.set_shader_parameter("near_fade",Vector2(-2.,-1.))
 		mat.set_shader_parameter("far_fade",Vector2(1e6,2e6))
 		light.surface_set_material(s,mat)
@@ -45,6 +46,9 @@ func attach(trees:Node) -> void:
 	m.use_custom_data=true
 	m.mesh=shape
 	proxy.multimesh=m
+	# These billboards are aligned to the sun. Local lights use the
+	# volumetric crowns in the near batch below.
+	proxy.layers=preload("res://game/nature/local_shadows.gd").CANOPY
 	proxy.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	trees.add_child(proxy)
 	for pair in trees.mm:

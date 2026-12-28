@@ -1,16 +1,23 @@
 extends Node
+signal rang
 ## Short local foley. Mount/unmount, the freewheel and the moving chain
 ## are separate from the speed-sensitive road layer. Every sound follows
 ## the World bus, including the page turn while the rest of the HUD is off.
 const SOUNDS:={
 	"ring":"cycle_ding","mount":"cycle_lock","cast":"cast",
 	"splash":"splash","page":"paper","chain":"cycle_turn",
-	"wheel":"cycle_free","road":"drive_tire","rain":"drive_spray"
+	"wheel":"cycle_free","road":"drive_tire","rain":"drive_spray",
+	"engine":"drive_petrol","rolling":"drive_tire","spray":"drive_spray",
+	"horn":"car_horn","door":"car_door","open":"car_open","start":"car_start"
 }
-const LOOPS:=["wheel","chain","road","rain"]
+const LOOPS:=["wheel","chain","road","rain","engine","rolling","spray"]
 var voices:Dictionary={}
 var gains:Dictionary={}
 var bell_gap:=.0
+var horn_gap:=.0
+var start_time:=-1.
+var pitch:=.78
+var door_wait:=-1.
 var rng:=RandomNumberGenerator.new()
 
 func _ready()->void:
@@ -39,7 +46,58 @@ func play(id:String,db:float,pitch:=1.)->void:
 func ring()->void:
 	if bell_gap>.0:return
 	bell_gap=.294
+	rang.emit()
 	play("ring",-17.4,rng.randf_range(.986,1.016))
+
+func horn()->void:
+	if horn_gap>.0:return
+	horn_gap=.79
+	play("horn",-9.8,rng.randf_range(.986,1.014))
+	rang.emit()
+
+func door()->void:
+	play("open",-14.3)
+	door_wait=.71
+
+func engine_on()->void:
+	door_wait=-1.
+	start_time=.0
+	play("door",-12.8)
+	play("start",-9.8)
+	pitch=.71
+
+func engine_off()->void:
+	start_time=-1.
+	for k in ["engine","rolling","spray","start","horn"]:
+		if voices.has(k):voices[k].stop()
+		if gains.has(k):gains[k]=.0
+
+func drive(dt:float,r,active:bool,wet:float,snow:float)->void:
+	horn_gap=maxf(.0,horn_gap-dt)
+	if door_wait>.0:
+		door_wait-=dt
+		if door_wait<=.0:play("door",-16.,.966)
+	if start_time<.0:return
+	if not active:
+		for k in ["engine","rolling","spray","start","horn"]:
+			if voices.has(k) and voices[k].playing:voices[k].stop()
+			if gains.has(k):gains[k]=.0
+		return
+	start_time+=dt
+	var rolling:=smoothstep(.15,4.,absf(r.speed))
+	var travel:=clampf(absf(r.speed)/20.,.0,1.3)
+	var inside:bool=r.view_mode==r.DRIVER
+	var revs:=smoothstep(725.,4830.,r.rpm)
+	var pedal:=clampf(r.throttle,.0,1.)
+	var road:float=1. if r.texture in ["stone","asphalt"] else 1.28
+	var onset:=smoothstep(.47,1.33,start_time)
+	var motor:float=onset*(.226+pedal*.286+revs*.146)*(.956 if inside else 1.055)
+	pitch=lerpf(pitch,.693+revs*.84+pedal*.068,1.-exp(-dt*12.1))
+	blend("engine",dt,motor,pitch)
+	var tire:float=rolling*(.052+.178*travel)*road*(1.-snow*.4)*(.54 if inside else 1.)
+	var grit:float=1. if not r.braking else 1.21
+	blend("rolling",dt,tire*grit,.59+.72*travel)
+	blend("spray",dt,tire*wet*1.35*(1.-snow),.78+travel*.4)
 
 func leaf()->void:
 	play("page",-24.4,rng.randf_range(.91,1.097))

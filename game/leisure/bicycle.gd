@@ -63,6 +63,7 @@ func build(equipped:=true)->void:
 		pose(0.,0.,-.804,false)
 		return
 	lamp=SpotLight3D.new()
+	preload("res://game/nature/local_shadows.gd").beam(lamp)
 	lamp.position=BAR+Vector3(0.,-.024,-.168)
 	lamp.rotation.x=-.231
 	lamp.spot_range=17.

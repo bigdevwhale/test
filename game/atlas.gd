@@ -184,7 +184,10 @@ static func normalized(value: String) -> String:
 static func as_place(title: String,p: Vector2,angle: float,tilt: float,alt: String="",album := false) -> Dictionary:
 	return {title=title,point=p,yaw=angle,pitch=tilt,key=normalized(title),alias=normalized(alt),album=album}
 
-func _init(spots: Array) -> void:
+# The map and personal directions must agree on the exact point where
+# a visitor can stand, even if a named bench is further along the path.
+static func landmarks(spots: Array) -> Array[Dictionary]:
+	var items: Array[Dictionary] = []
 	for s in spots:
 		var v := Vector2(s.dx,s.dz)
 		var p := Vector2(s.x,s.z)+v*1.15
@@ -207,9 +210,13 @@ func _init(spots: Array) -> void:
 				p=Vector2(-70,693)
 				view=deg_to_rad(-43.)
 				tilt=.052
-		places.append(as_place(s.name,p,view,tilt,ALIASES.get(s.name,""),true))
+		items.append(as_place(s.name,p,view,tilt,ALIASES.get(s.name,""),true))
 	for row in PLACES:
-		places.append(as_place(row[0],Vector2(row[1],row[2]),deg_to_rad(row[3]),deg_to_rad(row[4]),row[5]))
+		items.append(as_place(row[0],Vector2(row[1],row[2]),deg_to_rad(row[3]),deg_to_rad(row[4]),row[5]))
+	return items
+
+func _init(spots: Array) -> void:
+	places=landmarks(spots)
 	addresses=JSON.parse_string(FileAccess.get_file_as_string("res://data/addresses.json"))
 	for title: String in addresses:
 		var values: Array=addresses[title]

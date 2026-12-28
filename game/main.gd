@@ -15,9 +15,21 @@ var life := Life.new()
 var people:=preload("res://game/people.gd").new()
 var staging:=false
 var figures:=preload("res://game/citizens.gd").new()
+var motorists:=preload("res://game/residents/motorists.gd").new()
+var personal_shadow:=preload("res://game/residents/walker_shadow.gd").new()
 var hud := Hud.new()
 var seen := {}
-var opt := {"hour": 18.3, "music": 0.6, "world": 0.8, "mouse": 1.0, "fov": 68.0, "quality": 1, "flow": 1, "people": 1, "season": 1, "weather": 0}
+var neighbour_notes:Dictionary={}
+var neighbour_target:=""
+var map_goal:Dictionary={}
+var sketches:Dictionary={}
+var photo_notes:Dictionary={}
+const WalkSave=preload("res://game/leisure/walk_save.gd")
+var save_warning:=false
+signal picture_ready(image:Image)
+var grabbing:=false
+var capturing:=false
+var opt := {"hour": 18.3, "music": 0.6, "world": 0.8, "mouse": 1.0, "fov": 68.0, "quality": 1, "flow": 1, "people": 2, "season": 1, "weather": 0}
 var ready_ := false
 var tick := 0.0
 var near: Dictionary = {}
@@ -43,7 +55,27 @@ func _release_preview(dt:float)->bool:
 		return true
 	return false
 
+# A close request may arrive between loading screens. SceneTree only
+# owns the children already attached at that point. Remember the nodes
+# this scene constructed, before assigning any external references.
+var boot_nodes:=PackedInt64Array()
+
+func remember_boot_nodes(component:Object,visited:Dictionary)->void:
+	var id:=component.get_instance_id()
+	if visited.has(id):return
+	visited[id]=true
+	if component is Node and component!=self:boot_nodes.append(id)
+	for field:Dictionary in component.get_property_list():
+		if not (field.usage & PROPERTY_USAGE_SCRIPT_VARIABLE):continue
+		var member:Variant=component.get(field.name)
+		if member is Node or (member is RefCounted and not member is Resource):
+			remember_boot_nodes(member,visited)
+
+static func load_elapsed(label:String,started:int)->void:
+	print("%s %d ms"%[label,Time.get_ticks_msec()-started])
+
 func _ready() -> void:
+	remember_boot_nodes(self,{})
 	for a in OS.get_cmdline_user_args(): if a.begins_with("shots="): tour = a.trim_prefix("shots=").split(";")
 	if not tour.is_empty() and OS.has_environment("LN_STUDIO_LOG"):
 		preview_log=OS.get_environment("LN_STUDIO_LOG")
@@ -57,11 +89,14 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	load_save()
+	town.streets=preload("res://game/leisure/traffic.gd").new()
 	sky.climate.restore(opt)
 	town.draft(tour)
-	town.request_tiles(not tour.is_empty() and tour[0]=="cache")
+	var bake:=not tour.is_empty() and tour[0]=="cache"
+	# The dummy renderer does not reliably allocate mesh RIDs from two
+	# threads at once. Keep the parallel preload for all graphical launches.
+	if display:town.request_tiles(bake)
 	var t0:=Time.get_ticks_msec()
-	var say:=func(n:String)->void:print("%s %d ms"%[n,Time.get_ticks_msec()-t0])
 	world.read()
 	if display:
 		grounding.setup(world.tex)
@@ -74,23 +109,24 @@ func _ready() -> void:
 	screen.progress(5.,"Озёра и берега")
 	await get_tree().process_frame
 	world.ponds()
-	say.call("land")
+	load_elapsed("land",t0)
 	screen.progress(6.,"Деревья и травы")
 	await get_tree().process_frame
 	flora.world=world
 	add_child(flora)
 	quality(int(opt.quality))
 	await flora.build(report)
-	say.call("flora")
+	load_elapsed("flora",t0)
 	await get_tree().process_frame
 	town.world=world
 	town.hedge=flora.hedge()
 	add_child(town)
+	if not display:town.request_tiles(bake)
 	await town.build(report)
 	town.festive=preload("res://game/nature/winter_city.gd").new(town)
 	town.festive.build()
 	mirrors.setup(town)
-	say.call("town")
+	load_elapsed("town",t0)
 	screen.progress(94.,"Небо и тени")
 	await get_tree().process_frame
 	add_child(sky)
@@ -106,6 +142,7 @@ func _ready() -> void:
 	add_child(life)
 	life.build()
 	figures.build(life)
+	motorists.build(self,figures)
 	add_child(sound)
 	# Start on Alleya Neftyanikov / Prospekt Lenina looking straight NE across the red-and-white flowerbeds at the 33 m Oil Monument
 	walker.world = world; walker.flora = flora; walker.town = town; add_child(walker); walker.put(291.96, 299.04, -0.761, 0.02)
@@ -116,6 +153,8 @@ func _ready() -> void:
 	add_child(outing)
 	outing.setup(self)
 	people.build(walker,figures)
+	personal_shadow.build(self,figures)
+	outing.fx.rang.connect(people.ring)
 	walker.step.connect(world.snowpack.marks.walk.bind(walker))
 	walker.step.connect(sound.step); walker.sat.connect(on_sit); walker.stood.connect(func() -> void: sound.play("stand"); hud.say(""))
 	sound.spring.position = Vector3(-618.70, world.ground(-618.70, -234.49) + 0.8, -234.49); for k in opt: setting(k, opt[k], false)
@@ -126,11 +165,12 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 		screen.progress(96.,"Дальние холмы")
 		await flora.far_trees(report)
-	say.call("far trees")
+	load_elapsed("far trees",t0)
 	screen.progress(100.,"Выберите начало прогулки")
 	for i in 4:await get_tree().process_frame
 	create_tween().tween_property(screen,"modulate:a",0.,.42).finished.connect(screen.queue_free)
 	ready_ = true
+	boot_nodes.clear()
 	if town.capture_tiles:
 		get_tree().quit(0 if town.bake_ok else 1)
 	elif not tour.is_empty() and tour[0]=="load":
@@ -158,9 +198,28 @@ func _ready() -> void:
 			if result!=0:failed+=1
 		print("CHECKS DONE, failed %d"%failed)
 		get_tree().quit(mini(failed,1))
-	elif tour[0]=="obstacles":get_tree().quit(preload("res://tests/footways.gd").export_static(town))
+	elif tour[0]=="snow_contact":get_tree().quit(await preload("res://tests/snow_contact_city.gd").new().run(self))
+	elif tour[0]=="evening":get_tree().quit(preload("res://tests/street_evening.gd").new().run(self))
+	elif tour[0]=="night_light":get_tree().quit(await preload("res://tests/street_night.gd").new().run(self))
+	elif tour[0]=="rain_lake":get_tree().quit(await preload("res://tests/lake_rain.gd").new().run(self))
+	elif tour[0] in ["obstacles","walkways"]:get_tree().quit(preload("res://tests/footways.gd").export_static(town,flora,tour[0]=="obstacles"))
 	elif tour[0]=="audit":get_tree().quit(await preload("res://tests/render_audit.gd").new().run(self))
 	elif tour[0]=="outings":get_tree().quit(await preload("res://tests/outings.gd").new().run(self))
+	elif tour[0]=="attention":get_tree().quit(await preload("res://tests/street_attention.gd").new().run(self))
+	elif tour[0]=="encounters":get_tree().quit(await preload("res://tests/street_encounters.gd").new().run(self))
+	elif tour[0]=="photo_journey":get_tree().quit(preload("res://tests/photo_journey.gd").new().run(self))
+	elif tour[0]=="birds_city":get_tree().quit(await preload("res://tests/street_feeding.gd").new().run(self))
+	elif tour[0]=="music_city":get_tree().quit(await preload("res://tests/street_performance.gd").new().run(self))
+	elif tour[0]=="games":get_tree().quit(await preload("res://tests/street_games.gd").new().run(self))
+	elif tour[0]=="crossings":get_tree().quit(await preload("res://tests/crosswalk_city.gd").new().run(self))
+	elif tour[0]=="neighbours":
+		var problems:int=await preload("res://tests/residents.gd").new().run(self)
+		problems+=await preload("res://tests/street_album.gd").new().run(self)
+		get_tree().quit(mini(problems,1))
+	elif tour[0]=="album_city":get_tree().quit(await preload("res://tests/street_album.gd").new().run(self))
+	elif tour[0]=="film_city":get_tree().quit(await preload("res://tests/street_film.gd").new().run(self))
+	elif tour[0]=="routes":get_tree().quit(preload("res://tests/neighbour_routes.gd").new().run(self))
+	elif tour[0]=="residents":get_tree().quit(await preload("res://tests/residents.gd").new().run(self))
 	elif tour[0]=="cadence":get_tree().quit(await preload("res://tests/cadence.gd").new().run(self))
 	elif tour[0]=="scaler":get_tree().quit(await preload("res://tests/scaler.gd").new().run(self))
 	elif tour[0]=="lights":
@@ -188,6 +247,8 @@ func quality(q: int) -> void:
 	flora.fine.active=q>0
 	flora.fine.level=[0,4,6][q]
 	view.scaling_3d_scale=[.55,.72,.9][q] if temporal else [.8,1.,1.][q]
+	preload("res://game/nature/local_shadows.gd").atlas(view,q)
+	if town.lamp_halos:town.lamp_halos.detail(q)
 	RenderingServer.directional_shadow_atlas_set_size([2048,4096,4096][q],true)
 	# The penumbra samples rotate every frame and settle in the temporal
 	# filter, so a few of them give the same soft edge as many.
@@ -211,6 +272,8 @@ func quality(q: int) -> void:
 	sky.env.ssil_intensity=1.145
 	sky.env.ssil_sharpness=.763
 	sky.env.ssil_normal_rejection=.773
+	sky.moon_quality=q
+	sky.moon.directional_shadow_max_distance=[36.,49.,72.][q]
 	sky.sun.directional_shadow_max_distance=[112.,151.,184.][q]
 	sky.sun.directional_shadow_split_1=.047
 	sky.sun.directional_shadow_split_2=.133
@@ -226,6 +289,7 @@ func quality(q: int) -> void:
 
 func setting(k: String, v: float, save := true) -> void:
 	opt[k] = v
+	if ready_ and k in ["hour","season","weather"]:people.preview_schedule=true
 	match k:
 		"hour": sky.set_hour(v, true)
 		"season","weather":
@@ -243,19 +307,38 @@ func setting(k: String, v: float, save := true) -> void:
 func store() -> void:
 	if not tour.is_empty(): return
 	sky.climate.store(opt)
-	opt.hour = sky.hour; var f := FileAccess.open("user://walk.json", FileAccess.WRITE); f.store_string(JSON.stringify({"opt": opt, "seen": seen}))
+	opt.hour=sky.hour
+	var data:={"opt":opt,"seen":seen,"notes":people.social.tips.saved,"goal":people.social.tips.active,
+		"pin":people.social.tips.checkpoint(),"sketches":sketches,"photo_notes":people.social.moments.progress}
+	var error:=WalkSave.write(data)
+	if error!=OK and not save_warning:
+		push_warning("Saving walk.json failed: "+error_string(error))
+		if ready_:hud.say("Не удалось сохранить прогулку. Проверьте свободное место на диске.")
+	save_warning=error!=OK
+
 func load_save() -> void:
 	if not tour.is_empty():
 		opt.flow=0
 		if OS.has_environment("LN_RENDER_QUALITY"):
 			opt.quality=clampi(int(OS.get_environment("LN_RENDER_QUALITY")),0,2)
 		return
-	if FileAccess.file_exists("user://walk.json"): var j = JSON.parse_string(FileAccess.get_file_as_string("user://walk.json")); if j is Dictionary: opt.merge(j.get("opt", {}), true); seen = j.get("seen", {})
+	var j:=WalkSave.read()
+	if j.get("opt") is Dictionary:WalkSave.apply(opt,j.opt)
+	if j.get("seen") is Dictionary:
+		for title in j.seen:
+			if j.seen[title] is bool and j.seen[title]:seen[title]=true
+	if j.get("notes") is Dictionary:neighbour_notes=j.notes
+	if j.get("goal") is String:neighbour_target=j.goal
+	if j.get("pin") is Dictionary:map_goal=j.pin
+	if j.get("photo_notes") is Dictionary:photo_notes=j.photo_notes
+	if j.get("sketches") is Dictionary:
+		for title in j.sketches:
+			if j.sketches[title] is bool and j.sketches[title]:sketches[title]=true
 
 func on_sit(b: Dictionary) -> void:
 	if not tour.is_empty(): return
 	sound.play("sit"); sit_t = 0.0; if b.name != "": hud.title(b.name)
-	if b.name != "" and not seen.has(b.name): shot_due = b.name
+	shot_due=b.name if b.name!="" and not seen.has(b.name) else ""
 
 func frame_rate() -> void:
 	if not tour.is_empty() or not ready_:return
@@ -263,6 +346,11 @@ func frame_rate() -> void:
 	Engine.max_fps=12 if not focused else (40 if walker.suspended else 0)
 
 func pause(on: bool) -> void:
+	people.buskers.music.pause(on)
+	if on:
+		people.feeding.cancel()
+		people.social.hush()
+		people.social.overlay.hide()
 	walker.suspended = on
 	frame_rate()
 	walker.active = not on
@@ -280,7 +368,7 @@ func travel(place: Dictionary) -> void:
 	walker.put(p.x,p.y,place.yaw,place.pitch)
 	people.reset()
 	flora.follow(walker.position)
-	town.light_near(walker.position,sky.night)
+	town.lamp_halos.step(walker.cam.global_position,sky.night)
 	hud.close()
 	hud.say("")
 	pause(false)
@@ -290,13 +378,25 @@ func travel(place: Dictionary) -> void:
 func command(c: String) -> void:
 	match c:
 		"go": hud.close(); pause(false)
-		"map": pause(true); hud.map()
+		"map":
+			pause(true)
+			if outing.mode=="car":outing.navigate(.0)
+			hud.map()
+			people.social.tips.mark(hud.picker,people.social.tips.active)
+			hud.picker.current_route()
 		"activities":hud.activities();pause(true)
-		"bike","rest","fish":
+		"notes":
+			pause(true)
+			hud.notes()
+		"bike","rest","fish","car":
 			hud.close()
 			pause(false)
 			outing.choose(c)
 		"reader":
+			if outing.mode=="car" and not outing.leave_car():
+				hud.close()
+				pause(false)
+				return
 			if outing.mode=="bike":outing.reset()
 			hud.read_book()
 			pause(true)
@@ -305,13 +405,24 @@ func command(c: String) -> void:
 		"quit": store(); get_tree().quit()
 
 func _unhandled_key_input(e: InputEvent) -> void:
-	if not ready_ or not e.pressed or e.echo: return
+	if not ready_ or not e.pressed or e.echo:return
+	# A map opened in the very same frame as F2 disables 3D. Handle
+	# the input as soon as the clean image has been read from the viewport.
+	if grabbing and e.physical_keycode!=KEY_F2:
+		await picture_ready
+		_unhandled_key_input.call_deferred(e)
+		return
 	if is_instance_valid(hud.reader) and e.physical_keycode!=KEY_F11:return
 	if hud.kind=="map" and hud.picker:
 		if hud.picker.search.has_focus():
 			if e.physical_keycode==KEY_ESCAPE: hud.picker.search.release_focus()
 			return
+	if hud.kind=="" and e.physical_keycode==KEY_H and not hud.root.visible:
+		hud.root.show()
+		outing.hidden=false
+		return
 	if hud.kind=="" and outing.key(e.physical_keycode):return
+	if hud.kind=="" and e.physical_keycode in [KEY_V,KEY_X] and people.address(e.physical_keycode):return
 	if hud.kind=="" and e.physical_keycode==KEY_H:
 		hud.root.visible=not hud.root.visible
 		return
@@ -319,15 +430,19 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		match e.physical_keycode:
 			KEY_Q:command("go" if hud.kind=="activities" else "activities");return
 			KEY_B:command("bike");return
+			KEY_C:command("car");return
 			KEY_G:command("rest");return
 			KEY_F:command("fish");return
 	match e.physical_keycode:
 		KEY_ESCAPE: command("menu" if hud.kind == "" else "go")
 		KEY_P: command("go" if hud.kind=="menu" else "menu")
 		KEY_M: command("map" if hud.kind != "map" else "go")
+		KEY_J:command("go" if hud.kind=="notes" else "notes")
 		KEY_R: if hud.kind in ["","menu","activities"]:command("reader")
 		KEY_O: command("album" if hud.kind != "album" else "go")
-		KEY_F2: if hud.kind=="":photo()
+		KEY_F2:
+			if hud.kind=="activities":command("go")
+			if hud.kind=="":photo()
 		KEY_F11: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
 		KEY_E, KEY_SPACE:
 			if not walker.active: return
@@ -340,7 +455,13 @@ func _unhandled_key_input(e: InputEvent) -> void:
 				hud.say("E – выйти из кабинки" if town.wheel.embarked >= 0 else "E – прокатиться на колесе")
 				return
 			if not walker.seat.is_empty(): walker.stand()
-			elif not near.is_empty(): walker.sit(near); near = {}
+			elif near.get("photo_only",false):
+				if not grabbing and not seen.has(near.name):
+					card(near.name)
+					near={}
+			elif not near.is_empty() and not people.chess.occupied(Vector2(near.x,near.z)):
+				walker.sit(near)
+				near={}
 
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_WM_CLOSE_REQUEST and ready_: store()
@@ -348,25 +469,101 @@ func _notification(w: int) -> void:
 		focused=w==NOTIFICATION_APPLICATION_FOCUS_IN
 		frame_rate()
 
+func _exit_tree()->void:
+	# A final move can queue contact shading immediately before closing.
+	# Join the jobs while their source files and images are still alive.
+	for field in [world.contacts,grounding]:
+		if field.job>=0:
+			WorkerThreadPool.wait_for_task_completion(field.job)
+			field.job=-1
+	people.release()
+	# _exit_tree also runs for a normal shutdown when children have left
+	# the tree but are still owned by their parent. Never free those here.
+	if not ready_:
+		for i in range(boot_nodes.size()-1,-1,-1):
+			if not is_instance_id_valid(boot_nodes[i]):continue
+			var pending:=instance_from_id(boot_nodes[i]) as Node
+			if pending and not pending.get_parent():pending.free()
+		boot_nodes.clear()
+
 func grab() -> Image:
+	# A postcard and a manual photo may be requested on the same frame.
+	# Share the pixels and restore the HUD exactly once.
+	if grabbing:
+		var frame:Image=await picture_ready
+		return frame
+	grabbing=true
 	var prior:=hud.root.visible
 	hud.root.hide()
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var i:=get_viewport().get_texture().get_image()
 	hud.root.visible=prior
+	grabbing=false
+	picture_ready.emit(i)
 	return i
+
 func photo() -> void:
-	var i := await grab(); var dir := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES) + "/Leninogorsk"; DirAccess.make_dir_recursive_absolute(dir); i.save_png("%s/%s.png" % [dir, Time.get_datetime_string_from_system().replace(":", "-")]); sound.play("shutter", -14); hud.say("Снимок сохранён в «Изображения/Leninogorsk»"); await get_tree().create_timer(3.0).timeout; hud.say("")
+	if capturing:return
+	capturing=true
+	# The camera, traffic and people may move in the frame that hides
+	# the HUD. Identify the scene at the instant those pixels are ready.
+	var i:=await grab()
+	var collection=people.social.moments
+	var subject:Dictionary=collection.find(people,walker.cam)
+	var point:=Town.v2(walker.position)
+	var hour:=sky.hour
+	var path:=""
+	if tour.is_empty():
+		var dir:=OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)+"/Leninogorsk"
+		if DirAccess.make_dir_recursive_absolute(dir)==OK:
+			var when:=Time.get_datetime_string_from_system().replace(":", "-")
+			var name:=dir+"/"+when+".png"
+			var serial:=1
+			while FileAccess.file_exists(name):
+				name=dir+"/"+when+"_"+str(serial)+".png"
+				serial+=1
+			if i.save_png(name)==OK:path=name
+	var title:String=collection.save(subject,i,point,hour)
+	capturing=false
+	if not path.is_empty() or not title.is_empty():sound.play("shutter",-14)
+	if not title.is_empty():
+		people.social.overlay.say("Город в кадре    ·    J","Снимок в коллекции   ·   "+title,3.8)
+		if path.is_empty() and tour.is_empty():hud.say("Оригинал сохранить не удалось. В заметках есть уменьшенный снимок.")
+		else:return
+	else:
+		hud.say("Снимок сохранён в «Изображения/Leninogorsk»" if not path.is_empty() else "Не удалось записать снимок в «Изображения/Leninogorsk»")
+	var message:=hud.hint.text
+	await get_tree().create_timer(3.0).timeout
+	if hud.hint.text==message:hud.say("")
+
 func card(n: String) -> void:
-	var i := await grab(); i.resize(960, int(960.0 * i.get_height() / i.get_width())); DirAccess.make_dir_recursive_absolute("user://cards"); var k := 0; for j in world.d.spots.size(): if world.d.spots[j].name == n: k = j
-	i.save_jpg("user://cards/%d.jpg" % k, 0.9); seen[n] = true; sound.play("shutter", -16); store(); hud.say("Новая открытка в альбоме"); await get_tree().create_timer(3.5).timeout; hud.say("")
+	var source:=await grab()
+	if not source or source.is_empty() or not tour.is_empty():return
+	# The original may still be needed by a simultaneous F2 photograph.
+	var image:Image=source.duplicate()
+	image.resize(960,maxi(1,roundi(960.*image.get_height()/image.get_width())))
+	var k:=-1
+	for j in world.d.spots.size():
+		if world.d.spots[j].name==n:
+			k=j
+			break
+	if k<0:return
+	var message:="Не удалось сохранить открытку"
+	if DirAccess.make_dir_recursive_absolute("user://cards")==OK and image.save_jpg("user://cards/%d.jpg"%k,.9)==OK:
+		seen[n]=true
+		sound.play("shutter",-16)
+		store()
+		message="Новая открытка в альбоме"
+	hud.say(message)
+	await get_tree().create_timer(3.5).timeout
+	if hud.hint.text==message:hud.say("")
 
 func _process(dt: float) -> void:
 	if _release_preview(dt):return
 	if not ready_:return
 	outing.update(dt)
-	if hud.kind in ["map","album"]:
+	if hud.kind in ["map","album","notes"]:
 		sound.engines.hush()
 		return
 	var reading:=hud.kind=="reader"
@@ -384,8 +581,10 @@ func _process(dt: float) -> void:
 	grounding.around(Vector2(p.x,p.z))
 	court_pages.around(Vector2(p.x,p.z))
 	sky.flow(dt,0.0 if not live else 0.42 if fast else base,live and tour.is_empty())
+	town.lamp_halos.step(p,sky.night,dt)
 	var was_winter:bool=town.festive.active
 	town.festive.update(sky.climate.months.w,sky.night)
+	if was_winter!=town.festive.active:people.social.tips.seasonal_entrance(walker)
 	if town.festive.active and not was_winter and walker.seat.is_empty():
 		var here:=Town.v2(walker.position)
 		if town.festive.push(here).distance_squared_to(here)>.0001:
@@ -395,38 +594,55 @@ func _process(dt: float) -> void:
 	if hud.kind=="menu":hud.menu_time(sky.hour,sky.climate.description())
 	hud.hour(sky.hour, fast); flora.follow(p); flora.walker(walker.position if walker.seat.is_empty() else Vector3(0, -99, 0)); life.follow(p,sky.night,wood,sky.climate); tick -= dt
 	var changed_outfits:=figures.weather(sky.climate)
-	if not staging and (live or people.cell.x==-200 or changed_outfits):
+	if not staging and (live or people.cell.x==-200 or changed_outfits or people.preview_schedule):
+		if not live and changed_outfits and sky.climate.manual>.0:people.preview_schedule=true
 		people.tick(minf(dt,.1) if live else .0,p,sky.night)
 	world.snowpack.marks.flush()
 	if live:
 		town.streets.after_dark=sky.night
-		town.streets.service(sky.hour,Vector2(p.x,p.z))
-		town.streets.move(minf(dt, 0.1), Vector2(p.x, p.z),p.y-world.ground(p.x,p.z)>5.27)
+		var driver:=outing.mode=="car"
+		var eye:=Town.v2(walker.position if driver else p)
+		town.streets.service(sky.hour,eye)
+		if driver or outing.drive.parked:outing.drive.guard_traffic(walker,minf(dt,.1))
+		people.crosswalks.guard(people,minf(dt,.1))
+		town.streets.move(minf(dt,.1),eye,not driver and p.y-world.ground(p.x,p.z)>5.27)
+		town.lamp_halos.shadows.traffic(town.streets.beams,p)
+		people.transit.follow(people)
 		if tour.is_empty():
 			town.wheel.update(minf(dt, 0.1))
 			if Vector2(p.x-43,p.z+248).length_squared()<87500.:
 				var available:=sky.hour>8. and sky.hour<22. and sky.climate.air.y<.51 and sky.climate.ground.y<.12
 				town.fair.advance(minf(dt,.1),available)
+	if live or changed_outfits:
+		motorists.tick(minf(dt,.1) if live else .0,walker.cam,town.streets,outing.drive)
 	if not walker.seat.is_empty() and hud.kind == "" and outing.mode=="":
 		sit_t += dt; if shot_due != "" and sit_t > 6.5: card(shot_due); shot_due = ""
 	if tick < 0:
 		tick = 0.35; var a := 0.0; for o in [Vector2(0, 0), Vector2(18, 0), Vector2(-18, 0), Vector2(0, 18), Vector2(0, -18)]: a += world.on(p.x + o.x, p.z + o.y).a / 5
-		wood = lerpf(wood, a, 0.4); town.light_near(p, sky.night)
+		wood = lerpf(wood, a, 0.4)
 		if walker.seat.is_empty() and walker.active and outing.mode=="" and not outing.rental and town.wheel.embarked < 0:
 			var best := 2.1; var was := near; near = {}
-			for b in world.d.spots + world.d.benches: var e := Vector2(b.x - p.x, b.z - p.z).length(); if e < best: best = e; near = b
+			for b in world.d.spots + world.d.benches:
+				if b.get("photo_only",false) and seen.has(b.name):continue
+				var at:=Vector2(b.x,b.z)
+				var e:=at.distance_to(Town.v2(p))
+				if e<best and not people.chess.occupied(at):
+					best=e
+					near=b
 			var last_ride := near_ride or near_tower
 			near_tower = Vector2(p.x,p.z).distance_to(Town.v2(town.lookout)) < 5.18
 			near_ride = Vector2(p.x,p.z).distance_to(town.wheel.queue) < 3.65
 			if walker.on_tower: hud.say("E – спуститься")
 			elif near_tower: hud.say("E – подняться на Чёрную ротонду")
 			elif near_ride: hud.say("E – прокатиться на колесе")
-			elif not near.is_empty() and (was.is_empty() or last_ride): hud.say("E – сесть")
+			elif not near.is_empty() and (was.is_empty() or last_ride or was.get("photo_only",false)!=near.get("photo_only",false)):
+				hud.say("E – снять открытку" if near.get("photo_only",false) else "E – сесть")
 			elif near.is_empty() and (not was.is_empty() or last_ride): hud.say("")
 	var pond := 0.0; for w in town.pools: var q := Vector2(p.x, p.z).clamp(w[0].position, w[0].end); pond = maxf(pond, 1.0 - smoothstep(10.0, 70.0, q.distance_to(Vector2(p.x, p.z))))
-	var protected:=1. if town.wheel.embarked>=0 else world.roof_cover(p)
+	var protected:=1. if town.wheel.embarked>=0 or (outing.mode=="car" and outing.drive.view_mode==1) else world.roof_cover(p)
+	sound.foreground(dt,outing.mode=="car",outing.mode=="car" and outing.drive.view_mode==1,people.social.speaking_now>.0,people.social.pet_sound.playing)
 	sound.mix(dt,wood,world.ground(p.x,p.z),pond,sky.night,not walker.seat.is_empty() or outing.mode in ["rest","fish"],sky.climate,protected)
-	if live and tour.is_empty():
+	if live and (tour.is_empty() or tour[0]=="film_city"):
 		sound.engines.update(dt,p,town.streets,sound.moisture,sound.snow,sound.shelter)
 	else:sound.engines.hush()
 
@@ -500,13 +716,18 @@ func run_tour() -> void:
 			town.wheel.toggle(walker)
 			town.wheel.update(float(a[3]))
 		elif a.size() == 3:
-			var b: Dictionary = world.d.spots[int(a[2])]; walker.sit(b); walker.blend = 0.999
+			var b: Dictionary = world.d.spots[int(a[2])]
+			if b.get("photo_only",false):
+				walker.put(b.x,b.z,atan2(-b.dx,-b.dz),Walker.view_pitch(b))
+			else:
+				walker.sit(b)
+				walker.blend = 0.999
 		else:
 			var sx := float(a[2]); var sz := float(a[3])
 			walker.put(sx, sz, deg_to_rad(float(a[4])), deg_to_rad(float(a[5])))
 			walker.position.y = world.ground(sx, sz) + town.lift(sx, sz); walker.eye = walker.position.y
 		flora.follow(walker.cam.global_position)
-		town.light_near(walker.cam.global_position, sky.night)
+		town.lamp_halos.step(walker.cam.global_position,sky.night)
 		for i in warmup:await get_tree().process_frame
 		var t0:=Time.get_ticks_usec()
 		for i in capture:await get_tree().process_frame
@@ -601,7 +822,7 @@ func test_walk() -> void:
 		failures+=bad
 		print("walk %s: %d points, stuck %d, %.0f s, eye at least %.2f m above ground" % [n, w.size(), bad, steps * 0.05, low])
 	walker.auto = Vector2.ZERO; var wrong := 0
-	var seats:Array=world.d.spots+world.d.benches
+	var seats:Array=world.d.spots.filter(func(s:Dictionary)->bool:return not s.get("photo_only",false))+world.d.benches
 	for seat_id in seats.size():
 		var b:Dictionary=seats[seat_id]
 		for j in seat_id:
@@ -622,7 +843,7 @@ func test_walk() -> void:
 		var look := -walker.cam.global_transform.basis.z
 		if e.y - base_y < 0.75 or e.y - base_y > 1.85 or look.dot(Vector3(b.dx, 0, b.dz)) < 0.94: wrong += 1; print("BENCH %s %s base=%.2f" % [b.name, e, base_y])
 		walker.stand(); walker._process(0.05)
-	print("benches %d, wrong %d" % [(world.d.spots + world.d.benches).size(), wrong]); hud.map(); hud.album(world.d.spots, {"Белая ротонда": true}); hud.menu(opt); hud.close(); print("screens open and close"); get_tree().quit(1 if wrong+failures else 0)
+	print("benches %d, wrong %d" % [seats.size(), wrong]); hud.map(); hud.album(world.d.spots, {"Белая ротонда": true}); hud.menu(opt); hud.close(); print("screens open and close"); get_tree().quit(1 if wrong+failures else 0)
 
 func on_carriageway(p:Vector2) -> bool:
 	for street:Dictionary in world.city.streets:

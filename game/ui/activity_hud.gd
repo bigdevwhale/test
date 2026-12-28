@@ -5,6 +5,9 @@ const Kit=preload("res://game/ui/actions.gd")
 const Icon=preload("res://game/ui/glyph.gd")
 var counter:Control
 var speed:Label
+var transport
+var gear_label:Label
+var last_gear:=-3
 var length_label:Label
 var chip:Control
 var hint:Label
@@ -17,7 +20,9 @@ func _ready()->void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	counter=UI.panel(self,Vector2.ZERO,Vector2(220,103),UI.fill(Color("0a1823e8"),20,Color("d9ffff22"),1,9))
-	Icon.create(counter,"bike",Vector2(37.,36.),36,UI.SEA)
+	transport=Icon.create(counter,"bike",Vector2(37.,36.),36,UI.SEA)
+	gear_label=UI.text(counter,"",15.,69.,18,UI.GOLD,690,43.)
+	gear_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	speed=UI.text(counter,"0",67.,7.,41,UI.INK,650,77.)
 	speed.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	UI.text(counter,"км/ч",145.,29.,18,UI.SECONDARY,500)
@@ -33,7 +38,13 @@ func place()->void:
 	if chip:chip.position=Vector2((size.x-chip.size.x)*.5,size.y-112.)
 	if group:group.position=Vector2((size.x-group.size.x)*.5,size.y-112.)
 
-func show_speed(v:float,d:float)->void:
+func show_speed(v:float,d:float,gear:=-2)->void:
+	if last_gear!=gear:
+		last_gear=gear
+		transport.set_glyph("bike" if gear==-2 else "car",UI.SEA)
+		gear_label.text="" if gear==-2 else ("R" if gear<0 else ("N" if gear==0 else "D%d"%gear))
+		length_label.position.x=22. if gear==-2 else 58.
+		length_label.size.x=179. if gear==-2 else 144.
 	var km:=roundi(absf(v)*3.6)
 	var m:=floori(d)
 	if km!=last_speed:

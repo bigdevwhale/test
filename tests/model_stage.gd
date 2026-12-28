@@ -85,7 +85,7 @@ static func meet(player:Walker,args:PackedStringArray) -> void:
 			elif a.seat!=(args[3]=="seat") or a.priority>.55:continue
 			var d:float=from.distance_squared_to(a.xz)
 			if d>=least:continue
-			if args[3]=="talk" and not (people.roomy(a) and people.roomy(a.other)):continue
+			if args[3]=="talk" and not (a.other and a.activity=="talk" and people.roomy(a) and people.roomy(a.other)):continue
 			least=d
 			best=a
 	if best==null:

@@ -27,6 +27,8 @@ var categories:Array[Button]=[]
 var next:Button
 var prev:Button
 var go:Button
+var arrow:Control
+var route:Button
 var name_label:Label
 var details:Label
 var note:Label
@@ -261,8 +263,56 @@ func build_photo()->void:
 	details=UI.text(frame,"",23.,181.,18,Color("d4e4ee"),520,W-46.)
 	note=UI.text(sidebar,"",X,916.,19,UI.SECONDARY,500,W)
 	go=action(sidebar,"Начать прогулку",X,961.,W,76.,submit,27,"go")
-	Icon.create(go,"arrow",Vector2(W-42.,38.),30,UI.NIGHT)
+	arrow=Icon.create(go,"arrow",Vector2(W-42.,38.),30,UI.NIGHT)
 	go.tooltip_text="Enter"
+	route=action(sidebar,"Поставить метку",X,961.,213.,76.,mark,20,"map")
+	route.tooltip_text="Показать направление, остаться здесь  ·  N"
+	route.hide()
+
+func points_here()->bool:
+	var guide=main.people.social.tips
+	return guide.points_to(data.title,data.point)
+
+func buttons(same:bool)->void:
+	var with_pin:=not intro and not same
+	route.visible=with_pin
+	route.disabled=go.disabled
+	arrow.visible=not with_pin
+	if with_pin:
+		go.text="Переместиться"
+		go.position.x=X+226.
+		go.size.x=W-226.
+		go.add_theme_font_size_override("font_size",22)
+		if points_here():
+			route.text="Убрать метку"
+			route.tooltip_text="Отменить маршрут  ·  N"
+		else:
+			var driving:bool=main.outing.mode=="car"
+			route.text="Проложить путь" if driving else "Поставить метку"
+			route.tooltip_text="Проложить маршрут по улицам  ·  N" if driving else "Продолжить прогулку к этой точке  ·  N"
+	else:
+		go.text="Начать прогулку" if intro else "Продолжить прогулку"
+		go.size.x=W
+		go.position.x=X
+		go.add_theme_font_size_override("font_size",27)
+
+func mark()->void:
+	if data.is_empty() or go.disabled or intro or data.title=="Вы здесь":return
+	var guide=main.people.social.tips
+	if points_here():guide.follow("")
+	else:guide.waypoint(data.title,data.point)
+	main.store()
+	main.command("go")
+
+func current_route()->void:
+	if map.driving_line.size()<2 or not map.walking_goal.is_finite():return
+	var bounds:Rect2=map.trip_bounds().grow(12.)
+	var ratio:=minf((map.size.x-261.)/bounds.size.x,(map.size.y-306.)/bounds.size.y)
+	map.set_view(bounds.get_center(),minf(4.5,ratio))
+	var guide=main.outing.guide
+	var journey=main.outing.route
+	note.text=guide.metres(journey.distance)+" за рулём"
+	if journey.walk>10.:note.text+="    ·    "+guide.metres(journey.walk)+" пешком"
 
 func cancel()->void:main.command("go")
 
@@ -278,6 +328,7 @@ func _unhandled_key_input(e:InputEvent)->void:
 			if not e.ctrl_pressed:return
 			main.hud.read_book()
 			if main.hud.reader:main.hud.reader.choose_file()
+		KEY_N:mark()
 		KEY_F:search.grab_focus()
 		KEY_ENTER,KEY_KP_ENTER:submit()
 		KEY_EQUAL,KEY_KP_ADD:map.zoom(1.5)
@@ -397,6 +448,7 @@ func choose(entry:Dictionary,center_on:bool)->void:
 	go.disabled=not corrected.is_finite()
 	tracking.disabled=go.disabled
 	if go.disabled:
+		buttons(same)
 		note.text="Проход закрыт. Выберите место рядом."
 		map.queue_redraw()
 		show_results()
@@ -419,7 +471,7 @@ func choose(entry:Dictionary,center_on:bool)->void:
 	elif same:note.text="Выберите любую точку на карте"
 	elif entry.title=="Колесо обозрения":note.text="Нажмите E у входа, чтобы прокатиться"
 	elif entry.title=="Чёрная ротонда":note.text="Нажмите E у подножия, чтобы подняться"
-	go.text="Начать прогулку" if intro else "Продолжить прогулку" if same else "Переместиться"
+	buttons(same)
 	map.queue_redraw()
 	show_results()
 

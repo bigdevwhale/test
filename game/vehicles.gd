@@ -66,8 +66,6 @@ static func assemble(models:Dictionary,radii:Dictionary,body:ShaderMaterial,path
 	windows.shader=preload("res://game/sh/autoglass.gdshader")
 	var interior:=ShaderMaterial.new()
 	interior.shader=preload("res://game/sh/cabin.gdshader")
-	interior.set_shader_parameter("faces_m",preload("res://tex/faces_m.png"))
-	interior.set_shader_parameter("faces_f",preload("res://tex/faces_f.png"))
 	var count:=src.get_32()
 	assert(count==BODY.size())
 	for i in count:

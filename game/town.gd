@@ -823,6 +823,11 @@ func benches() -> void:
 	var a := []; var b := []
 	for s in d.spots + d.benches:
 		s.y = world.ground(s.x, s.z) + lift(s.x, s.z)
+		# These two postcard viewpoints are open lawn. Keep their map and
+		# album indices, without instancing furniture or adding a rail.
+		if s.name in ["Монумент нефти", "Нижнее озеро"]:
+			s.photo_only = true
+			continue
 		var x := Transform3D(Basis(Vector3.UP, atan2(s.dx, s.dz)), Vector3(s.x, s.y, s.z))
 		var park_axis := Vector2(s.x - 394.1, s.z - 198.1)
 		var boulevard := absf(park_axis.dot(Vector2(0.731, 0.682))) < 14 and park_axis.length() < 220

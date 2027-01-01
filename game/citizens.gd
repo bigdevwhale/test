@@ -14,6 +14,8 @@ const CHILDREN := 5
 const CENTRE := .246
 const RUN_CENTRE := .129
 const Motion=preload("res://game/residents/motion.gd")
+const CloseUp=preload("res://game/residents/portrait_detail.gd")
+const Garments=preload("res://game/residents/garment_detail.gd")
 var motion:=Motion.new()
 var strides:=PackedFloat32Array()
 var heights:=PackedFloat32Array()
@@ -72,7 +74,7 @@ func build(parent:Node) -> void:
 	var dyes:=file.get_32()
 	var palette:=Image.create_from_data(width,dyes,false,Image.FORMAT_RGBA8,file.get_buffer(width*dyes*4))
 	var mats:Array[ShaderMaterial]=[]
-	var shared:={"skin":null,"fabric":ImageTexture.create_from_image(palette),
+	var shared:={"skin":null,"profiles":CloseUp.profiles(),"fabric":ImageTexture.create_from_image(palette),
 		"skins":preload("res://tex/folk_skin.png"),"cloths":preload("res://tex/folk_cloth.png"),
 		"span":Vector2(1./(bones*3.),1./rows),"walk_rows":float(walk),"stand_rows":float(stand),"sit_rows":float(sit),"people":float(variants),"dyes":1./dyes}
 	if not motion.setup(skin,variants,seasons,walk,stand,sit,heights,shared):
@@ -89,10 +91,16 @@ func build(parent:Node) -> void:
 	for key in ["skin","postures","resident_state","span","walk_rows","stand_rows","sit_rows","posture_rows","people"]:
 		shade.set_shader_parameter(key,shared[key])
 	var reach:=AABB(Vector3(-.75,-.141,-.95),Vector3(1.5,2.3,1.9))
+	var portraits:=CloseUp.new()
+	portraits.open(file,variants*seasons)
+	var garments:=Garments.new()
+	garments.open(variants)
+	if garments.stencils:mats[0].set_shader_parameter("shirt_ink",garments.stencils)
 	for i in variants*seasons:
 		var meshes:Array[ArrayMesh]=[]
 		for lod in 3:
-			var figure:=read(file,mats)
+			var figure:=read(file,mats,portraits if portraits.applies(i,lod) else null,
+				garments if garments.applies(i,lod) else null)
 			figure.custom_aabb=reach
 			meshes.append(figure)
 		for lod in 3:
@@ -169,7 +177,7 @@ func add_set(mesh:Mesh,shadow:bool,capacity:int) -> void:
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(node)
 
-static func read(f:FileAccess,mats:Array[ShaderMaterial]) -> ArrayMesh:
+static func read(f:FileAccess,mats:Array[ShaderMaterial],portraits:CloseUp=null,garments:Garments=null) -> ArrayMesh:
 	var mesh:=ArrayMesh.new()
 	var flags:=(Mesh.ARRAY_CUSTOM_RGBA8_UNORM<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)|(Mesh.ARRAY_CUSTOM_RGBA8_UNORM<<Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)|(Mesh.ARRAY_CUSTOM_RGBA8_UNORM<<Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)
 	for surface in f.get_32():
@@ -186,6 +194,8 @@ static func read(f:FileAccess,mats:Array[ShaderMaterial]) -> ArrayMesh:
 		a[Mesh.ARRAY_CUSTOM1]=f.get_buffer(n*4)
 		a[Mesh.ARRAY_CUSTOM2]=f.get_buffer(n*4)
 		a[Mesh.ARRAY_INDEX]=f.get_buffer(count*4).to_int32_array()
+		if portraits:portraits.refine(a)
+		if surface==0 and garments:garments.append(a)
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,[],{},flags)
 		mesh.surface_set_material(surface,mats[surface])
 	return mesh

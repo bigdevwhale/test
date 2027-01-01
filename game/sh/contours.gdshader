@@ -11,8 +11,8 @@ void fragment() {
 	float contours=abs(fract(h*.173+.5)-.5);
 	float ridge=1.-smoothstep(.0,width*.23,contours);
 	float shade=1.-.44*smoothstep(.35,.76,length(UV-.5));
-	vec3 paper=mix(vec3(.067,.153,.149),vec3(.132,.252,.225),.51+.486*sin(h*.083));
-	paper+=vec3(.022,.037,.035)*ridge+vec3(slope*.24);
+	vec3 paper=mix(vec3(0.088,0.094,0.104),vec3(0.159,0.171,0.188),.51+.486*sin(h*.083));
+	paper+=vec3(.032)*ridge+vec3(slope*.24);
 	float fibre=fract(52.9829*fract(dot(FRAGCOORD.xy,vec2(.06711,.00584))));
 	COLOR=vec4((paper+fibre*.015)*shade,1.);
 }

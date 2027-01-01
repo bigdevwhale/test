@@ -1,8 +1,9 @@
 class_name Hud extends CanvasLayer
 ## Few words over the view; a paper map with fast jump to landmarks, an album of 16 postcards, the menu.
 var root := Control.new()
-var hint := Label.new()
-var place := Label.new()
+const Caption=preload("res://game/ui/walk_caption.gd")
+var hint:=Caption.new()
+var place:=Caption.new(true)
 var clock := Label.new()
 var black := ColorRect.new()
 var sheet: Control = null
@@ -13,9 +14,12 @@ var atlas
 var hint_fade: Tween
 var title_fade: Tween
 var kind := ""
+var front
+var root_visible:=true
+signal closing(kind_name:String)
 var main: Node
-const INK := Color("3b352b")
-const PAPER := Color("efe6d2")
+const INK := Color("41332f")
+const PAPER := Color("f4efe8")
 const F := preload("res://tex/Literata.ttf")
 
 func font(w := 400) -> FontVariation: var f := FontVariation.new(); f.base_font = F; f.variation_opentype = {"wght": w}; return f
@@ -26,10 +30,27 @@ func label(l: Label, size: int, col: Color, shade := true) -> Label:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; root.set_anchors_preset(Control.PRESET_FULL_RECT); root.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(root)
-	label(hint, 25, Color("f6efe0")); hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); hint.grow_horizontal = Control.GROW_DIRECTION_BOTH; hint.offset_top = -108; hint.offset_bottom = -60; hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; hint.modulate.a = 0; root.add_child(hint)
-	label(place, 58, Color("fbf4e4")); place.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); place.grow_horizontal = Control.GROW_DIRECTION_BOTH; place.offset_top = 120; place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; place.modulate.a = 0; root.add_child(place)
-	label(clock, 30, Color("f6efe0")); clock.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN; clock.offset_left = -200; clock.offset_top = -108; clock.offset_right = -56; clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; clock.modulate.a = 0; root.add_child(clock)
-	black.color = PAPER; black.set_anchors_preset(Control.PRESET_FULL_RECT); black.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(black)
+	root.add_child(hint)
+	root.add_child(place)
+	label(clock, 30, Color("fbf6ee")); clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN; clock.offset_left = -200; clock.offset_top = 44; clock.offset_right = -56; clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; clock.modulate.a = 0; root.add_child(clock)
+	black.color = Color("16181b"); black.set_anchors_preset(Control.PRESET_FULL_RECT); black.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(black)
+
+	tooltips()
+
+## The stock grey tooltip belongs to the editor, not to this city.
+static func tooltips()->void:
+	const S:=preload("res://game/ui/summer.gd")
+	var theme:=ThemeDB.get_default_theme()
+	var slip:=S.UI.fill(Color("1c1f23f2"),3,Color("f5f6f738"),1,7)
+	slip.content_margin_left=14.
+	slip.content_margin_right=14.
+	slip.content_margin_top=7.
+	slip.content_margin_bottom=8.
+	theme.set_stylebox("panel","TooltipPanel",slip)
+	theme.set_color("font_color","TooltipLabel",S.LIGHT)
+	theme.set_color("font_shadow_color","TooltipLabel",Color.TRANSPARENT)
+	theme.set_font("font","TooltipLabel",S.type(520))
+	theme.set_font_size("font_size","TooltipLabel",19)
 
 func say(t: String) -> void:
 	if t == hint.text and (t == "") == (hint.modulate.a < 0.5): return
@@ -42,17 +63,28 @@ func say(t: String) -> void:
 func title(t: String, hold := 3.5) -> void:
 	if title_fade and title_fade.is_valid():title_fade.kill()
 	place.text=t
+	place.reveal=.0
+	place.modulate.a=.0
+	if t=="":return
 	var w:=create_tween()
 	title_fade=w
-	w.tween_property(place, "modulate:a", 1.0, 1.4); w.tween_interval(hold); w.tween_property(place, "modulate:a", 0.0, 1.8)
+	w.tween_property(place,"modulate:a",1.,.51)
+	w.parallel().tween_property(place,"reveal",1.,.88).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	w.tween_interval(hold)
+	w.tween_property(place,"modulate:a",.0,1.04)
 func hour(h: float, on: bool) -> void: clock.text = "%02d:%02d" % [int(h), int(h * 60) % 60]; clock.modulate.a = move_toward(clock.modulate.a, 0.9 if on else 0.0, 0.03)
-func reveal() -> void: var w := create_tween(); w.tween_property(black, "color:a", 0.0, 2.6).set_trans(Tween.TRANS_SINE)
+func reveal() -> void: var w := create_tween(); w.tween_property(black, "modulate:a", 0.0, 1.24).set_trans(Tween.TRANS_SINE)
 
 func close() -> void:
 	get_viewport().disable_3d=false
 	picker=null
 	reader=null
 	if sheet:
+		closing.emit(kind)
+		if front:
+			front.restore()
+			front=null
+		root.visible=root_visible
 		sheet.hide()
 		sheet.queue_free()
 		sheet=null
@@ -60,15 +92,17 @@ func close() -> void:
 func open(k: String) -> Control:
 	close()
 	kind=k
+	root_visible=root.visible
+	root.hide()
 	sheet=Control.new()
 	sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(sheet)
 	var dim:=ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	sheet.add_child(dim)
-	if k in ["map","album"]:
+	if k in ["map","album","garage"]:
 		get_viewport().disable_3d=true
-		dim.color=Color("0c1922")
+		dim.color=Color("1c1f22")
 		if k=="album":
 			var m:=ShaderMaterial.new()
 			m.shader=preload("res://game/sh/contours.gdshader")
@@ -84,6 +118,12 @@ func text(p: Control, t: String, pos: Vector2, size: int, col := INK, w := 400) 
 func center(size: Vector2) -> Control:
 	var c := Control.new(); c.set_anchors_preset(Control.PRESET_CENTER); c.position = -size / 2; c.size = size; var h := Control.new(); h.set_anchors_preset(Control.PRESET_CENTER); sheet.add_child(h); c.set_anchors_preset(Control.PRESET_TOP_LEFT); c.position = -size / 2; h.add_child(c); return c
 
+func home(opening:bool,highlight:="")->void:
+	var menu_screen:=preload("res://game/ui/front.gd").new()
+	preload("res://game/ui/summer.gd").screen(main,"title" if opening else "pause",menu_screen,1. if opening else 1.17,1. if opening else .79)
+	front=menu_screen
+	front.setup(main,opening,highlight)
+
 func map(intro := false) -> void:
 	open("map")
 	if not atlas: atlas=preload("res://game/atlas.gd").new(main.world.d.spots)
@@ -98,16 +138,11 @@ func notes()->void:
 	sheet.add_child(notebook)
 	notebook.setup(main)
 
-func album(spots: Array, seen: Dictionary) -> void:
-	open("album"); var cw := 336.0; var ch := 236.0; var c := center(Vector2(cw * 4 + 72, ch * 4 + 20)); text(c, "Открытки Лениногорска", Vector2(0, -8), 44, Color("f6efe0"))
-	for i in spots.size():
-		var s: Dictionary = spots[i]; var p := Vector2((i % 4) * (cw + 24), 66 + int(i / 4) * (ch + 14)); var card := Panel.new(); var sb := StyleBoxFlat.new(); var got: bool = seen.has(s.name); sb.bg_color = PAPER if got else Color(PAPER, 0.16); card.add_theme_stylebox_override("panel", sb); card.position = p; card.size = Vector2(cw, ch - 10); c.add_child(card)
-		if got:
-			var path := "user://cards/%d.jpg" % i
-			if FileAccess.file_exists(path): var t := TextureRect.new(); t.texture = ImageTexture.create_from_image(Image.load_from_file(path)); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; t.position = Vector2(10, 10); t.size = Vector2(cw - 20, ch - 56); card.add_child(t)
-			text(card, s.name, Vector2(12, ch - 45), 18, INK, 500)
-		else:
-			text(card, s.name, Vector2(14, ch * 0.42), 18, Color("cfc5b0", 0.55), 450)
+func album(spots:Array,seen:Dictionary)->void:
+	open("album")
+	var pages:=preload("res://game/ui/postcard_album.gd").new()
+	sheet.add_child(pages)
+	pages.setup(main,spots,seen)
 
 var panel
 func menu_time(h:float,condition:String)->void:
@@ -146,6 +181,12 @@ func return_to_map()->void:
 	reader=null
 	picker.process_mode=Node.PROCESS_MODE_INHERIT
 
+
+func garage()->void:
+	open("garage")
+	var gallery:=preload("res://game/ui/vehicle_gallery.gd").new()
+	sheet.add_child(gallery)
+	gallery.setup(main)
 
 func activities()->void:
 	open("activities")

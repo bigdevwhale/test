@@ -1,6 +1,7 @@
 extends Node3D
-## First-person interior of the road saloon. All distances in local metres.
+## First-person interior of the selected car. All distances in local metres.
 ## tools/car_interior.py writes the meshes and the physical pivots together.
+const Vehicles=preload("res://game/vehicles.gd")
 const MeshReader=preload("res://game/moving_mesh.gd")
 const Hands=preload("res://game/leisure/car_hands.gd")
 const CABIN=preload("res://game/sh/car_interior.gdshader")
@@ -8,13 +9,22 @@ const GLASS=preload("res://game/sh/car_interior_glass.gdshader")
 const MIRROR=preload("res://game/sh/car_interior_mirror.gdshader")
 const FULL_LOCK:=Hands.LOCK
 const TRAFFIC_LIMIT:=3
-# Half width, roof height and half length in the same order as Vehicles.
-const BODIES:=[Vector3(.887,1.464,2.168),Vector3(.884,1.536,2.177),
-	Vector3(1.25,3.067,5.943),Vector3(.907,1.633,2.156),Vector3(.874,1.458,2.046)]
+# Leather, instrument phosphor and inlay colours. A cabin's lighting stays
+# independent of the exterior paint's brightness on dark and white cars.
+const STYLES:=[
+	["ffffff","ffffff","ffffff"],["dca67a","ffd684","cfa883"],[],
+	["c5c6ca","c7ddff","bdd1e3"],["e1a58f","ffbf98","e3d6c6"],
+	["df9860","ffd562","bd773e"],["a4aa97","ecc998","b5c3c0"],
+	["cc6251","ffd2bc","da795e"],["e5cda9","a8edff","cebba0"],
+	["c2cbdd","8be6ef","90cfd7"]]
 var material:=ShaderMaterial.new()
 var mirrors:=ShaderMaterial.new()
 var glass:=ShaderMaterial.new()
 var seat:=Vector3(-.378,1.231,-.023)
+var trim:MeshInstance3D
+var lenses:MeshInstance3D
+var windows:MeshInstance3D
+var column:=Vector3.ZERO
 var wheel:MeshInstance3D
 var driver:Hands
 var tach:MeshInstance3D
@@ -34,7 +44,28 @@ var grades:=PackedVector4Array()
 var following:=0
 
 func eye() -> Vector3:
-	return seat
+	return transform*seat
+
+# Fixed panes and the hinged driver's window share this material.
+func fractures(damage:Vector4,focus:Vector4) -> void:
+	glass.set_shader_parameter("fracture_load",damage)
+	glass.set_shader_parameter("fracture_at",focus)
+
+func configure(group:int,plate:int) -> void:
+	if not loaded:return
+	position.y=Vehicles.seat_lift(group)
+	if shared:
+		# The wheel, hand IK and seat move as one unit. Their axes stay
+		# orthonormal, including on the tall van and low two-door coupe.
+		wheel.position=column+position
+		driver.position=wheel.position
+	var style:Array=STYLES[group-30 if group>=35 else group]
+	material.set_shader_parameter("leather",Color(style[0]).srgb_to_linear())
+	material.set_shader_parameter("phosphor",Color(style[1]).srgb_to_linear())
+	material.set_shader_parameter("inlay",Color(style[2]).srgb_to_linear())
+	material.set_shader_parameter("serial",float(plate))
+	glass.set_shader_parameter("serial",float(plate))
+	glass.set_shader_parameter("half_length",Vehicles.measure(group).x)
 
 static func point(f:FileAccess) -> Vector3:
 	return Vector3(f.get_float(),f.get_float(),f.get_float())
@@ -63,12 +94,15 @@ func setup() -> void:
 		return
 	# A missing cabin falls back to the full exterior saloon. Allocate
 	# children only after validating the asset, including in the editor.
+	trim=MeshInstance3D.new()
+	lenses=MeshInstance3D.new()
+	windows=MeshInstance3D.new()
 	wheel=MeshInstance3D.new()
 	driver=Hands.new()
 	tach=MeshInstance3D.new()
 	speed=MeshInstance3D.new()
 	seat=point(f)
-	var column:=point(f)
+	column=point(f)
 	var centre:=point(f)
 	tilt=Basis(Vector3.RIGHT,f.get_float())
 	panel=Basis(Vector3.RIGHT,f.get_float())
@@ -77,7 +111,7 @@ func setup() -> void:
 	material.shader=CABIN
 	mirrors.shader=MIRROR
 	glass.shader=GLASS
-	add_part(MeshInstance3D.new(),MeshReader.read(f,material),"Отделка")
+	add_part(trim,MeshReader.read(f,material),"Отделка")
 	add_part(wheel,MeshReader.read(f,material),"Руль")
 	wheel.position=column
 	var hand:=MeshReader.read(f,material)
@@ -85,8 +119,8 @@ func setup() -> void:
 	add_part(speed,hand,"Спидометр")
 	tach.position=centre+panel*Vector3(-offset,.0,.029)
 	speed.position=centre+panel*Vector3(offset,.0,.029)
-	add_part(MeshInstance3D.new(),MeshReader.read(f,mirrors),"Зеркала")
-	add_part(MeshInstance3D.new(),MeshReader.read(f,glass),"Стёкла")
+	add_part(lenses,MeshReader.read(f,mirrors),"Зеркала")
+	add_part(windows,MeshReader.read(f,glass),"Стёкла")
 	mirrors.set_shader_parameter("road_grid",read_map(f,Image.FORMAT_RG8,2))
 	mirrors.set_shader_parameter("road_parts",read_map(f,Image.FORMAT_RGBAH,8))
 	assert(f.get_position()==f.get_length())
@@ -117,7 +151,10 @@ func park_driver() -> void:
 	if not loaded:return
 	wheel.basis=tilt
 	material.set_shader_parameter("engine",Vector4(.0,.0,.0,.0))
-	if shared:driver.hide()
+	if shared:
+		driver.turn(.0,.0)
+		driver.lap.hide()
+		driver.hide()
 
 func bind_mirrors(world,reflections) -> void:
 	if not loaded or registry==reflections:return
@@ -139,7 +176,7 @@ func release_mirrors() -> void:
 func _exit_tree() -> void:
 	release_mirrors()
 
-func traffic(vehicles:Array) -> void:
+func traffic(vehicles:Array,reactions:Dictionary={}) -> void:
 	# The contact solver already filters the fleet to vehicles within 40 m.
 	# Send the three nearest behind us, including cars just passing a mirror.
 	var count:=0
@@ -149,7 +186,7 @@ func traffic(vehicles:Array) -> void:
 		var nearest:=[]
 		var scores:=PackedFloat32Array()
 		for other in vehicles:
-			var delta:Vector2=other.position-p
+			var delta:Vector2=(reactions[other].position if reactions.has(other) else other.position)-p
 			var along:=delta.dot(rear)
 			var width:=absf(delta.cross(rear))
 			if along<.72-other.half or width>along*.92+other.half+1.84:continue
@@ -164,9 +201,11 @@ func traffic(vehicles:Array) -> void:
 		count=nearest.size()
 		for i in count:
 			var car=nearest[i]
-			var q:Vector2=car.position
-			var d:Vector2=car.ahead
-			var body:Vector3=BODIES[car.group]
+			var drift=reactions.get(car)
+			var q:Vector2=drift.position if drift else car.position
+			var d:Vector2=drift.direction if drift else car.ahead
+			var dims:=Vehicles.measure(car.group)
+			var body:=Vector3(dims.y,Vehicles.roof(car.group),dims.x)
 			var paint:Color=car.finish
 			var head:=q+d*1.34
 			var tail:=q-d*1.34
@@ -181,7 +220,7 @@ func traffic(vehicles:Array) -> void:
 			var cant:=(terrain.ground(right.x,right.y)-terrain.ground(left.x,left.y))/1.612
 			frames[i]=Vector4(q.x,q.y,d.angle(),cant)
 			sizes[i]=Vector4(body.x,body.y,body.z,(a+b)*.5)
-			finishes[i]=Vector4(paint.r,paint.g,paint.b,float(car.group))
+			finishes[i]=Vector4(paint.r,paint.g,paint.b,float(Vehicles.family(car.group)))
 			grades[i]=Vector4((a-b)/2.68,float(brake),car.steer,fmod(floorf(paint.a),64.))
 	if count!=following:
 		following=count
@@ -192,7 +231,7 @@ func traffic(vehicles:Array) -> void:
 		mirrors.set_shader_parameter("vehicle_colours",finishes)
 		mirrors.set_shader_parameter("vehicle_states",grades)
 
-func update_cabin(enabled:bool,speed_mps:float,steering:float,rpm:float,lights:bool,gear:=0,distance_m:=-1.,vehicles:Array=[],throttle:=.0,braking:=false) -> void:
+func update_cabin(enabled:bool,speed_mps:float,steering:float,rpm:float,lights:bool,gear:=0,distance_m:=-1.,vehicles:Array=[],throttle:=.0,braking:=false,reactions:Dictionary={}) -> void:
 	if not loaded:return
 	var entering:=not driver.visible if shared else enabled and not visible
 	visible=enabled
@@ -207,11 +246,13 @@ func update_cabin(enabled:bool,speed_mps:float,steering:float,rpm:float,lights:b
 	var dt:=.0 if entering else get_process_delta_time()
 	driver.turn(turn*FULL_LOCK,dt)
 	var scene:=get_tree().current_scene if is_inside_tree() else null
-	if scene and "sky" in scene:driver.timepiece(scene.sky.hour)
+	if scene and "sky" in scene:
+		driver.timepiece(scene.sky.hour)
+		if enabled:material.set_shader_parameter("minutes",floorf(fposmod(scene.sky.hour,24.)*60.))
 	if enabled:driver.support(throttle,braking,dt)
 	material.set_shader_parameter("engine",Vector4(kmh,rpm,turn,1. if lights else .0))
 	if not enabled:return
-	traffic(vehicles)
+	traffic(vehicles,reactions)
 	speed.basis=panel*Basis(Vector3.BACK,sweep*(1.-2.*clampf(kmh/180.,0.,1.)))
 	tach.basis=panel*Basis(Vector3.BACK,sweep*(1.-2.*clampf(rpm/7000.,0.,1.)))
 	material.set_shader_parameter("gear",gear)

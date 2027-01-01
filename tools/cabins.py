@@ -155,7 +155,7 @@ def wiper(b,anchor,top,q):
     b.joint=(0,0)
     b.ellipsoid(anchor,[.016,.016,.018],RUBBER,9,6)
 
-def car_glass(b):
+def car_glass(b,openings=None):
     # Side openings share their boundary curves with the pillars and seals.
     u,v=uvgrid(24,12)
     b.patch(b.canopy(v,1.,2.*u-1.),SHELL,Y)
@@ -170,6 +170,9 @@ def car_glass(b):
         sections=[(a0,division-.023),(division+.019,.95)]
         if b.rack or b.i==3:
             sections=[(a0,.209),(.232,division-.023),(division+.019,.95)]
+        if openings is not None:
+            sections=openings
+            a0=sections[0][0]
         def edge(x,t):
             back=np.maximum(.0,1.-(x-a0)/.091)
             front=np.maximum(.0,1.-(.95-x)/.195)

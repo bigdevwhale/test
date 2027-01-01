@@ -15,6 +15,7 @@ var fp: Array[AudioStreamPlayer] = []
 var fi := 0
 var music := AudioStreamPlayer.new()
 var at_performance:=false
+var cinema:=""
 var soundtrack_gain:=1.
 var one := AudioStreamPlayer.new()
 var wait := 25.0
@@ -56,6 +57,9 @@ func foreground(dt:float,driving:bool,cabin:bool,neighbour:bool,pet:bool)->void:
 	outside_db=lerpf(outside_db,-10.7 if cabin else .0,1.-exp(-dt*8.46))
 	var target:float=-3.9 if driving else -.65
 	if neighbour or pet:target-=3.8
+	if cinema=="screening":target-=24.
+	elif cinema in ["puzzle","darkroom"]:target-=11.
+	elif not cinema.is_empty():target-=3.
 	var response:=11.64 if target<ambience_db else 2.77
 	ambience_db=lerpf(ambience_db,target,1.-exp(-dt*response))
 
@@ -94,10 +98,11 @@ func mix(dt: float, wood: float, height: float, pond: float, night:float,seated:
 		p.volume_db=linear_to_db(maxf(.0001,level))+ambience_db+shield*outside_db
 	# Yield the Music channel to a performer within earshot. Fade and hold
 	# the background piece until the street performance is behind us.
-	soundtrack_gain=move_toward(soundtrack_gain,.0 if at_performance else 1.,dt*(1.64 if at_performance else .44))
+	var foreground_music:=at_performance or cinema in ["puzzle","screening","darkroom"]
+	soundtrack_gain=move_toward(soundtrack_gain,.0 if foreground_music else 1.,dt*(1.82 if foreground_music else .44))
 	if music.stream:
 		music.volume_db=-9.+linear_to_db(maxf(.0001,soundtrack_gain))
 		music.stream_paused=soundtrack_gain<=.0
-	if at_performance or music.playing:return
+	if foreground_music or music.playing:return
 	wait -= dt * (2.2 if seated else 1.0)
 	if wait <= 0: music.stream = load("res://snd/%s.ogg" % ("music_night" if night > 0.6 else "music_bench" if seated else "music_walk")); music.volume_db = -9.+linear_to_db(maxf(.0001,soundtrack_gain)); music.play(); wait = rng.randf_range(70, 130)

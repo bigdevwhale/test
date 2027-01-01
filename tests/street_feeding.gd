@@ -126,8 +126,10 @@ func overlapping_lines(site)->void:
 		test(social.bystander==friend and social.speaker==host and old_channel==social.background,"another passerby keeps speaking nearby")
 		step(2,.05)
 		test(social.last_motion.cursor>before and social.voice_motion.cursor>0. and social.background.volume_db<social.speech.volume_db,"both lip tracks advance")
+		test(friend.inflections==social.last_motion.inflection(social.last_motion.cursor),"background intonation follows the original voice")
+		test(host.inflections==social.voice_motion.inflection(social.voice_motion.cursor),"foreground intonation follows the new voice")
 		step(ceili((hi+.4)/.05),.05)
-		test(not social.bystander and friend.mouth==social.voice_motion.NONE,"release the passerby's pose")
+		test(not social.bystander and friend.mouth==social.voice_motion.NONE and friend.inflections==Vector4.ZERO,"release the passerby's pose")
 	social.hush()
 	test(not social.speaker and not social.bystander and social.pending_line.is_empty(),"silence both on exit")
 

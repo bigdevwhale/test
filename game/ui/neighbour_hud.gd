@@ -1,118 +1,216 @@
 extends Control
-## A short cue at conversational distance. No names over people's heads.
-const UI=preload("res://game/ui/skin.gd")
-const Kit=preload("res://game/ui/actions.gd")
-const Icon=preload("res://game/ui/glyph.gd")
-var cue:Panel
+## A greeting belongs at reading height, never above someone's head. The
+## upper centre and lower margin stay clear for the film trail and world hints.
+const Ink:=preload("res://game/ui/driving_ink.gd")
+const S:=preload("res://game/ui/summer.gd")
+const Art:=preload("res://game/ui/souvenir.gd")
+const PAD_KEYS:={"V":"X","X":"LB","Z":"RB"}
+const VOICE:=29
+const SPEAKER:=21
+const CUE:=22
+const Icon:=preload("res://game/ui/glyph.gd")
+const UI:=preload("res://game/ui/skin.gd")
+var cue:Control
 var prompt:Label
 var key:Control
 var action_key:Control
 var ask:Label
+var chat_key:Control
+var chat:Label
+var find_card:Control
+var news:Label
+var news_time:=.0
 var caption:Label
 var source:Label
-var line:Panel
-var frame_hint:Panel
+var line:Control
+var frame_hint:Control
 var frame_words:Label
-var art_card:Panel
+var framed:=false
+var art_card:Control
 var painting:TextureRect
 var art_time:=.0
-var compass:Panel
-var destination:Label
-var bearing:Control
-var navigation:Label
+## Shown while a direction is followed on foot. ui/minimap.gd draws it.
+var compass:Control
 var line_left:=.0
 var shown:=""
 var extra:=false
 var fade:=.0
-var last_heading:=""
+var letter:Control
+var pad:=false
+var advised:=false
+
+func layer(d:Vector2,parent:Control=self)->Control:
+	var c:=Control.new()
+	c.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	c.size=d
+	parent.add_child(c)
+	return c
+
+func keycap(parent:Control,letter_:String,p:Vector2)->Control:
+	var k:=layer(Vector2(Ink.key_width(letter_),32.),parent)
+	k.position=p
+	k.draw.connect(func()->void:
+		var controller:=pad and PAD_KEYS.has(letter_)
+		var legend:String=PAD_KEYS[letter_] if controller else letter_
+		if letter_=="V":Art.press(k,legend,Vector2(18.,16.),controller)
+		else:Art.key(k,legend,Vector2(.0,16.),S.LIGHT,18,controller))
+	return k
 
 func _ready()->void:
+	letter=Art.carried_letter(self)
+	pad=Art.pad
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
-	cue=UI.panel(self,Vector2.ZERO,Vector2(470.,54.),UI.fill(Color("0b1c27e8"),15,Color("d9ffff22"),1,7))
-	action_key=Kit.keycap(cue,"V",13.,10.,UI.GOLD)
-	prompt=UI.text(cue,"Поздороваться",58,13,19,UI.INK,550)
-	key=Kit.keycap(cue,"X",228.,10.,UI.GOLD)
-	ask=UI.text(cue,"Что посмотреть?",273.,13.,19,UI.INK,550)
-	cue.modulate.a=.0
-	line=UI.panel(self,Vector2.ZERO,Vector2(500.,82.),UI.fill(Color("07141edc"),16,Color("d9ffff1c"),1,8))
-	source=UI.text(line,"",22,10,16,UI.SEA,630)
-	caption=UI.text(line,"",22,34,23,UI.INK,500)
+	line=layer(Vector2(500.,82.))
+	line.draw.connect(subtitle)
+	source=Ink.text(line,.0,2.,SPEAKER,S.BRASS,680,.0)
+	caption=Ink.text(line,.0,46.,VOICE,Ink.LIGHT,600,.0)
+	caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	source.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	for words in [source,caption]:words.add_theme_constant_override("shadow_outline_size",9)
 	line.hide()
-	compass=UI.panel(self,Vector2.ZERO,Vector2(430.,62.),UI.fill(Color("0a1823e5"),17,Color("d9ffff27"),1,7))
-	bearing=Control.new()
-	bearing.position=Vector2(31.,31.)
-	bearing.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	compass.add_child(bearing)
-	bearing.draw.connect(func()->void:
-		bearing.draw_colored_polygon(PackedVector2Array([Vector2(0,-14),Vector2(10,10),Vector2(0,6),Vector2(-10,10)]),UI.GOLD)
-	)
-	destination=UI.text(compass,"",60.,6.,20,UI.INK,650,337.)
-	navigation=UI.text(compass,"",60.,33.,15,UI.SEA,530,337.)
-	compass.hide()
-	frame_hint=UI.panel(self,Vector2.ZERO,Vector2(374.,58.),UI.fill(Color("0b1c27ee"),16,Color("d9ffff27"),1,7))
-	Icon.create(frame_hint,"camera",Vector2(32.,29.),29.,UI.SEA)
-	frame_words=UI.text(frame_hint,"",58.,14.,20,UI.INK,605,240.)
-	Kit.keycap(frame_hint,"F2",309.,13.,UI.GOLD,49.)
+	cue=layer(Vector2(470.,54.))
+	cue.draw.connect(callouts)
+	action_key=keycap(cue,"V",Vector2(18.,11.))
+	prompt=Ink.text(cue,68.,11.,CUE,Ink.LIGHT,585,.0)
+	key=keycap(cue,"X",Vector2(230.,11.))
+	ask=Ink.text(cue,276.,11.,CUE,Ink.LIGHT,585,.0)
+	ask.text="Что посмотреть?"
+	chat_key=keycap(cue,"Z",Vector2(230.,11.))
+	chat=Ink.text(cue,276.,11.,CUE,Ink.LIGHT,585,.0)
+	for t in [ask,prompt,chat]:t.text_overrun_behavior=TextServer.OVERRUN_NO_TRIMMING
+	chat_key.hide()
+	chat.hide()
+	cue.modulate.a=.0
+	cue.hide()
+	find_card=layer(Vector2(393.,64.))
+	find_card.draw.connect(slip.bind(find_card))
+	Icon.create(find_card,"bookmark",Vector2(17.,31.),30.,Ink.BRASS)
+	news=Ink.text(find_card,45.,16.,20,Ink.LIGHT,600,286.)
+	keycap(find_card,"J",Vector2(339.,14.))
+	find_card.hide()
+	frame_hint=layer(Vector2(388.,66.))
+	frame_hint.draw.connect(slip.bind(frame_hint))
+	Icon.create(frame_hint,"camera",Vector2(18.,31.),35.,Ink.BRASS)
+	frame_words=Ink.text(frame_hint,49.,16.,20,Ink.LIGHT,600,248.)
+	keycap(frame_hint,"F2",Vector2(327.,15.))
 	frame_hint.hide()
-	art_card=UI.panel(self,Vector2.ZERO,Vector2(318.,254.),UI.fill(Color("0b1c27f5"),15,Color("d9ffff23"),1,7))
+	art_card=layer(Vector2(316.,251.))
+	art_card.rotation=-.037
+	art_card.draw.connect(taped_sketch)
 	painting=TextureRect.new()
-	painting.position=Vector2(12.,12.)
+	painting.position=Vector2(11.,11.)
 	painting.size=Vector2(294.,196.)
 	painting.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	painting.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	painting.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	art_card.add_child(painting)
-	UI.text(art_card,"Этюд в заметках",18.,216.,19,UI.INK,610,204.)
-	Kit.keycap(art_card,"J",261.,214.,UI.GOLD)
 	art_card.hide()
+	compass=layer(Vector2.ZERO)
+	compass.hide()
 	resized.connect(place)
 	place()
 
+func slip(card:Control)->void:
+	S.board(card,Rect2(-14.,-2.,card.size.x+8.,66.))
+
+func taped_sketch()->void:
+	Ink.shade(art_card,art_card.size*.5,Vector2(246.,199.),.43)
+	art_card.draw_rect(Rect2(Vector2.ZERO,art_card.size),S.PAPER)
+	art_card.draw_line(Vector2(91.,7.),Vector2(228.,-4.),Color("c4b8abad"),18.,true)
+	S.label(art_card,"Этюд в заметках",Vector2(19.,236.),19,S.INK,640,true)
+	S.keycap(art_card,"J",Vector2(266.,229.),S.PRINT,17)
+
+func callouts()->void:
+	# Keys stand on the dimmed edge of the picture, with no tray under them.
+	if not line.visible:edge_shade(cue,235.,.66)
+	for k in [chat_key,key]:
+		if k.visible:
+			S.diamond(cue,Vector2(k.position.x-23.,27.),2.6,Color(S.BRASS,.85))
+
+func subtitle()->void:
+	edge_shade(line,size.y-line.position.y+110.,.8)
+
+## Like a cinema subtitle: the lower edge dims, and no box covers the person.
+func edge_shade(c:Control,tall:float,opacity:float)->void:
+	Art.vignette(c,Rect2(-c.position.x,size.y-c.position.y-tall,size.x,tall),false,opacity)
+
 func place()->void:
-	cue.position=Vector2(roundf((size.x-cue.size.x)*.5),size.y-177.)
-	line.position=Vector2(roundf((size.x-line.size.x)*.5),size.y-(255. if fade>.05 else 194.)-line.size.y*.32)
-	compass.position=Vector2(size.x-compass.size.x-36.,35.)
-	frame_hint.position=Vector2(roundf((size.x-frame_hint.size.x)*.5),36.)
-	art_card.position=Vector2(36.,35.)
+	cue.position=Vector2(roundf((size.x-cue.size.x)*.5),size.y-191.)
+	line.position=Vector2(roundf((size.x-line.size.x)*.5),size.y-(214. if fade>.05 else 138.)-line.size.y)
+	line.queue_redraw()
+	var top:=35.
+	art_card.position=Vector2(44.,top+13.)
+	if art_card.visible:top+=290.
+	frame_hint.position=Vector2(45.,top)
+	if frame_hint.visible:top+=75.
+	find_card.position=Vector2(45.,top)
 
 func say(who:String,words:String,duration:float)->void:
-	var max_width:=maxf(270.,minf(900.,size.x-162.))
-	var natural:=UI.font(500).get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,23).x
-	var width:=minf(max_width,maxf(natural+4.,310.))
-	var two:=natural>max_width-.5
-	source.text=who
+	var limit:=maxf(270.,minf(1120.,size.x-162.))
+	var natural:=S.width(words,VOICE,600)
+	var width:=minf(limit,maxf(natural+10.,maxf(S.width(who,SPEAKER,680)+60.,350.)))
+	var two:=natural>limit-1.
+	source.text=who.get_slice("    ·    Этюд в заметках",0)
 	caption.text=words
 	caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART if two else TextServer.AUTOWRAP_OFF
-	caption.size=Vector2(width,70. if two else 34.)
-	line.size=Vector2(width+44.,112. if two else 79.)
+	var height:=41.
+	if two:height=maxf(76.,UI.font(600).get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,width,VOICE).y+9.)
+	source.size=Vector2(width,31.)
+	caption.size=Vector2(width,height)
+	line.size=Vector2(width,height+50.)
 	line_left=duration
 	line.modulate.a=.0
 	line.show()
+	cue.queue_redraw()
 	place()
 
-func show_cue(words:String,with_ask:bool,advice:=false)->void:
-	if shown==words and extra==with_ask:return
+func discovery(words:String)->void:
+	news_time=5.1
+	news.text=words
+	find_card.show()
+	place()
+
+func show_cue(words:String,with_ask:bool,advice:=false,reply:="")->void:
+	if shown==words and extra==with_ask and chat.text==reply and advised==advice and pad==Art.pad:return
+	advised=advice
+	if pad!=Art.pad:
+		pad=Art.pad
+		for k in [action_key,chat_key,key]:k.queue_redraw()
+	chat_key.visible=not reply.is_empty()
+	chat.visible=chat_key.visible
+	chat.text=reply
 	extra=with_ask
 	shown=words
 	action_key.visible=not advice
-	prompt.position.x=22. if advice else 58.
+	prompt.position.x=18. if advice else 68.
 	prompt.text=words
 	ask.visible=with_ask
 	key.visible=with_ask
-	var width:=ceilf(UI.font(550).get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x)
+	prompt.size.x=ceilf(S.width(words,CUE,585))+2.
+	var edge:=prompt.position.x+prompt.size.x
+	if chat.visible:
+		chat_key.position.x=edge+47.
+		chat.position.x=chat_key.position.x+(60. if pad else 49.)
+		chat.size.x=ceilf(S.width(reply,CUE,585))+2.
+		edge=chat.position.x+chat.size.x
 	if with_ask:
-		key.position.x=maxf(228.,prompt.position.x+width+17.)
-		ask.position.x=key.position.x+45.
-		cue.size.x=ask.position.x+ceilf(UI.font(550).get_string_size(ask.text,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x)+22.
-	else:cue.size.x=width+(44. if advice else 80.)
+		key.position.x=edge+47.
+		ask.position.x=key.position.x+(60. if pad else 49.)
+		ask.size.x=ceilf(S.width(ask.text,CUE,585))+2.
+		edge=ask.position.x+ask.size.x
+	cue.size.x=edge+22.
+	cue.queue_redraw()
 	place()
 
 func framing(words:String,known:bool)->void:
-	frame_hint.visible=not words.is_empty()
-	if words.is_empty():return
+	var prior:=frame_hint.visible
+	framed=not words.is_empty()
+	frame_hint.visible=framed and not Art.reading(letter)
+	if prior!=frame_hint.visible:place()
+	if not framed:return
 	frame_words.text=words
-	frame_words.add_theme_color_override("font_color",UI.SEA if known else UI.INK)
+	frame_words.add_theme_color_override("font_color",S.GREEN if known else Ink.LIGHT)
 
 func art(picture:Texture2D)->void:
 	if not picture:return
@@ -120,38 +218,50 @@ func art(picture:Texture2D)->void:
 	art_time=6.4
 	art_card.modulate.a=.0
 	art_card.show()
+	place()
 
 func update(dt:float,tips,cam:Camera3D,permitted:bool)->void:
+	var reading:=Art.reading(letter)
+	if pad!=Art.pad:show_cue(shown,extra,advised,chat.text)
+	var prev:=art_card.visible
+	var frame_before:=frame_hint.visible
+	frame_hint.visible=framed and not reading
+	if news_time>.0:
+		news_time=maxf(.0,news_time-dt)
+		find_card.visible=news_time>.0 and not reading
+		find_card.modulate.a=minf(1.-smoothstep(4.8,5.1,news_time),smoothstep(.0,.37,news_time))
 	if art_time>.0:
 		art_time=maxf(.0,art_time-dt)
-		art_card.visible=permitted and art_time>.0
+		art_card.visible=permitted and art_time>.0 and not reading
 		art_card.modulate.a=minf(1.-smoothstep(5.43,6.17,art_time),smoothstep(.0,.37,art_time))
+	if prev!=art_card.visible or frame_before!=frame_hint.visible:place()
 	line_left=maxf(.0,line_left-dt)
-	line.visible=line_left>.0
+	var was_speaking:=line.visible
+	line.visible=line_left>.0 and not reading
+	if was_speaking!=line.visible:cue.queue_redraw()
 	if line.visible:
 		line.modulate.a=minf(move_toward(line.modulate.a,1.,dt*9.),smoothstep(.0,.32,line_left))
 	var old:=fade
-	fade=move_toward(fade,1. if permitted and not shown.is_empty() else .0,dt*6.4)
+	# One thing at a time. The first letter and a fresh route come before
+	# the greeting. The keys themselves still work.
+	var settled:bool=true
+	if is_instance_valid(letter):
+		if letter.get("invitation") and letter.display>.0:settled=false
+		var director=letter.get("d")
+		var trail=director.compass if director else null
+		if trail and trail.visible and trail.distance>=.0 and trail.duration>.0:settled=false
+	fade=move_toward(fade,1. if permitted and settled and not shown.is_empty() else .0,dt*6.4)
 	cue.modulate.a=fade
-	cue.visible=fade>.002
+	cue.visible=fade>.002 and not reading
 	if (old>.05)!=(fade>.05):place()
-	compass.visible=not tips.active.is_empty()
-	if compass.visible:
-		var delta:Vector2=tips.track-Town.v2(cam.global_position)
-		var heading:=Town.v2(-cam.global_basis.z).normalized()
-		var right:=Town.v2(cam.global_basis.x).normalized()
-		bearing.rotation=atan2(delta.dot(right),delta.dot(heading))
-		var d:=delta.length()
-		var value:=("%.1f км"%(d/1000.)).replace(".",",") if d>=1000. else "%d м"%roundi(d)
-		var hint:="M  Карта" if tips.pin else "M  Карта     J  Заметки"
-		if last_heading!=tips.active+value+hint:
-			destination.text=tips.active
-			navigation.text=value+" до места     "+hint
-			last_heading=tips.active+value+hint
+	compass.visible=not reading and not tips.active.is_empty() and not tips.active.begins_with("Август · ")
 
 func clear()->void:
+	news_time=.0
+	if find_card:find_card.hide()
 	art_time=.0
 	if art_card:art_card.hide()
+	framed=false
 	if frame_hint:frame_hint.hide()
 	line_left=.0
 	fade=.0

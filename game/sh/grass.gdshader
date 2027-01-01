@@ -87,7 +87,7 @@ void vertex(){
 		if(plant_type==0){
 			// Pale tips, old straw and a slightly translucent green rib.
 			foliage=mix(foliage,vec3(.183,.154,.077),step(.87,fract(age*7.31+hue))*(.31+.5*up));
-			foliage*=mix(vec3(.5,.56,.5),vec3(1.92,1.9,1.5),up);
+			foliage*=mix(vec3(.47,.53,.49),vec3(1.77,1.817,1.54),up);
 		}else{
 			if(label==2.||label==4.){
 				foliage=mix(foliage,vec3(.031,.079,.017),.53*(1.-season_mix.z));
@@ -116,7 +116,7 @@ void fragment(){
 	float glint=.946+.084*vein+.053*abs(UV.x);
 	ALBEDO=col*glint;
 	ROUGHNESS=.861+.086*petal-.146*surface_state.x;
-	SPECULAR=.047+.084*surface_state.x;
+	SPECULAR=.043+.084*surface_state.x;
 	RADIANCE=vec4(.0,.0,.0,.952);
 	BACKLIGHT=col*vec3(.616,.643,.314)*up;
 	AO=(.63+.37*up)*shade;

@@ -31,6 +31,7 @@ func place(mps:=18.,yaw:=.0) -> void:
 	town.streets.stall_grid.clear()
 	town.streets.clearances.clear()
 	town.streets.shocks.clear()
+	town.streets.damage.clear()
 	flora.trunks.clear()
 	crowd.visible_people.clear()
 	crowd.erase("pets")
@@ -170,11 +171,21 @@ func oncoming(group:int,sign_:float) -> void:
 	verify(report.kind==body and report.other==48,"Incorrect hit "+body)
 	verify(not report.door,"Mistook a bumper collision for a side impact")
 	verify(is_equal_approx(report.other_velocity.y,sign_*8.5),"Lost other car speed")
-	verify(car.v<8. and car.wait==.0,"Driver did not react correctly")
+	verify(car.wait==.0 and car.brake_hold>.0,"Driver did not react correctly")
+	var own_delta:Vector2 = report.delta
+	var ai_delta:Vector2 = report.other_delta
+	var before:Vector2 = report.other_velocity
+	var after := before+ai_delta
+	verify((own_delta*report.mass+ai_delta*report.other_mass).length()<.02,"Unequal bumper impulses")
+	verify(report.loss>1000. and absf(report.spin)<.005 and absf(report.other_spin)<.005,"Uncentred impact")
 	if sign_>.0:
-		verify(report.closing>21. and drive.speed< -2.38,"No oncoming recoil "+str(drive.speed))
+		verify(report.closing>21. and car.v<8.,"Failed to slow oncoming traffic")
+		if group==2:
+			verify(drive.speed< -2. and after.y>.0,"Bus should win a head-on impact")
+		else:
+			verify(after.y<.0 and drive.speed>.0 and drive.speed< -after.y,"Lighter oncoming car did not roll backwards")
 	else:
-		verify(report.closing<7. and drive.speed>.36 and drive.speed<car.v+.07,"Rear strike "+str(drive.speed))
+		verify(report.closing<7. and drive.speed>7. and car.v>8.5 and drive.speed<car.v,"Failed to push leader")
 	drive.guard_traffic(w,dt)
 	verify(town.streets.clearances.has(car),"AI brake was not propagated")
 	print("Traffic ",body," closing %.2f m/s player %.2f other %.2f"%[report.closing,drive.speed,car.v])
@@ -252,6 +263,10 @@ func moving_traffic() -> void:
 			car.s = 50.
 			var gap := INF
 			var after := -1.
+			var entry_speed := .0
+			var initial_lead := .0
+			var pushed := .0
+			var rear:bool = direction==Vector2.UP
 			var on_brake := INF
 			var resume := .0
 			var displaced := .0
@@ -259,14 +274,21 @@ func moving_traffic() -> void:
 			var seat := .0
 			var radius := 1.273 if bus else .924
 			var frames := 0
-			for i in 145:
-				drive.advance(w,.033,Vector2.ZERO,false,.0)
+			for i in 216:
+				# After a head-on impact give the driver room to restart.
+				# Until we reverse a stopped sedan is still in their way.
+				var reverse := not rear and frames>=48 and frames<129
+				drive.advance(w,.033,Vector2.DOWN if reverse else Vector2.ZERO,false,.0)
 				drive.guard_traffic(w,.033)
 				line.move(.033,Town.v2(w.position),true)
 				var room := absf(car.position.y-w.position.z)-car.half-Access.LENGTH
 				gap = minf(gap,room)
 				if not drive.hit.is_empty():
-					if after<.0:after = car.s
+					if after<.0:
+						after = car.s
+						entry_speed = car.v
+						initial_lead = drive.hit.other_velocity.length()
+					pushed = maxf(pushed,after-car.s)
 					if line.shocks.has(car):
 						var pulse = line.shocks[car]
 						verify(pulse.fresh,"Street did not use displaced transform")
@@ -278,21 +300,22 @@ func moving_traffic() -> void:
 						verify(not Access.overlap(pos-Town.v2(w.position),Access.forward(drive.heading),pulse.direction,
 							car.half,radius),"Visible body intersects player")
 					frames += 1
-					if frames<24:on_brake = minf(on_brake,car.v)
-					elif frames>39:resume = maxf(resume,car.v)
-			var rear:bool = direction==Vector2.UP
+					if frames<54:on_brake = minf(on_brake,car.v)
+					elif frames>66:resume = maxf(resume,car.v)
 			verify(gap>.001,"Intersection after dynamic contact "+str(gap))
 			verify(after>.0 and drive.hit.serial<3,"Unexpected live traffic response")
 			verify(car.wait==.0 and car.doors==.0,"Normal brake opened bus doors")
 			verify(drive.contact.braking.is_empty(),"Reaction never ended")
 			verify(line.shocks.is_empty() and line.seat_kick(car)==Vector3.ZERO,"Residual suspension movement")
-			verify(displaced>(.186 if bus else .334) and displaced<.571,"No visible vehicle response "+str(displaced))
+			verify(displaced<.003,"Lateral motion after an axial strike "+str(displaced))
 			verify(dip>(.004 if bus else .015) and seat>.016,"No tilt or passive head reaction")
-			verify(resume>on_brake+1.,"AI failed to restart when a gap opened")
 			if rear:
-				verify(car.s>after+2. and on_brake<6.,"Did not brake and roll after rear strike")
+				verify(entry_speed>initial_lead+.25 and on_brake<entry_speed-1.5,"Driver did not brake after being pushed")
+				verify(car.s>after+9. and resume>3.,"Driver failed to roll and resume")
 			else:
 				verify(on_brake<.02 and drive.speed<-.13,"Oncoming driver did not brake")
+				verify(resume>1. and car.s>after+.8,"Driver did not restart after we reversed")
+				if not bus:verify(pushed>.8,"Oncoming driver lost backwards travel")
 			print("Traffic update ",car.group," rear ",rear," clearance %.3f m, player %.2f AI %.2f to %.2f"%[gap,drive.speed,on_brake,resume])
 			print("  Shift %.3f m pitch %.2f deg passenger %.1f mm"%[displaced,rad_to_deg(dip),seat*1000.])
 
@@ -310,6 +333,7 @@ func side_and_parking() -> void:
 			line.parked = line.batches.duplicate()
 			line.stall_level = PackedInt32Array([1])
 			line.stall_model = PackedInt32Array([0])
+			line.stall_paint = PackedColorArray([Color(.46,.22,.33,33.)])
 			line.close_up = PackedInt32Array([0])
 			line.parked_eye = Vector3(.0,1.67,-4.)
 			line.parked_reach = 1.
@@ -328,17 +352,26 @@ func side_and_parking() -> void:
 		var angle := .0
 		var roll := .0
 		var max_step := .0
+		var speed_error := .0
 		var last := anchor.origin
+		var last_heading := anchor.basis.z
 		for i in 145:
 			drive.advance(w,dt,Vector2.ZERO,false,.0)
+			var available:float = pulse.velocity.length()*dt
 			pulse.step(dt)
 			if parked:
 				line.detail(town,line.parked_eye,line.parked_reach)
 				verify(pulse.fresh,"No parked body or shadow pose")
 			var at:Transform3D = line.park_pose(0) if parked else line.aligned(key.position,key.ahead)
 			var pos := Town.v2(at.origin)
-			max_step = maxf(max_step,last.distance_to(at.origin))
+			var progress := Town.v2(last).distance_to(pos)
+			max_step = maxf(max_step,progress)
+			speed_error = maxf(speed_error,progress-available)
+			if i==144:
+				verify(at.origin.distance_to(last)<.0001 and at.basis.z.distance_to(last_heading)<.0001,"No stable rest pose "+scenario)
+				verify(pulse.velocity==Vector2.ZERO and pulse.turn_rate==.0 and pulse.spring==Vector3.ZERO,"Residual impulse "+scenario)
 			last = at.origin
+			last_heading = at.basis.z
 			shift = maxf(shift,pos.distance_to(Town.v2(anchor.origin)))
 			angle = maxf(angle,absf(pulse.travel.z))
 			roll = maxf(roll,absf(at.basis.x.y))
@@ -348,10 +381,10 @@ func side_and_parking() -> void:
 				verify(pos.y-pulse.length*absf(pulse.direction.y)-pulse.width*absf(pulse.direction.x)>-15.0141,"Crossed fence")
 			if scenario=="person":
 				verify(Access.solid_distance(Vector2(.0,-15.511)-pos,pulse.direction,pulse.length,pulse.width)>.456*.456,"Moved onto person")
-			if i==144:verify(at==anchor,"Failed to settle after "+scenario)
-		verify(max_step<.104,"Abrupt displacement "+str(max_step))
+		verify(speed_error<.00001 and max_step<.18,"Displacement exceeds the physical step "+str(speed_error))
 		if parked:
-			verify(hit.get("stall",-1)==0 and shift>.108,"No reaction in stall")
+			verify(hit.get("stall",-1)==0 and shift>.8,"No reaction in stall")
+			verify(line.stalls[0].origin.distance_to(last)<.001 and anchor.origin.distance_to(last)>.8,"Vehicle sprung back to parking slot")
 			line.stall_level.clear()
 			line.stall_model.clear()
 			line.close_up.clear()
@@ -359,7 +392,8 @@ func side_and_parking() -> void:
 		elif scenario in ["wall","person"]:
 			verify(shift>.015 and shift<.23,"Unsafe shift near "+scenario)
 		else:
-			verify(shift>.243 and angle>.039 and roll>.026,"No lateral shift, turn or lean")
+			verify(shift>1. and angle>.17 and roll>.026,"No lateral shift, turn or lean")
+			verify((pulse.travel.z<.0)==(scenario=="left"),"Off-centre strike turned body the wrong way")
 		print("Secondary ",scenario," shift %.3f m yaw %.2f deg roll %.2f deg max step %.3f m"%[shift,rad_to_deg(angle),rad_to_deg(roll),max_step])
 
 func leaving_car() -> void:

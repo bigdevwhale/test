@@ -9,7 +9,13 @@ vec4 sward(vec2 p,float close,float mid,float shade){
 	c=mix(c,vec3(.153,.134,.064),parched*.2);
 	return vec4(c*mix(vec3(1.),vec3(.834,.936,.913),shade),a*.2+.8*b);
 }
-vec3 sward_season(vec4 turf){return season_grass(turf.rgb*1.38,turf.a)*mix(.94,.73,season_mix.z);}
+vec3 sward_season(vec4 turf){
+	// Deep clover and drier ridges must line up across the ground mesh
+	// and its individual tufts, even when the latter fade into the turf.
+	vec3 tint=mix(vec3(.71,.803,1.167),vec3(1.,.959,.86),smoothstep(.24,.74,turf.a));
+	vec3 living_grass=season_grass(turf.rgb*1.38,turf.a);
+	return living_grass*mix(.94,.73,season_mix.z)*mix(vec3(1.),tint,season_mix.y+.58*season_mix.x);
+}
 #ifndef TURF_ONLY
 // Tangent space of the terrain follows X and -Z. Work in metres until
 // the last projection, so changes of repeat size retain real relief.

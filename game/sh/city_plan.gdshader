@@ -19,6 +19,10 @@ uniform sampler2D skylight : filter_linear,repeat_disable;
 uniform sampler2DArray plot : filter_linear_mipmap,repeat_disable;
 uniform vec2 plot_origin;
 uniform float local_lod=0.;
+// The corner map is read by street light after dark.
+uniform vec3 lamp=vec3(1.);
+// 1 draws the graphite version for the corner of the screen.
+uniform float slate=0.;
 const vec2 ORG=vec2(-1100.,-1250.);
 const vec2 WIDTH=vec2(2600.,2200.);
 const vec2 OUTER=vec2(-3100.,-1850.);
@@ -34,6 +38,18 @@ float altitude(vec2 p){
 float edge(vec2 p,vec2 origin,vec2 size){
 	vec2 d=min(p-origin,origin+size-p);
 	return min(d.x,d.y);
+}
+float scatter(vec2 p){
+	return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));
+}
+// Small printed trees, one drawing for each octave of zoom.
+float copse(vec2 p,float cell,float mpp){
+	vec2 id=floor(p/cell);
+	float odd=scatter(id+7.3);
+	vec2 q=(fract(p/cell)-.5)*cell/mpp+(vec2(scatter(id),scatter(id.yx+3.1))-.5)*9.;
+	float crown=abs(length(q*vec2(1.15,1.)+vec2(0.,2.))-3.5);
+	float mark=max(1.-smoothstep(.45,1.25,crown),(1.-smoothstep(.4,1.1,abs(q.x)))*step(1.5,q.y)*step(q.y,6.));
+	return mark*step(.3,odd);
 }
 void fragment(){
 	vec2 p=focus+(UV-.5)*span;
@@ -89,28 +105,47 @@ void fragment(){
 	float s=clamp(slope*.138,-.238,.322);
 	float wild=1.-smoothstep(.126,.92,cover.g);
 	float forest=clamp(cover.r*.74+.33*wild+detail.g*.22,.0,1.);
-	vec3 ground=mix(vec3(.104,.173,.224),vec3(.101,.282,.258),forest);
-	ground*=1.+s;
+	vec3 ground=mix(vec3(.910,.908,.893),vec3(.752,.805,.700),smoothstep(.12,.88,forest));
+	ground*=1.+s*.5;
 	float trees=smoothstep(.037,.417,detail.g);
-	ground+=vec3(-.011,.053,.027)*trees*(1.-smoothstep(.75,5.5,mpp));
-	ground-=vec3(.043,.029,.026)*detail.r;
+	ground-=vec3(.115,.060,.120)*trees*(1.-smoothstep(.75,5.5,mpp));
+	ground-=vec3(.030,.034,.036)*detail.r;
+	float octave=log2(max(.01,mpp)*25.);
+	float near_cell=exp2(floor(octave));
+	float wood=smoothstep(.62,.9,forest)*(1.-smoothstep(.05,.3,masks.r+masks.g+masks.b))*(1.-smoothstep(.1,.3,cover.b));
+	if(wood>.0){
+		float trunks=mix(copse(p,near_cell,mpp),copse(p,near_cell*2.,mpp),smoothstep(.55,1.,fract(octave)));
+		ground=mix(ground,vec3(.36,.44,.34),trunks*wood*.5);
+	}
 	float ink=contour(h/12.,1.43)+.49*contour(h/4.,1.);
-	ground+=vec3(.065,.102,.107)*ink*(.096+.762*forest);
+	ground=mix(ground,vec3(.50,.51,.48),clamp(ink*(.10+.30*forest),.0,1.));
 	float shore=smoothstep(.331,.719,cover.b);
-	ground=mix(ground,vec3(.255,.316,.329),shore*.62);
-	vec3 hard=vec3(.283,.395,.457);
-	vec3 stroll=vec3(.256,.372,.371);
+	ground=mix(ground,vec3(.68,.765,.805),shore*.8);
+	vec3 hard=vec3(.995,.995,.990);
+	vec3 stroll=vec3(.972,.970,.960);
 	float path=smoothstep(.142,.81,masks.g);
 	float road=smoothstep(.148,.716,masks.r);
 	float track=smoothstep(.205,.692,masks.b);
-	ground=mix(ground,mix(stroll,vec3(.421,.365,.281),soil),track*.65);
-	ground=mix(ground,stroll,path*.85);
+	ground=mix(ground,mix(stroll,vec3(.80,.79,.76),soil),track*.65);
+	// A thin pen edge holds pale paths on pale ground.
+	float rim=max(smoothstep(.05,.2,masks.g)*(1.-path),smoothstep(.05,.2,masks.r)*(1.-road));
+	ground=mix(ground,vec3(.52,.53,.53),rim*.55*(1.-smoothstep(1.2,4.,mpp)));
+	ground=mix(ground,stroll,path*.9);
 	ground=mix(ground,hard,road);
 	float grid=max(contour(p.x*.002,1.08),contour(p.y*.002,1.08));
 	float outside=edge(p,OUTER,TOTAL);
-	vec3 paper=vec3(.045,.088,.128)+grid*.016;
+	vec3 paper=vec3(.840,.840,.828)-grid*.05;
 	ground=mix(paper,ground,smoothstep(-1.,1.,outside));
 	vec2 edge_dist=min(UV,1.-UV);
-	float shadow=(1.-smoothstep(.0,.12,edge_dist.x))*.136+(1.-smoothstep(.0,.19,edge_dist.y))*.12;
-	COLOR=vec4(ground*(1.-shadow),1.);
+	float shadow=(1.-smoothstep(.0,.12,edge_dist.x))*.05+(1.-smoothstep(.0,.19,edge_dist.y))*.05;
+	float grain=fract(52.982*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))))-.5;
+	ground-=vec3(.075,.085,.085)*grid*smoothstep(.61,4.,mpp);
+	if(slate>.0){
+		vec3 dark=mix(vec3(.190,.201,.214),vec3(.205,.252,.222),smoothstep(.12,.88,forest));
+		dark=mix(dark,vec3(.235,.325,.385),shore);
+		dark=mix(dark,vec3(.335,.348,.365),max(track*.45,path*.85));
+		dark=mix(dark,vec3(.400,.415,.435),road);
+		ground=mix(ground,dark,slate);
+	}
+	COLOR=vec4((ground*(1.-shadow)+grain*.019)*lamp,1.);
 }

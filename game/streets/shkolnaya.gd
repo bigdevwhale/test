@@ -341,30 +341,278 @@ func stack(f: Transform3D, w: float, d: float, top: float, spec: Dictionary) -> 
 func ground(p: Vector3) -> float:
 	return t.world.ground(p.x,p.z)
 
+# Match the 1 m dry triangles around the observer, in both survey grids.
+# A raised pavement takes precedence. A bridge overhead does not.
+func dry_level(p: Vector3) -> float:
+	var step := 1.
+	var uv := Vector2(p.x,p.z)
+	var o := uv.floor()
+	var d := uv-o
+	if d.x+d.y>1.:
+		o+=Vector2.ONE*step
+		d=Vector2.ONE-d
+		step=-step
+	var v := t.world.ground(o.x,o.y)
+	var x := t.world.ground(o.x+step,o.y)
+	var z := t.world.ground(o.x,o.y+step)
+	return v+d.x*(x-v)+d.y*(z-v)
+
+func frontage_y(p: Vector3) -> float:
+	var y := dry_level(p)
+	if t.floor_cells.has(Vector2i(floori(p.x*.05),floori(p.z*.05))):
+		var raw := ground(p)
+		var up := t.lift(p.x,p.z,raw)
+		if up>.001:y=maxf(y,raw+up)
+	return y
+
+func frontage(x: float, z: float) -> Vector3:
+	var p := Vector3(x,0,z)
+	p.y=frontage_y(p)
+	return p
+
+# A straight sheet can bridge a dip or disappear into a crest. Only break
+# the long spans that actually cross a change in grade.
+func panel_line_(p: Vector3, q: Vector3, limit: float) -> PackedVector3Array:
+	if Town.v2(p).distance_squared_to(Town.v2(q))<.36:return PackedVector3Array([p,q])
+	var hinge := Vector3.ZERO
+	var error := limit
+	for i: int in [2,1,3]:
+		var a := p.lerp(q,i*.25)
+		var y := frontage_y(a)
+		if absf(y-a.y)>error:
+			error=absf(y-a.y)
+			hinge=Vector3(a.x,y,a.z)
+	if error<=limit:return PackedVector3Array([p,q])
+	var line := panel_line_(p,hinge,limit)
+	line.resize(line.size()-1)
+	line.append_array(panel_line_(hinge,q,limit))
+	return line
+
+# A raked pair of rigid leaves has three heights, the two hanging stiles
+# and a shared meeting stile. Keep both leaves straight and the hinges
+# plumb. On a camber, distribute clearance across the two spans.
+func gate_seat(l: Vector3, r: Vector3, single := false) -> PackedVector3Array:
+	var pts := PackedVector3Array([l,l.lerp(r,.5),r])
+	var floor_y := PackedFloat32Array()
+	for i in 17:floor_y.append(frontage_y(l.lerp(r,i/16.)))
+	pts[0].y=floor_y[0]
+	pts[2].y=floor_y[16]
+	var middle := (pts[0].y+pts[2].y)*.5
+	pts[1].y=middle if absf(middle-floor_y[8])<.025 else floor_y[8]
+	for pass_ in 4:
+		var changed := false
+		for i in 17:
+			var leaf := 0 if i<8 else 1
+			var x := i*.125-leaf
+			var diff := floor_y[i]-lerpf(pts[leaf].y,pts[leaf+1].y,x)
+			if absf(diff)<.038:continue
+			var nudge := (diff-clampf(diff,-.037,.037))/((1.-x)*(1.-x)+x*x)
+			pts[leaf].y+=(1.-x)*nudge
+			pts[leaf+1].y+=x*nudge
+			changed=true
+		if not changed:break
+	if single:pts[1]=pts[0].lerp(pts[2],.5)
+	var lift := .0
+	for i in 17:
+		var leaf := 0 if i<8 else 1
+		lift=maxf(lift,floor_y[i]-lerpf(pts[leaf].y,pts[leaf+1].y,i*.125-leaf)-.04)
+	for i in 3:pts[i].y+=lift
+	return pts
+
+# One leaf, a latch and a pair of strap hinges on pedestrian openings.
+# The same local frame works from either the yard or the street.
+func wicket_frame(f: Transform3D, seats: PackedVector3Array, w: float, h: float, post: Color) -> Transform3D:
+	f.origin=seats[1]
+	f.basis.x.y=(seats[2].y-seats[0].y)/Town.v2(seats[0]).distance_to(Town.v2(seats[2]))
+	var edge := post.darkened(.16)
+	for y in [.065,h-.042]:part(f,Vector3(0,y,0),w,.042,.058,edge,"enamel")
+	for side: int in [-1,1]:
+		part(f,Vector3(side*(w*.5-.021),.065,0),.042,h-.065,.062,edge,"enamel")
+	for y in [.21,h-.25]:part(f,Vector3(-w*.5+.086,y,0),.178,.054,.084,DARK,"steel")
+	var latch := Vector3(w*.5-.123,minf(.935,h-.32),0)
+	part(f,latch-U*.093,.073,.198,.064,edge,"enamel")
+	part(f,latch,.038,.038,.163,ZINC,"steel")
+	for side: int in [-1,1]:part(f,latch+Vector3(-.053,0,.079*side),.149,.032,.028,ZINC,"steel")
+	return f
+
+func gate_plane(f: Transform3D, seats: PackedVector3Array, side: int, width: float) -> Transform3D:
+	f.origin=seats[1]
+	f.basis.x.y=side*2.*(seats[side+1].y-seats[1].y)/width
+	return f
+
+# A small concrete sill is used on the rare drive where even a pair of
+# raked leaves spans a sharp change in slope. It fits inside the rail.
+func gate_sill(f: Transform3D, seats: PackedVector3Array, w: float) -> void:
+	for s: int in [-1,1]:
+		var gap := .0
+		for i in 9:
+			var p := seats[1].lerp(seats[1+s],i*.125)
+			gap=maxf(gap,p.y-frontage_y(p))
+		if gap>.105:
+			var leaf := gate_plane(f,seats,s,w)
+			part(leaf,Vector3(s*w*.25,-gap-.2,0),w*.5,gap+.173,.23,PLINTH,"stone")
+
+# A garage door stays square. Its two jambs, its middle and the two
+# quarter points share one level just over the highest point of the sill.
+func bay_level(f: Transform3D, w: float) -> float:
+	var y := -INF
+	for k in 9:
+		y=maxf(y,frontage_y(f*Vector3(w*(k*.125-.5),0,.072)))
+	return y+.037
+
+func bay_layout(g: Dictionary, f: Transform3D) -> PackedVector3Array:
+	var w: float=g.rect[2]
+	var d: float=g.rect[3]
+	var n := int(g.bays)
+	if w>7.5 and g.kind!="barrel":n=2
+	var single: bool=g.kind=="pediment" and w>6.
+	var bays := PackedVector3Array()
+	for i in (1 if single else n):
+		var x := w*.17 if single else w*((i+.5)/n-.5)
+		var dw := minf(2.95,w/n-.75)
+		var y := bay_level(pos(f,x,0,d*.5),dw)
+		bays.append(Vector3(x,y,dw))
+	return bays
+
+func lockup_level(g: Dictionary, f: Transform3D, bays: PackedVector3Array) -> float:
+	var y := frontage_y(f*Vector3(0,0,float(g.rect[3])*.5+.4))+.03
+	for bay in bays:y=maxf(y,bay.y+2.38-float(g.h))
+	return y
+
+func drive_surface(p: Vector3) -> bool:
+	if not t.world.outer1 or not t.world.s1:return false
+	var use := t.world.on(p.x,p.z)
+	return use.r>.47 or use.g>.52
+
+# On a steep crossfall the garage can stand right on the road. Weld a
+# sloping steel shoe under the square doors instead of casting a tall
+# concrete step into the traffic lane. The lintel stays horizontal.
+func slope_shoe(f: Transform3D, w: float, col: Color, post: Color) -> float:
+	var last := Vector3.ZERO
+	var low := .0
+	var middle := .0
+	for i in 9:
+		var step_x := w*.125
+		var b := f*Vector3(w*(i*.125-.5),0,.095)
+		var dy := minf(.01,frontage_y(b)-b.y+.039)
+		b.y+=dy
+		low=minf(low,dy)
+		if i==4:middle=dy
+		if i:
+			var a := last
+			var c := Vector3(b.x,f.origin.y+.093,b.z)
+			var d := Vector3(a.x,c.y,a.z)
+			t.quad("steel_wall",a,b,c,d,col.darkened(.07),Rect2((i-1)*step_x,2.093,step_x,c.y-minf(a.y,b.y)))
+			var n := f.basis.z*.006
+			t.quad("steel",a+n,b+n,b+n+U*.042,a+n+U*.042,col.darkened(.42),Rect2(0,0,step_x,.042))
+		last=b
+	part(f,Vector3(0,low-.18,.011),w+.223,.2-low,.07,post,"enamel")
+	part(f,Vector3(0,.076,.106),w,.039,.028,col.darkened(.25),"enamel")
+	part(f,Vector3(0,middle,.103),.043,.099-middle,.024,post,"enamel")
+	return middle
+
+# Keep the apron on the plot, taper both shoulders and end it just
+# below the visible ground. No horizontal collider is needed.
+func bay_apron(f: Transform3D, w: float, col := Color.TRANSPARENT, post := IRON_POST) -> float:
+	var half := w*.5+.07
+	var fall := .0
+	for k in 5:fall=maxf(fall,f.origin.y-frontage_y(f*Vector3(half*(k*.5-1.),0,.11)))
+	if fall<.068:return .0
+	var length_ := clampf(.42+fall*1.7,.54,1.78)
+	for i in range(1,ceili(length_/.18)+1):
+		var z := minf(i*.18,length_)
+		var touch := false
+		for k in 13:
+			if drive_surface(f*Vector3((half+.19)*(k/6.-1.),0,z)):
+				touch=true
+				break
+		if touch:
+			length_=maxf(.16,z-.18)
+			break
+	if fall>.25 and length_<.42 and col.a>.0:
+		if t.restoring:return .0
+		return slope_shoe(f,w,col,post)
+	var steps := 3 if fall>.24 else (2 if fall>.13 else 1)
+	# Taper high side walls across enough width for someone walking
+	# past the door. The first course still meets both jambs.
+	var bevel := minf(half*.73,fall*1.18) if fall>.22 and length_>.5 else .19
+	var previous := PackedVector3Array()
+	var rises := PackedFloat32Array()
+	for i in steps+1:
+		var row := PackedVector3Array()
+		var z := lerpf(.024,length_,float(i)/steps)
+		var inner := half
+		if i and bevel>.19:
+			z=lerpf(.35,length_,float(i-1)/(steps-1))
+			inner=half+.19-bevel
+		var across := PackedFloat32Array([-half-.19,-inner,.0,inner,half+.19])
+		for j in across.size():
+			var a := f*Vector3(across[j],0,z)
+			var floor_y := frontage_y(a)
+			var drop := clampf((z-.08)/(length_-.08),0.,1.)
+			a.y=lerpf(maxf(a.y-.012,floor_y),floor_y-.016,drop)
+			if not j or j==across.size()-1:a.y=floor_y-.018
+			row.append(a)
+			rises.append(maxf(.0,a.y-floor_y))
+			if i and j and not t.restoring:
+				var ux := across[j]-across[j-1]
+				t.quad("stone",row[j-1],a,previous[j],previous[j-1],Color("948e83"),Rect2(across[j-1],z,ux,length_/steps))
+		previous=row
+	if fall>.094 and length_>.42:
+		var center := Town.v2(f*Vector3(0,0,length_*.5))
+		var extent := Town.v2(f.basis.x).abs()*(half+.19)+Town.v2(f.basis.z).abs()*length_*.5
+		t._index_floor(center,extent,apron_rise.bind(f.affine_inverse(),half,length_,rises,bevel))
+	return .0
+
+# Interpolate the actual rows above the dry terrain. Cap the slope at
+# the side bevels for a smooth crossing, even on steep banks. A static
+# function keeps just the local samples alive after the build completes.
+static func apron_rise(x: float,z: float,inverse: Transform3D,half: float,length_: float,rises: PackedFloat32Array,bevel: float) -> float:
+	var p := inverse*Vector3(x,0,z)
+	var edge := half+.19-absf(p.x)
+	if p.z<=.16 or p.z>=length_ or edge<=.0:return .0
+	var n := floori(rises.size()/5.)-1
+	var v := clampf((p.z-.024)/(length_-.024),.0,.99999)*n
+	if bevel>.19:
+		v=(p.z-.024)/.326 if p.z<.35 else 1.+(p.z-.35)/(length_-.35)*(n-1)
+		v=minf(v,n-.00001)
+	var margin := lerpf(.19,bevel,minf(v,1.))
+	var inner := half+.19-margin
+	# Match the diagonal shared by each pair of concrete triangles.
+	var u := 2.+p.x/inner
+	if edge<margin:u=edge/margin if p.x<.0 else 4.-edge/margin
+	var corner := mini(3,int(u))
+	var i := int(v)*5+corner
+	u-=corner
+	v-=int(v)
+	var h := rises[i+1]*u+rises[i+5]*v+rises[i]*(1.-u-v)
+	if u+v>1.:h=rises[i+5]*(1.-u)+rises[i+1]*(1.-v)+rises[i+6]*(u+v-1.)
+	return minf(h,minf(edge*.81,(length_-p.z)*.65))*smoothstep(.16,.33,p.z)
+
 func lockup(g: Dictionary) -> void:
 	var r: Array=g.rect
 	var w: float=r[2]
 	var d: float=r[3]
 	var h: float=g.h
 	var f := frame_of(r,0.)
-	f.origin.y=ground(f*Vector3(0,0,d*.5+.4))+.03
+	var bays := bay_layout(g,f)
+	f.origin.y=lockup_level(g,f,bays)
 	rect(f,w,d)
-	if t.restoring:return
 	var wall := Color(g.wall)
 	var top := Color(g.top)
 	var door := Color(g.door)
-	part(f,Vector3(0,-1.7,0),w+.08,1.86,d+.08,AGED,"stone")
+	part(f,Vector3(0,-2.1,0),w+.08,2.26,d+.08,AGED,"stone")
 	part(f,Vector3(0,.16,0),w,h-.16,d,wall,g.fabric)
-	var bays := int(g.bays)
-	if w>7.5 and g.kind!="barrel":bays=2
-	for i in bays:
-		var c := pos(f,w*((i+.5)/bays-.5),0,d*.5)
-		var dw := minf(2.95,w/bays-.75)
-		if g.kind=="pediment" and w>6.:c=pos(f,w*.17,0,d*.5)
-		part(c,Vector3(0,.0,-.02),dw+.24,2.28,.12,IRON_POST,"enamel")
-		part(c,Vector3(0,.03,.05),dw,2.16,.05,door,"steel_wall" if g.fabric!="planks" else "planks")
-		for s: int in [0,1]:part(c,Vector3((s-.5)*.05,.03,.08),.025,2.16,.02,door.darkened(.25),"enamel")
-		part(c,Vector3(.24,1.05,.11),.05,.16,.05,ZINC,"enamel")
+	for bay in bays:
+		var c := pos(f,bay.x,bay.y-f.origin.y,d*.5)
+		var dw := bay.z
+		var drop := bay_apron(c,dw,door)
+		if t.restoring:continue
+		part(c,Vector3(0,.0,-.01),dw+.24,2.28,.12,IRON_POST,"enamel")
+		part(c,Vector3(0,.026,.067),dw,2.16,.05,door,"steel_wall" if g.fabric!="planks" else "planks")
+		for s: int in [0,1]:part(c,Vector3((s-.5)*.05,.026,.096),.025,2.16,.02,door.darkened(.25),"enamel")
+		part(c,Vector3(.24,1.05+drop,.124),.05,.16,.05,ZINC,"enamel")
+	if t.restoring:return
 	match String(g.kind):
 		"flat":
 			part(f,Vector3(0,h,.0),w+.3,.17,d+.42,top,"steel_wall")
@@ -407,31 +655,61 @@ func fence(item: Dictionary) -> void:
 		t.rail(a,b)
 		if t.restoring:continue
 		var n := maxi(1,roundi(a.distance_to(b)/float(item.gap)))
-		var p: Vector3=t.gy(a.x,a.y)
+		var p := frontage(a.x,a.y)
 		var along := Basis(U,-(b-a).angle())
 		if i==0:pillar(p,along,h,post,stout)
 		for j in n:
 			var c := a.lerp(b,float(j+1)/n)
-			var q: Vector3=t.gy(c.x,c.y)
-			var axis := p.direction_to(q)
-			var f := Transform3D(Basis(axis,U,axis.cross(U).normalized()),(p+q)*.5)
-			panel(f,p.distance_to(q)-(.4 if stout else .06),h,kind,col,post)
+			var q := frontage(c.x,c.y)
+			var span := panel_line_(p,q,.055 if kind in ["mesh","wire","picket"] else .13)
+			for k in range(1,span.size()):
+				var a0 := span[k-1]
+				var b0 := span[k]
+				var axis := a0.direction_to(b0)
+				var inset := .194 if stout else .024
+				var left := inset if k==1 else -.003
+				var right := inset if k==span.size()-1 else -.003
+				var clear := a0.distance_to(b0)-left-right
+				if clear<=.018:continue
+				var f := Transform3D(Basis(axis,U,axis.cross(U).normalized()),(a0+b0+axis*(left-right))*.5)
+				panel(f,clear,h,kind,col,post)
 			pillar(q,along,h,post,stout)
 			p=q
 
 func panel(f: Transform3D, w: float, h: float, kind: String, col: Color, post: Color) -> void:
 	match kind:
+		"rail":
+			# The low steel frontages by Khaliullina and Kommunalnikov
+			# have open welded panels between the original posts.
+			var rail := col.lerp(post,.28)
+			for y: float in [.19,h-.064]:
+				part(f,Vector3(0,y,0),w+.025,.046,.054,rail,"enamel")
+			part(f,Vector3(0,h-.245,0),w+.024,.022,.042,rail,"enamel")
+			var n := maxi(2,roundi(w/.19))
+			for j in n:
+				var x := w*((j+.5)/n-.5)
+				part(f,Vector3(x,.23,0),.026,h-.29,.028,col,"enamel")
 		"sheet":
 			var tone := col.lerp(col.lightened(.1),dice.randf())
-			part(f,Vector3(0,-.4,0),w+.1,.5,.18,Color("77736b"),"stone")
+			part(f,Vector3(0,-.4,0),w+.1,.535,.18,Color("77736b"),"stone")
 			part(f,Vector3(0,.12,0),w,h-.12,.045,tone,"steel_wall")
 			for y: float in [.34,h-.2]:part(f,Vector3(0,y,-.045),w+.04,.05,.04,col.darkened(.2),"enamel")
 			part(f,Vector3(0,h-.01,0),w,.035,.075,col.darkened(.12),"enamel")
 		"mesh":
-			for y: float in [.1,h-.05]:part(f,Vector3(0,y,.03),w+.02,.055,.05,post,"enamel")
-			part(f,Vector3(0,.16,0),w-.1,h-.24,.03,col,"steel_wall")
+			for y: float in [.062,h-.084]:part(f,Vector3(0,y,.03),w+.02,.055,.05,post,"enamel")
+			if not t.mats.has("yard_fence"):
+				var mesh := ShaderMaterial.new()
+				mesh.shader=load("res://game/sh/yard_fence.gdshader")
+				t.mats.yard_fence=mesh
+			# Negative U identifies a real metal frame. Use the same
+			# two-sided chain link as the light fences beyond the centre.
+			var a := f*Vector3(-w*.5,.087,.013)
+			var b := f*Vector3(w*.5,.087,.013)
+			var up := U*(h-.15)
+			var tint := Color(col.r,col.g,col.b,(192+clampi(roundi(h*8.),1,31))/255.)
+			t.quad("yard_fence",a,b,b+up,a+up,tint,Rect2(-w,-h+.063,w,h-.15))
 		"panel":
-			part(f,Vector3(0,-.4,0),w+.1,.5,.2,Color("8b867c"),"stone")
+			part(f,Vector3(0,-.4,0),w+.1,.54,.2,Color("8b867c"),"stone")
 			part(f,Vector3(0,.13,0),w,h-.2,.06,col,"paint")
 			part(f,Vector3(0,h-.05,0),w,.05,.09,post,"enamel")
 		"kerb":
@@ -463,15 +741,16 @@ func gate(g: Dictionary) -> void:
 	var f := Transform3D(Basis(U,-float(g.a)),Vector3(g.x,0,g.z))
 	var l := f*Vector3(-w*.5,0,0)
 	var r := f*Vector3(w*.5,0,0)
-	l.y=ground(l)
-	r.y=ground(r)
-	f.origin.y=maxf(l.y,r.y)
 	t.rail(Town.v2(l),Town.v2(r))
 	if t.restoring:return
+	var single := w<=1.65 and kind=="flat"
+	var seats := gate_seat(l,r,single)
+	gate_sill(f,seats,w)
+	f.origin=seats[1]
 	var col := Color(g.c)
 	var post := Color(g.post)
 	var stout := post.v>.55
-	for p in [l,r]:pillar(p,f.basis,h+.1,post,stout)
+	for p in [seats[0],seats[2]]:pillar(p,f.basis,h+.1,post,stout)
 	if kind=="portal":
 		# Rubble-faced arch over the wrought gate at 8A.
 		for s: int in [-1,1]:part(f,Vector3(s*(w*.5+.12),-.5,0),.86,h+.75,.62,post,"stone")
@@ -481,9 +760,13 @@ func gate(g: Dictionary) -> void:
 			q.basis=q.basis*Basis(B,PI*.5-a)
 			part(q,Vector3(0,-.27,0),.66,.54,.58,post.lerp(Color("8a5c46"),.35*(i%2)),"stone")
 	var ww := w-(.42 if stout else .1)
+	if single:
+		var frame := wicket_frame(f,seats,ww,h,post)
+		part(frame,Vector3(0,.067,0),ww-.028,h-.08,.043,col,"steel_wall")
+		return
 	for s: int in [-1,1]:
-		var leaf := f.translated_local(Vector3(s*ww*.25,.1,0))
-		var lw := ww*.5-.03
+		var leaf := gate_plane(f,seats,s,w).translated_local(Vector3(s*ww*.25,.06,0))
+		var lw := ww*.5-.016
 		if kind=="wrought" or kind=="bars" or kind=="portal":
 			for y: float in [.05,.75,h-.25]:part(leaf,Vector3(0,y,0),lw,.045,.04,col,"enamel")
 			if kind!="bars":part(leaf,Vector3(0,.08,0),lw,.66,.02,col,"steel_wall")

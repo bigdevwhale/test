@@ -35,6 +35,31 @@ def cells(size):
     d=nd.distance_transform_edt(padded)[size:size+H,size:size+W,size:size+W]
     return np.clip(.51-d.astype(np.float32)/size,-.636,.5)
 
+def whole(density):
+    """Dissolve crumbs that float free of any bank.
+
+    A few hundred metres of vapour with a hard edge reads as litter beside a
+    kilometre-wide cloud. Neighbours joined across the periodic border count
+    as one, and the towers of the large banks are left exactly as they were.
+    """
+    label,count=nd.label(density>.12)
+    group=np.arange(count+1)
+    def root(i):
+        while group[i]!=i:i=group[i]
+        return i
+    for a,b in ((label[:,0],label[:,-1]),(label[:,:,0],label[:,:,-1])):
+        both=(a>0)&(b>0)
+        for i,j in np.unique(np.stack([a[both],b[both]],1),axis=0):
+            group[root(i)]=root(j)
+    group=np.array([root(i) for i in range(count+1)])
+    label=group[label]
+    size=np.bincount(label.ravel(),minlength=count+1)
+    large=size>=2400
+    large[0]=False
+    print('Banks',int(large.sum()),'of',len(np.unique(group))-1)
+    reach=nd.distance_transform_edt(~np.pad(large[label],((0,0),(6,6),(6,6)),mode='wrap'))[:,6:-6,6:-6]
+    return density*smooth((4.5-reach)/3.)
+
 def cumulus():
     alt=((np.arange(H,dtype=np.float32)+.5)/H)[:,None,None]
     mass=.62*field(5)+.661*field(11)+.34*field(24)+.136*field(54)
@@ -59,10 +84,13 @@ def cumulus():
     # A thin condensation layer keeps the bases nearly level, while small
     # cellular rolls leave pockets of wet, sunlit air underneath.
     rainless=smooth((alt-band+billows*.056)/.112)*smooth((.982-alt)/.116)
-    density=smooth((folded+.049)/.294)*rainless
+    density=whole(smooth((folded+.049)/.294)*rainless)
     for gap in (0.,.14,.28,.62,.86):
         print(f'{gap:.2f} km   cover {(density[int(gap*(H-1))]>.10).mean():.3f}')
     print('Fraction covered viewed vertically',round(float((density.sum(axis=0)>1.8).mean()),3))
+    store(density)
+
+def store(density):
     smooth_density=nd.gaussian_filter(density,sigma=(1.11,1.17,1.17),mode=('constant','wrap','wrap'))
     under=nd.gaussian_filter(density,sigma=(3.19,3.54,3.54),mode=('constant','wrap','wrap'))
     body=smooth_density*.791+under*.209
@@ -74,4 +102,11 @@ def cumulus():
     p.write_bytes(b'VAP1'+struct.pack('<HH',W,H)+blob)
 
 if __name__=='__main__':
-    cumulus()
+    import sys
+    if '--tidy' in sys.argv:
+        # Keep the present sky, only without its loose crumbs.
+        p=Path(__file__).resolve().parents[1]/'data'/'cumulus.bin'
+        a=np.frombuffer(zlib.decompress(p.read_bytes()[8:]),'u1').reshape(H,W,W,2)
+        store(whole(a[...,0].astype(np.float32)/255.))
+    else:
+        cumulus()

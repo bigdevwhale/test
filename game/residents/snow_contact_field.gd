@@ -70,7 +70,7 @@ func begin(cam:Vector3,snow:float)->void:
 		grid.clear()
 		# Use the actual mounted pages, including the outer 2x scale and
 		# chunks straddling a registration seam in the two survey grids.
-		if pages.ready:
+		if pages.ready and state.z>.1:
 			for i in pages.count:
 				var patch:MeshInstance3D=pages.subtiles[i]
 				var side:=patch.transform.basis.x.x
@@ -79,7 +79,7 @@ func begin(cam:Vector3,snow:float)->void:
 				var cell:=Vector2i(((start-org)/(PAGE*side)).round())
 				var step:=.25 if patch.mesh==pages.snow else .5 if patch.mesh==pages.fine else 1.
 				grid[Vector3i(cell.x,cell.y,int(side))]=step*side
-		else:
+		elif not pages.ready:
 			for tile in pack.active:
 				var side:float=pack.active[tile][2]*.01
 				var org:=ORG if side<1.5 else OUTER
@@ -97,15 +97,24 @@ func begin(cam:Vector3,snow:float)->void:
 	elif vertices.size()>MAX_VERTICES:vertices.clear()
 	tiles.clear()
 
+# Dry outer cells mount four 100 m sections, independent of the smaller
+# winter windows. The sign of detail_grid.z distinguishes the two cases.
+func dry_outer(p:Vector2)->float:
+	if state.z>=-.1:return 4.
+	var mid:=OUTER+(((p-OUTER)/200.).floor()+HALF)*200.
+	var gap:=(mid-Vector2(state.x,state.y)).abs()
+	return 1. if maxf(gap.x,gap.y)<100.-state.z+.001 else 4.
+
 func grid_size(p:Vector2)->float:
 	var central:=inner(p)
 	var org:=ORG if central else OUTER
 	var k:=1 if central else 2
 	var relative:=p-org
 	var cell:=Vector2i((relative/(PAGE*k)).floor())
+	if central:cell=cell.min(Vector2i(103,87))
 	var page:float=grid.get(Vector3i(cell.x,cell.y,k),.0)
 	if page>.0:return page
-	if not central:return 4.
+	if not central:return dry_outer(p)
 	var tile:=Vector2i(cell.x>>2,cell.y>>2)
 	if tiles.has(tile):return tiles[tile]
 	var origin:=org+Vector2(tile)*100.
@@ -122,12 +131,15 @@ func road_size(p:Vector2)->float:
 	var central:=inner(p)
 	var org:=ORG if central else OUTER
 	var side:=100. if central else 200.
-	var mid:=org+(((p-org)/side).floor()+HALF)*side
+	var probe:=p.min(END-Vector2.ONE*.001) if central else p
+	var mid:=org+(((probe-org)/side).floor()+HALF)*side
 	if state.z>.1:
 		var to:=(mid-Vector2(state.x,state.y)).abs()
-		if maxf(to.x,to.y)<side*.5+state.z+.001:return .25 if central else .5
-	if not central:return 4.
-	return .5 if center.distance_squared_to(mid)<103.*103. else 2.
+		if maxf(to.x,to.y)<side*.5+state.z+.001:
+			if paged and not grid.is_empty():return grid_size(p)
+			return .25 if central else .5
+	if not central:return dry_outer(p)
+	return (1. if paged else .5) if center.distance_squared_to(mid)<103.*103. else 2.
 
 static func sample_r(tex:Image,uv:Vector2,repeat:bool=false)->float:
 	var w:=tex.get_width()

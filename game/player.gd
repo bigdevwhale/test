@@ -49,6 +49,15 @@ func put(x: float, z: float, y_: float, p := 0.0) -> void:
 	cam.global_transform = Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0)), position + Vector3.UP * 1.66)
 
 func _unhandled_input(e: InputEvent) -> void:
+	if active and outing and e is InputEventJoypadButton and e.pressed:
+		if e.button_index==JOY_BUTTON_Y and outing.mode in ["","car","bus"]:
+			outing.choose("car")
+			get_viewport().set_input_as_handled()
+			return
+		if e.button_index==JOY_BUTTON_BACK and outing.mode in ["car","bus"]:
+			outing.key(KEY_TAB)
+			get_viewport().set_input_as_handled()
+			return
 	if active and outing and outing.mode in ["bike","fish","car"] and e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
 		if outing.mode=="bike":outing.fx.ring()
 		elif outing.mode=="car":outing.fx.horn()

@@ -1,6 +1,6 @@
 extends "res://tests/drive.gd"
 ## Isolated first-person steering study. No city build or saved game.
-## --script res://tests/car_hands_studio.gd -- series_name [frames]
+## --script res://tests/car_hands_studio.gd -- series_name [frames|seasons|door]
 const Hands=preload("res://game/leisure/car_hands.gd")
 const Vehicles=preload("res://game/vehicles.gd")
 var sun:=DirectionalLight3D.new()
@@ -76,10 +76,14 @@ func expose(title:String,angle:float,fov:=68.,aim:=Vector3.ZERO,dt:=.0) -> void:
 	drive.wheel_angle=.558*angle/Hands.LOCK
 	var previous:=hands.phase
 	var elapsed:=hands.clock
+	var rate:=hands.rate
+	var effort:=hands.effort
 	drive.body.pose(drive.body.global_transform,drive,true,.0)
 	# Capture reproducible steering samples independent of GPU render time.
 	hands.phase=previous
 	hands.clock=elapsed
+	hands.rate=rate
+	hands.effort=effort
 	hands.turn(angle,dt)
 	for n in 3:await process_frame
 	await RenderingServer.frame_post_draw
@@ -96,6 +100,7 @@ func run() -> void:
 		push_error("Expected a label")
 		quit(1)
 		return
+	if args.size()>1 and args[1]=="door":prefix="res://build/transport/hands_motion/"
 	DirAccess.make_dir_recursive_absolute(prefix)
 	prefix+=args[0]
 	studio()
@@ -110,7 +115,24 @@ func run() -> void:
 	drive.travelled=16432.
 	base=w.cam.global_transform
 	var column:Vector3=cabin.wheel.position
-	if args.size()>1 and args[1]=="seasons":
+	if args.size()>1 and args[1]=="door":
+		hands.timepiece(14.55)
+		RenderingServer.global_shader_parameter_set("season_mix",Vector4(.0,1.,.0,.0))
+		for p:float in [.62,.67,.735,.78,.812,.84,.86,.88,.90,.925,.947,.965,.98,1.]:
+			w.cam.global_transform=base
+			drive.wheel_angle=.0
+			drive.body.pose(drive.body.global_transform,drive,true,.0)
+			hands.turn(.0,.0)
+			drive.body.door(1.-smoothstep(.64,.94,p),p)
+			w.cam.fov=65.
+			w.cam.look_at(drive.body.to_global(column.lerp(drive.body.rail,.69-.41*smoothstep(.78,.93,p))))
+			for n in 3:await process_frame
+			await RenderingServer.frame_post_draw
+			var image:=root.get_texture().get_image()
+			var dest:=prefix+"_%03d_door.jpg"%roundi(1000.*p)
+			verify(image.save_jpg(dest,.984)==OK,"Save "+dest)
+			number+=1
+	elif args.size()>1 and args[1]=="seasons":
 		hands.timepiece(14.55)
 		RenderingServer.global_shader_parameter_set("season_mix",Vector4(.0,1.,.0,.0))
 		await expose("road",.0)

@@ -23,7 +23,7 @@ func open(models) -> void:
 	gloves.set_shader_parameter("resident_state",source.get_shader_parameter("resident_state"))
 	material = ShaderMaterial.new()
 	material.shader = preload("res://game/sh/keeper_vest.gdshader")
-	for key in ["skin","postures","resident_state","fabric","skins","cloths","span","walk_rows","stand_rows","sit_rows","posture_rows","people","dyes"]:
+	for key in ["skin","postures","resident_state","profiles","fabric","skins","cloths","span","walk_rows","stand_rows","sit_rows","posture_rows","people","dyes"]:
 		material.set_shader_parameter(key,source.get_shader_parameter(key))
 
 

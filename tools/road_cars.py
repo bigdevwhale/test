@@ -81,7 +81,10 @@ class Body(Mesh):
         ratio=(h-self.skirt)/(self.top(z)-self.skirt)
         return coords(self.flare(z)*a*self.inset(ratio),h,self.rounding(z,a)+s*extra)
 
-    def bodywork(self):
+    def deck(self,z0,z1,a):
+        self.patch(self.lid(np.linspace(z0,z1,21)[:,None],a),PAINT,Y)
+
+    def bodywork(self,continuous=False):
         zlist=np.linspace(-self.length,self.length,35 if self.hi else 20)
         n=22 if self.hi else 10
         cuts=[]
@@ -118,7 +121,7 @@ class Body(Mesh):
         a=np.linspace(-1,1,13 if self.hi else 7)[None,:]
         if self.hi:
             for z0,z1 in ((-self.length,self.rear),(self.front,self.length)):
-                self.patch(self.lid(np.linspace(z0,z1,21)[:,None],a),PAINT,Y)
+                self.deck(z0,z1,a)
             for s in (-1,1):
                 band=np.linspace(self.rear,self.front,36)[:,None]
                 strip=s*np.linspace(.946,1.,3)[None,:]
@@ -127,7 +130,7 @@ class Body(Mesh):
         self.box((0,self.skirt-.029,0),(1.263,.084,2*self.length-.419),INNER)
         for end in (-1,1):
             x=np.linspace(-1,1,25 if self.hi else 13)[None,:]
-            v=np.linspace(0,1,8)[:,None]
+            v=t if continuous else np.linspace(0,1,8)[:,None]
             elevation=self.top(end*self.length)
             h=self.skirt+(elevation-self.skirt)*v
             face=self.face(end,x,h)
@@ -225,6 +228,7 @@ class Body(Mesh):
         if callable(y1):y1=y1(u)
         q=self.face(s,lo*(1.-u)+hi*u,y0*(1.-v)+y1*v,extra)
         self.patch(q,c,s*Z)
+        return q
 
     def number_plate(self,s,h):
         p=Z*s*(self.length+.032)+Y*h
@@ -462,7 +466,7 @@ class Approach(Body):
     Keep the four independent wheels, painted pillars, lamps and rear
     indicators. A distant parked car uses no interior or tread geometry.
     """
-    def bodywork(self):
+    def bodywork(self,continuous=False):
         dz=np.linspace(-self.length,self.length,11)
         length=self.length
         r=self.r+.042
@@ -483,10 +487,14 @@ class Approach(Body):
                 strip=self.side(s,zarc+az,yarc)
                 self.patch(np.stack([strip-.001*s*X,strip-.239*s*X]),INNER,s*X)
         a=np.linspace(-1,1,7)[None,:]
-        self.patch(self.lid(dz[:,None],a),PAINT,Y)
+        self.patch(self.lid(z.T if continuous else dz[:,None],a),PAINT,Y)
         for end in (-1,1):
-            y=(self.top(end*self.length)-self.skirt)*np.array([.0,.735,1.])[:,None]+self.skirt
-            self.patch(self.face(end,a,y),PAINT,end*Z)
+            levels=t if continuous else np.array([.0,.735,1.])[:,None]
+            y=(self.top(end*self.length)-self.skirt)*levels+self.skirt
+            face=self.face(end,a,y)
+            self.patch(face,PAINT,end*Z)
+            if continuous:
+                self.patch(np.stack([face[-1],self.lid(self.length*end,a[0])]),PAINT,end*Z)
             self.valance(end,-.724,.724,self.skirt+.021,self.skirt+.122,GASKET,.011,4)
         self.quad(vec(-.66,self.skirt,-1.92),vec(.66,self.skirt,-1.92),
                   vec(.66,self.skirt,1.92),vec(-.66,self.skirt,1.92),INNER,-Y)

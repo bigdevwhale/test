@@ -394,7 +394,7 @@ func bus_stop()->void:
 	if not bus:return
 	p.level=2
 	for s:float in p.transit.stops:
-		if absf(s-2548.16)>.1 and absf(s-2933.84)>.1:continue
+		if s!=bus.trip.stops[2] and s!=bus.trip.stops[3]:continue
 		var point:Vector2=p.transit.stops[s]
 		var along:Vector2=bus.trip.heading(s)
 		var observer:=point+along*8.01-along.orthogonal()*.72
@@ -877,6 +877,20 @@ func run(context)->int:
 				if parts.has("impacts"):await preload("res://tests/impact_film.gd").new().run(self)
 			"guided":
 				if not parts.is_empty():await motor(true)
+	if parts.has("vehicles") or parts.has("board") or parts.has("busride") or parts.has("hail"):
+		var cars=preload("res://tests/vehicle_film.gd").new()
+		if parts.has("vehicles"):await cars.menu(self)
+		if parts.has("board"):
+			await cars.parking(self,Vector2(104.71,647.65),"pickup",16.3)
+			await cars.parking(self,Vector2(178.829,31.508),"classic",18.1,true)
+		if parts.has("hail"):await cars.hail(self)
+		if parts.has("busride"):await cars.bus_trip(self)
+	if parts.has("handling"):
+		await preload("res://tests/drive_film.gd").new().run(self)
+	if parts.has("stories"):
+		var stories=preload("res://tests/street_stories.gd").new()
+		await stories.film(self)
+		test(stories.problems==0,"neighbourhood conversations")
 	print("Street sounds ",p.social.street.events)
 	if visible and parts.is_empty():
 		var heard:Dictionary=p.social.street.events

@@ -23,7 +23,8 @@ func _initialize()->void:
 	var path:=dir+"/sample.json"
 	check(DirAccess.make_dir_absolute(dir)==OK,"unique folder")
 	var data:={"opt":opts,"seen":{"Берег":true},"notes":{"Яблони":true,"Аллея":false},"goal":"Аллея",
-		"pin":{"x":35.25,"z":981.83,"title":"Старая тропинка"},"photo_notes":{"cat":{"x":1.0,"z":24.2,"where":"Фонтан"}}}
+		"pin":{"x":35.25,"z":981.83,"title":"Старая тропинка","radius":2.5,"sx":36.75,"sz":984.25},
+		"stories":{"cat":2.,"bun":1.},"topics":["anna/ch_vase","lida/ch_fish"],"photo_notes":{"cat":{"x":1.0,"z":24.2,"where":"Фонтан"}}}
 	for i in 4:
 		data.opt.hour=i+7.
 		check(Save.write(data,path)==OK,"write %d"%i)
@@ -31,6 +32,8 @@ func _initialize()->void:
 		check(loaded.get("opt",{}).get("hour")==i+7,"read %d"%i)
 		check(loaded.get("notes",{}).keys()==["Яблони","Аллея"],"conversation order")
 		check(loaded.get("pin")==data.pin and loaded.get("photo_notes")==data.photo_notes,"pin and photograph")
+		check(loaded.get("stories")==data.stories,"keep discoveries and unfinished stories")
+		check(loaded.get("topics")==data.topics,"retain the order of recent anecdotes")
 	check(Save.read_one(path+".bak").get("opt",{}).get("hour")==9.,"previous walk")
 	var interrupted:=FileAccess.open(path,FileAccess.WRITE)
 	if interrupted:

@@ -53,11 +53,11 @@ func road_clear(w:Walker,p:Vector2,d:Vector2,lane:=.0) -> bool:
 				var centre := Geometry2D.get_closest_point_to_segment(p,a,b)
 				# Keep both bumpers inside that same verified edge. A blue
 				# driveway or trail can continue past a road's endpoint.
-				gravel = p.distance_to(centre)+WIDTH<=e.w*.5 and \
+				gravel = p.distance_to(centre)+half_width<=e.w*.5 and \
 						axis.distance_squared_to(Geometry2D.get_closest_point_to_segment(axis,a,b))<=1. and \
 						centre.distance_to(a)>=2.85 and centre.distance_to(b)>=2.85
 	if surface.r<.51 and not gravel:return false
-	var side := right(d)*.753
+	var side := right(d)*(track-.021)
 	for point:Vector2 in [p+d*2.85,p-d*2.14,p+side,p-side]:
 		var sample := w.world.on(point.x,point.y)
 		if sample.r<.363 and (not gravel or sample.b<.363):return false
@@ -137,7 +137,7 @@ func safe_exit(w:Walker,d:Vector2) -> Vector3:
 	nearby(w,p,y)
 	var best := INF
 	var result := Vector3.INF
-	# Prefer a footway over asphalt. If the driver door is against a wall
+	# Prefer the driver's side after verifying traffic. If it's against a wall
 	# use the other door, then look beside the rear quarter and bumpers.
 	for delta:Vector2 in [Vector2(-1.567,-.092),Vector2(1.567,-.092),
 			Vector2(-1.638,-1.173),Vector2(1.638,-1.173),
@@ -168,7 +168,7 @@ func safe_exit(w:Walker,d:Vector2) -> Vector3:
 			var distance := v.dot(car.ahead)
 			if distance> -car.half-.783 and distance<car.half+2.81+car.v*1.9:free=false;break
 		if not free:continue
-		var score := w.world.on(q.x,q.y).r*1.481+ray.length()+(.13 if delta.x>0. else .0)
+		var score := w.world.on(q.x,q.y).r*1.481+ray.length()+(1.71 if delta.x>0. else 1.24 if delta.x==.0 else .0)
 		if score>=best:continue
 		best = score
 		result = Vector3(q.x,h,q.y)

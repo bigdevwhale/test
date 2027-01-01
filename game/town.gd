@@ -156,7 +156,8 @@ func quad(mat: String, a: Vector3, b: Vector3, c: Vector3, e: Vector3, col: Colo
 	q.v.append_array([a, b, c, e]); q.n.append_array([n, n, n, n]); q.c.append_array([col, col, col, col]); q.u.append_array([Vector2(uv.position.x, uv.end.y), uv.end, Vector2(uv.end.x, uv.position.y), uv.position])
 	# Actual face extents let the fragment shader round a millimetre-scale
 	# bevel. Curved objects use their own smooth vertex normals.
-	if mat in ["wood","post","planks","larch","stone","paint","enamel","steel","metal","slate","plaster"]:
+	if mat in ["wood","post","planks","larch","stone","paint","enamel","steel","metal","slate","plaster",
+		"pw_rail","pw_deck","pw_bench","pw_granite","pw_stone","pw_iron","ya_cap","ya_metal"]:
 		var size:=uv.size if uv.position==Vector2.ZERO else Vector2.ZERO
 		if q.extent.size()<o:q.extent.resize(o)
 		q.extent.append_array([size,size,size,size])
@@ -302,6 +303,10 @@ func lift(x: float, z: float, level := INF) -> float:
 		best=maxf(best,yashlek.surface(x,z)-g)
 	var key := Vector2i(floori(x/20.),floori(z/20.))
 	for dk in floor_cells.get(key, []):
+		# Concrete garage aprons taper to grade at all three open edges.
+		if dk is Callable:
+			best=maxf(best,dk.call(x,z))
+			continue
 		if dk is Dictionary:
 			if Geometry2D.is_point_in_polygon(Vector2(x,z),dk.poly): best = maxf(best,dk.y-g)
 			continue

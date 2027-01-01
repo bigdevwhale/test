@@ -4,6 +4,44 @@ render_mode cull_disabled;
 global uniform float night;
 #include "neighbourhood.gdshaderinc"
 uniform sampler2D plates : source_color,filter_linear_mipmap,repeat_disable;
+// Only the driven car has unsprung wheel motion. Other instances keep
+// the compact steering/rotation encoding of their traffic batch.
+instance uniform float tyre_track : instance_index(5) = .768;
+instance uniform vec4 tyre_x : instance_index(0) = vec4(0.);
+instance uniform vec4 tyre_y : instance_index(1) = vec4(0.);
+instance uniform vec4 tyre_origin : instance_index(2) = vec4(0.);
+instance uniform vec4 tyre_stroke : instance_index(3) = vec4(0.);
+instance uniform vec4 tyre_roll : instance_index(4) = vec4(0.);
+#include "car_damage.gdshaderinc"
+#include "car_scratch.gdshaderinc"
+vec4 enamel_wear(vec3 p,int row,vec4 size,out vec2 surface) {
+	vec4 result=vec4(0.);
+	surface=vec2(0.,.6);
+	for(int i=0;i<int(size.w);i++) {
+		vec4 hit=damage_data(row,4+i*2);
+		bool across=hit.x<1.5;
+		float normal=(across?p.x:p.z)*(1.-2.*mod(hit.x,2.));
+		if(normal<(across?size.y:size.x)-.32) continue;
+		vec4 chip=damage_data(row,5+i*2);
+		float seed=chip.a<0.?-1.-chip.a:chip.a;
+		vec2 q=vec2((across?p.z:p.x)-hit.y,p.y-crease_height(hit,size,seed));
+		float y=hit.x==2. && abs(hit.y)<.241?.036+.069*hit.w:.047+.105*hit.w;
+		q/=vec2(.108+.181*hit.w+.225*hit.w*hit.w,y);
+		if(abs(q.x)>1. || abs(q.y)>1.45) continue;
+		chip.a=chip.a<0.?0.:.57+.43*hit.w;
+		vec2 finish;
+		vec4 sample_paint=paint_scratch(q,seed,hit.w,chip,finish);
+		if(sample_paint.a>result.a) {
+			result=sample_paint;
+			surface=finish;
+		}
+	}
+	return result;
+}
+
+varying flat int scar;
+varying flat vec4 dimensions;
+varying flat vec4 light_damage;
 varying vec3 enamel;
 varying vec3 body;
 varying flat float drive;
@@ -13,7 +51,18 @@ varying vec3 wheel;
 varying vec3 local_n;
 
 void vertex() {
-	enamel = INSTANCE_CUSTOM.rgb;
+	enamel = vehicle_paint(INSTANCE_CUSTOM.rgb);
+	int row=damage_row(INSTANCE_CUSTOM.rgb);
+	scar=-1;
+	dimensions=vec4(0.);
+	light_damage=vec4(0.);
+	if(row>=0 && row<textureSize(damage_table,0).y) {
+		light_damage=damage_data(row,2);
+		if(INSTANCE_CUSTOM.g>=0.) {
+			scar=row;
+			dimensions=damage_data(row,3);
+		}
+	}
 	float speed=fract(INSTANCE_CUSTOM.a);
 	serial=mod(floor(INSTANCE_CUSTOM.a),64.);
 	drive = floor(speed*8.);
@@ -43,20 +92,42 @@ void vertex() {
 		VERTEX+=vec3(sweep.x-rest.x,.0,.0)+along*(sweep.y-rest.y);
 	} else if (abs(UV2.x)>.7 && abs(UV2.y)>.25) {
 		vec2 axle=vec2(abs(UV2.y),UV2.x);
-		float offset=drive>2.5?1.131:.774;
+		bool independent=tyre_origin.w>.5;
+		int corner=(UV2.x>.7?0:2)+(VERTEX.x>0.?0:1);
+		float offset=independent?tyre_track:(drive>2.5?1.131:.774);
 		wheel=vec3((VERTEX.yz-axle)/axle.x,abs(VERTEX.x)-offset);
 		if (UV2.y>.25) {
-			float angle=fract(speed*512.)*6.2831853;
+			float angle=independent?tyre_roll[corner]:fract(speed*512.)*6.2831853;
 			mat2 spin=mat2(vec2(cos(angle),sin(angle)),vec2(-sin(angle),cos(angle)));
 			VERTEX.yz=spin*(VERTEX.yz-axle)+axle;
 			NORMAL.yz=spin*NORMAL.yz;
 		}
+		if(independent){
+			// A loaded radial tyre has a short, flat contact patch even as
+			// the tread rotates. Deform its lower sidewall before steering.
+			float hub=sign(VERTEX.x)*offset;
+			float stroke=tyre_origin.y+tyre_x.y*hub+tyre_y.y*tyre_stroke[corner]+cross(tyre_x.xyz,tyre_y.xyz).y*UV2.x;
+			float load=clamp(.0044+.038*stroke,.0016,.008);
+			VERTEX.y=max(.0,VERTEX.y-load);
+			float wall=VERTEX.x-hub;
+			float bulge=(1.-smoothstep(.012,.077,VERTEX.y))*smoothstep(.044,.109,abs(wall));
+			VERTEX.x+=sign(wall)*bulge*load*.52;
+		}
 		if (UV2.x>.7 && drive>.5) {
+			if(independent)steer=corner==0?tyre_x.w:tyre_y.w;
 			mat2 yaw=mat2(vec2(cos(steer),-sin(steer)),vec2(sin(steer),cos(steer)));
 			vec2 pivot=vec2(sign(VERTEX.x)*offset,UV2.x);
 			VERTEX.xz=yaw*(VERTEX.xz-pivot)+pivot;
 			NORMAL.xz=yaw*NORMAL.xz;
 		}
+		if(independent){
+			mat3 road=mat3(tyre_x.xyz,tyre_y.xyz,cross(tyre_x.xyz,tyre_y.xyz));
+			VERTEX.y+=tyre_stroke[corner];
+			VERTEX=tyre_origin.xyz+road*VERTEX;
+			NORMAL=road*NORMAL;
+		}
+	} else if (scar>=0) {
+		dent_body(VERTEX,NORMAL,scar,dimensions);
 	}
 }
 
@@ -132,6 +203,16 @@ void fragment() {
 		SPECULAR=.267;
 		CLEARCOAT=(.62+.20*wet)*(1.-snow);
 		CLEARCOAT_ROUGHNESS=.085-.03*wet+.42*dust;
+		if(scar>=0 && close>.0) {
+			vec2 finish;
+			vec4 chip=enamel_wear(body,scar,dimensions,finish);
+			float wear=chip.a*close*(1.-snow);
+			ALBEDO=mix(ALBEDO,chip.rgb,wear);
+			CLEARCOAT*=1.-wear;
+			ROUGHNESS=mix(ROUGHNESS,finish.y,wear);
+			METALLIC=mix(METALLIC,finish.x,wear);
+			EMISSION*=1.-.6*wear;
+		}
 	} else if (kind < .4) {
 		// Distant glazing on the reduced silhouettes. It has no cabin behind it,
 		// so the dark interior, the thin reflection and the frost of
@@ -184,6 +265,14 @@ void fragment() {
 		ALBEDO=base*mix(1.,wear,close)*(.881-.164*wet);
 		ROUGHNESS=.827-.389*wet;
 		SPECULAR=.225;
+	}
+	if(kind>=.6 && kind<.85 && abs(body.z)>1.24) {
+		float broken=body.z>0.?(body.x>0.?light_damage.x:light_damage.y)
+			:(body.x>0.?light_damage.z:light_damage.w);
+		float chip=weather_seed(floor(vec2(body.x+body.z*.39,body.y)*58.));
+		EMISSION*=1.-broken*(.78+.22*chip);
+		ALBEDO*=1.-broken*(.33+.46*chip);
+		ROUGHNESS+=.29*broken;
 	}
 	// Coverage samples can lie just outside a tiny chrome triangle.
 	ALBEDO=clamp(ALBEDO,vec3(.0),vec3(1.));

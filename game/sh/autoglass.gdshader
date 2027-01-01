@@ -6,6 +6,9 @@ global uniform float night;
 uniform sampler2D depth_tex : hint_depth_texture,filter_nearest,repeat_disable;
 uniform sampler2D screen_tex : hint_screen_texture,filter_linear_mipmap,repeat_disable;
 #include "reflection.gdshaderinc"
+#include "car_damage.gdshaderinc"
+#include "car_cracks.gdshaderinc"
+varying flat vec4 fracture;
 uniform bool reflections=true;
 varying vec3 local;
 varying float drive;
@@ -29,9 +32,28 @@ void vertex(){
 		VERTEX.xz=pivot+hinge*(VERTEX.xz-pivot);
 		NORMAL.xz=hinge*NORMAL.xz;
 	}
+	fracture=vec4(.0);
+	if(INSTANCE_CUSTOM.r<.0) {
+		int row=damage_row(INSTANCE_CUSTOM.rgb);
+		ivec2 shape=textureSize(damage_table,0);
+		if(row>=0 && row<shape.y && shape.x>=2) {
+			if(COLOR.a>.77) {
+				// The lamp covers follow the recessed metal cups, including
+				// on player cars where only the body is deformed on the CPU.
+				if(shape.x>=4) dent_body(VERTEX,NORMAL,row,damage_data(row,3));
+			} else {
+				vec4 load=damage_glass(INSTANCE_CUSTOM.rgb);
+				if(any(greaterThan(load,vec4(.0)))) {
+					float half_length=shape.x>=4?damage_data(row,3).x:0.;
+					fracture.w=mod(floor(INSTANCE_CUSTOM.a),64.);
+					fracture.xyz=glass_hit(VERTEX,NORMAL,load,damage_focus(INSTANCE_CUSTOM.rgb),half_length,COLOR.a);
+				}
+			}
+		}
+	}
 	local=VERTEX;
 	drive=floor(fract(INSTANCE_CUSTOM.a)*8.);
-	seed=dot(INSTANCE_CUSTOM.rgb,vec3(9.7,17.3,3.8));
+	seed=dot(vehicle_paint(INSTANCE_CUSTOM.rgb),vec3(9.7,17.3,3.8));
 }
 void fragment(){
 	float dist=length(VERTEX);
@@ -85,4 +107,11 @@ void fragment(){
 	SPECULAR=lamp?.166:.229;
 	ROUGHNESS=(lamp?.241:.159)+frost*.234+.044*drops.z;
 	METALLIC=.0;
+	if(fracture.x>.0 && !lamp && dist<24.) {
+		vec2 cut=glass_split(fracture.xyz,UV,local.z,fracture.w)*(1.-smoothstep(13.,24.,dist));
+		ALBEDO=mix(ALBEDO,vec3(.009,.016,.024),cut.y);
+		EMISSION=EMISSION*(1.-cut.y)+cut.x*vec3(.84,.927,.986)*(1.11-.909*night);
+		ALPHA=mix(ALPHA,.965,.9*cut.y);
+		ROUGHNESS=mix(ROUGHNESS,.327,cut.y);
+	}
 }

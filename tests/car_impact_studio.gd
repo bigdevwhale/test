@@ -143,6 +143,7 @@ func prepare(s:String)->void:
 	drive.force_exit(w)
 	line.fleet.clear()
 	line.shocks.clear()
+	line.damage.clear()
 	line.clearances.clear()
 	line.accumulator=.13
 	line.decided=0

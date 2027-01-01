@@ -30,6 +30,9 @@ var transition:Tween
 var save_in:=.0
 var scroll:ScrollContainer
 var y_scroll:=0
+var books:Array[Button]=[]
+var pad:=false
+var page_hint:Label
 
 func setup(context,lib:Shelf,at_map:=false)->void:
 	preparing=at_map
@@ -45,9 +48,9 @@ func setup(context,lib:Shelf,at_map:=false)->void:
 	var veil:=GradientTexture2D.new()
 	veil.gradient=Gradient.new()
 	veil.gradient.offsets=PackedFloat32Array([0.,.39,1.])
-	veil.gradient.colors=PackedColorArray([Color("05111a14"),Color("08151b36"),Color("0a161c94")])
+	veil.gradient.colors=PackedColorArray([Color("261b17"),Color("1e151236"),Color("1f171494")])
 	if preparing:
-		veil.gradient.colors=PackedColorArray([Color("05111aab"),Color("08151bc4"),Color("0a161cce")])
+		veil.gradient.colors=PackedColorArray([Color("261b17"),Color("1e1512c4"),Color("1f1714ce")])
 	shade.texture=veil
 	shade.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	shade.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -76,6 +79,8 @@ func _process(dt:float)->void:
 			if status:status.text=message
 
 func redraw()->void:
+	books.clear()
+	page_hint=null
 	if is_instance_valid(sheet):
 		if is_instance_valid(scroll):y_scroll=scroll.scroll_vertical
 		sheet.hide()
@@ -87,7 +92,7 @@ func redraw()->void:
 	add_child(sheet)
 	sheet.size=Vector2(812.,1000.)
 	place()
-	var base:=UI.panel(sheet,Vector2.ZERO,sheet.size,UI.fill(Color("0c1a23f8"),26,UI.EDGE,1,24))
+	var base:=UI.panel(sheet,Vector2.ZERO,sheet.size,UI.fill(Color("271c18f8"),26,UI.EDGE,1,24))
 	Kit.button(base,"",739,15,54,49,close,"close","ghost","Вернуться к карте  ·  R или Esc" if preparing else "Закрыть книгу  ·  R или Esc")
 	if shelf:
 		collection(base)
@@ -102,8 +107,8 @@ func document(base:Control)->void:
 	Kit.button(base,"A−",489,15,65,49,change.bind(-2),"","","Уменьшить шрифт",18).disabled=library.pt<=19
 	Kit.button(base,"A+",559,15,65,49,change.bind(2),"","","Увеличить шрифт",22).disabled=library.pt>=39
 	Kit.button(base,"",641,15,63,49,toggle_light,"sun" if night else "moon","active" if night else "","Дневной режим" if night else "Вечерний режим")
-	var paper:=Color("232c30") if night else Color("f6efdb")
-	var shade:=Color("94a8ae") if night else Color("796349")
+	var paper:=Color("302b29") if night else Color("f6efdb")
+	var shade:=Color("aea69e") if night else Color("796349")
 	var ink:=Color("eae7d5") if night else Color("45372b")
 	var body:=UI.panel(base,Vector2(19.,79.),Vector2(774.,826.),UI.fill(paper,12))
 	for j in 17:
@@ -125,8 +130,9 @@ func document(base:Control)->void:
 	foot.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	back=Kit.button(base,"",20,924,79,56,turn.bind(-1),"prev","","Назад  ·  ←")
 	forward=Kit.button(base,"",711,924,81,56,turn.bind(1),"next","gold","Дальше  ·  →")
-	var label:=UI.text(base,"Листайте колёсиком или стрелками",132,924,16,UI.SECONDARY,500,550.)
-	label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	page_hint=UI.text(base,"",132,924,16,UI.SECONDARY,500,550.)
+	page_hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	show_controls(pad)
 	tracker=Control.new()
 	tracker.position=Vector2(130.,949.)
 	tracker.size=Vector2(552.,28.)
@@ -210,6 +216,7 @@ func collection(base:Control)->void:
 	scroll.position=Vector2(31.,308.)
 	scroll.size=Vector2(750.,578.)
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus=true
 	base.add_child(scroll)
 	var area:=Control.new()
 	area.custom_minimum_size=Vector2(721.,library.index.size()*112.)
@@ -219,7 +226,8 @@ func collection(base:Control)->void:
 		var y:=i*112.
 		var id:String=item.id
 		var b:=Kit.button(area,"",11,y,622,99,resume_book.bind(id),"","active" if id==library.current else "")
-		var swatch:Color=[Color("ad6446"),Color("36776f"),Color("455d89"),Color("9d7450"),Color("6d506c")][absi(id.hash())%5]
+		books.append(b)
+		var swatch:Color=[Color("ad6446"),Color("36776f"),Color("a34d2e"),Color("9d7450"),Color("6d506c")][absi(id.hash())%5]
 		var cover:=UI.panel(b,Vector2(17,15),Vector2(52.,68.),UI.fill(swatch,5,Color("ffffff38")))
 		UI.line(cover,Vector2(5.,1.),Vector2(1.,66.),Color("00000033"))
 		Icon.create(cover,"book",Vector2(28.,33.),24.,Color("f8edd3"))
@@ -232,7 +240,8 @@ func collection(base:Control)->void:
 			var action:=Kit.button(area,"",645,y+15,70,68,remove_book.bind(id),"trash","ghost","Убрать копию с полки")
 			action.name="item_"+id
 		i+=1
-	scroll.set_deferred("scroll_vertical",y_scroll)
+	if pad:select_book(0)
+	else:scroll.set_deferred("scroll_vertical",y_scroll)
 	UI.line(base,Vector2(42.,900.),Vector2(728.,1.),UI.EDGE)
 	status=Kit.notice(base,"Можно перетащить файл в это окно. На полке сохраняется только текст книги без иллюстраций." if message.is_empty() else message,42,903,727.,82.,18)
 	if message!="":status.add_theme_color_override("font_color",UI.GOLD)
@@ -308,8 +317,46 @@ func select_path(path:String)->void:
 func import_file(path:String)->Dictionary:
 	return Codec.new().content(path)
 
+func show_controls(gamepad:bool)->void:
+	pad=gamepad
+	if page_hint:
+		page_hint.text="LB / RB   Листать     X   Полка     B   Назад" if pad else "Листайте колёсиком или стрелками"
+
+func select_book(delta:int)->void:
+	if books.is_empty():return
+	var index:=books.find(get_viewport().gui_get_focus_owner())
+	if index<0:index=library.index.find(library.record(library.current))
+	books[posmod(maxi(index,0)+delta,books.size())].grab_focus()
+
+func pad_button(button:JoyButton)->void:
+	match button:
+		JOY_BUTTON_B:
+			if shelf and not preparing:toggle()
+			else:close()
+		JOY_BUTTON_START:close()
+		JOY_BUTTON_X:toggle()
+		JOY_BUTTON_A:
+			if shelf:
+				select_book(0)
+				var index:=books.find(get_viewport().gui_get_focus_owner())
+				if index>=0:resume_book(library.index[index].id)
+			else:turn(1)
+		JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP:
+			if shelf:select_book(-1)
+			else:turn(-1)
+		JOY_BUTTON_RIGHT_SHOULDER,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_DOWN:
+			if shelf:select_book(1)
+			else:turn(1)
+		_:return
+	get_viewport().set_input_as_handled()
+
 func _input(e:InputEvent)->void:
 	if not is_visible_in_tree() or file_shown:return
+	if e is InputEventJoypadButton:
+		if not pad:show_controls(true)
+		if e.pressed:pad_button(e.button_index)
+		return
+	if pad and (e is InputEventKey or e is InputEventMouseButton):show_controls(false)
 	if e is InputEventMouseButton and e.pressed and not shelf:
 		if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			turn(1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)

@@ -1,16 +1,16 @@
 extends RefCounted
 ## Shared typography and palette for the map, pause screen and postcards.
 const FAMILY:=preload("res://tex/Onest.ttf")
-const INK:=Color("f2f7f6")
-const SECONDARY:=Color("a7bbc3")
-const MUTED:=Color("839fa9")
-const GOLD:=Color("ffcc72")
-const SEA:=Color("79ddc4")
-const NIGHT:=Color("0c1922")
-const BASE:=Color("11232e")
-const TILE:=Color("1a313e")
-const EDGE:=Color("304552")
-const SELECTED:=Color("244245")
+const INK:=Color("f5f6f7")
+const SECONDARY:=Color("d9dcdf")
+const MUTED:=Color("adb2b7")
+const GOLD:=Color("dfe2e5")
+const SEA:=Color("e6e9eb")
+const NIGHT:=Color("1c1f22")
+const BASE:=Color("2c3034")
+const TILE:=Color("3d4247")
+const EDGE:=Color("5b6269")
+const SELECTED:=Color("565e66")
 static var faces:Dictionary={}
 
 static func font(weight:=500)->FontVariation:
@@ -30,12 +30,12 @@ static func fill(bg:Color,radius:=10,border:=Color.TRANSPARENT,thickness:=1,shad
 	st.border_color=border
 	st.anti_aliasing=true
 	if shadow>0:
-		st.shadow_color=Color("030b1159")
+		st.shadow_color=Color("0c0e1059")
 		st.shadow_size=shadow
 		st.shadow_offset=Vector2(1,shadow*.35)
 	return st
 
-static func panel(parent:Control,p:Vector2,s:Vector2,style:StyleBoxFlat)->Panel:
+static func panel(parent:Control,p:Vector2,s:Vector2,style:StyleBox)->Panel:
 	var c:=Panel.new()
 	c.position=p
 	c.size=s

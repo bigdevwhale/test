@@ -174,8 +174,14 @@ func _layout(t:Pitch)->void:
 			corners=[Vector2(-1.11,1.12),Vector2(-1.823,2.89),Vector2(-1.876,6.66),
 				Vector2(-.47,7.17),Vector2(-.12,4.27),Vector2(-.227,2.135)]
 		"honey":
-			corners=[Vector2(-.878,.764),Vector2(-.822,-1.89),Vector2(-2.123,-2.16),
-				Vector2(-2.203,3.639),Vector2(-1.165,3.593),Vector2(-.667,2.111)]
+			# The first counter shares the aisle with another gathering.
+			# Stay by the table until the path opens beyond the queue.
+			if t.id==6:
+				corners=[Vector2(-.689,.754),Vector2(-.695,-1.92),Vector2(-1.443,-2.16),
+					Vector2(-1.459,1.94),Vector2(-2.203,3.639),Vector2(-1.165,3.593),Vector2(-.667,2.111)]
+			else:
+				corners=[Vector2(-.878,.764),Vector2(-.822,-1.89),Vector2(-2.123,-2.16),
+					Vector2(-2.203,3.639),Vector2(-1.165,3.593),Vector2(-.667,2.111)]
 		_:
 			corners=[Vector2(-1.059,.746),Vector2(-1.394,-2.17),Vector2(-2.03,-4.609),
 				Vector2(-3.354,-4.21),Vector2(-3.341,.651),Vector2(-2.576,2.66),

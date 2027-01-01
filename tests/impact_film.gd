@@ -31,6 +31,9 @@ func run(f)->void:
 		var axis:=Vector3(-sin(car.heading),.0,-cos(car.heading))
 		var right:=axis.cross(Vector3.UP)
 		var distance:=.0
+		var direction:=Vector2.ZERO
+		var along:=.0
+		var impulse:=.0
 		var spring:=.0
 		var passenger:=.0
 		var felt:=.0
@@ -56,6 +59,11 @@ func run(f)->void:
 			if not car.hit.is_empty() and touch<0:
 				touch=i
 				other=int(car.hit.other)
+				if car.hit.has("other_delta"):
+					var change:Vector2=car.hit.other_delta
+					var velocity:Vector2=car.hit.other_velocity+change
+					direction=velocity.normalized()
+					impulse=change.length()
 				print("CONTACT ",label," ",touch," ",car.hit.kind," speed ",car.hit.closing," other ",other," expected ",q.other," door ",car.hit.door," at ",car.hit.point)
 				f.test(car.hit.kind==q.kind and other==q.other,"target "+label)
 				if label in ["car","side","rear"]:f.test(car.hit.door==(label=="side"),"contact face "+label)
@@ -64,14 +72,18 @@ func run(f)->void:
 			for body in streets.shocks.values():
 				if touch<0 or (body.stall>=0 and body.stall!=car.hit.stall) or (body.actor and body.actor.index!=other):continue
 				who=true
-				distance=maxf(distance,body.travel.length())
+				# The lane follower already includes the forward velocity and
+				# backwards roll. travel is only the remaining lane offset.
+				var move:Vector2=body.position-Town.v2(body.original.origin)
+				distance=maxf(distance,move.length())
+				if i-touch<=12:along=maxf(along,move.dot(direction))
 				spring=maxf(spring,body.spring.length())
 				passenger=maxf(passenger,body.seat().length())
 		f.end()
-		print("IMPACT ",label," first ",touch," shocks ",car.feedback.shocks-before," displaced ",distance," rotation ",rad_to_deg(spring)," seat ",passenger," player ",felt," glances ",f.p.social.traffic.glances-count_glances," replies ",f.p.social.traffic.remarks-count_replies)
+		print("IMPACT ",label," first ",touch," shocks ",car.feedback.shocks-before," displaced ",distance," early travel ",along," delta v ",impulse," rotation ",rad_to_deg(spring)," seat ",passenger," player ",felt," glances ",f.p.social.traffic.glances-count_glances," replies ",f.p.social.traffic.remarks-count_replies)
 		f.test(touch>0 and car.feedback.shocks>before and felt>.0001,"collision feedback "+label)
 		if label in ["side","car","rear","parked"]:
-			f.test(who and distance>.014 and spring>.001,"response of hit car "+label)
+			f.test(who and distance>.15 and along>.08 and impulse>1. and spring>.001,"response of hit car "+label)
 			if label!="parked":f.test(passenger>.002,"seat recoil "+label)
 		g.outing.reset()
 		await f.wait_frames(5)

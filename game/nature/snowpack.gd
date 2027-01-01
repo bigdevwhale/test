@@ -2,6 +2,8 @@ extends RefCounted
 ## The two existing ground grids keep their original coarse and distant
 ## meshes. Only tiles on which the observer can resolve a pile at a curb get
 ## a more finely tessellated copy. No mesh generation during a season change.
+const INNER := Vector2(-1100.,-1250.)
+const OUTER := Vector2(-3100.,-1850.)
 var pages:=preload("res://game/nature/ground_pages.gd").new()
 var registered:=[{},{}]
 var active:={}
@@ -23,28 +25,40 @@ func textures(target: Dictionary) -> void:
 
 func register(tile:MeshInstance3D,outer:bool) -> void:
 	var side:=200. if outer else 100.
-	var key:=(Vector2(tile.position.x,tile.position.z)/side).round()
+	var origin := OUTER if outer else INNER
+	var key:=((Vector2(tile.position.x,tile.position.z)-origin)/side).round()
 	registered[int(outer)][key]=[tile,tile.mesh,side]
 
 func around(coordinates:Vector2,coverage:float,level:int)->void:
 	marks.update(coordinates,coverage)
 	var radius:=([0.,21.,29.][level] as float) if coverage>.029 else 0.
+	# A negative radius selects close, dry tiles of the 4 m outer survey.
+	# Keep the rest of the map and its shadow pass at the usual resolution.
+	if pages.ready and radius==.0:
+		var rim := (coordinates-INNER).min(Vector2(1500.,950.)-coordinates)
+		if minf(rim.x,rim.y)<75.:radius=-75.
 	var eye:=coordinates.snapped(Vector2(4,4)) if radius>.0 else Vector2.ZERO
+	if radius<.0:eye=OUTER+(coordinates-OUTER).snapped(Vector2(50,50))
 	var settings:=Vector4(eye.x,eye.y,radius,float(level))
 	if settings==state:return
 	state=settings
+	# Fractional quality flags the full-terrain benchmark's unsplit meshes.
+	# Normal quality levels and all material thresholds remain unchanged.
+	if not pages.ready:settings.w+=.125
 	RenderingServer.global_shader_parameter_set("detail_grid",settings)
 	pages.reset()
 	var visible_tiles:={}
-	if radius>.0:
+	if radius!=.0:
 		for grid in 2:
+			if not grid and radius<.0:continue
 			var side:=200. if grid else 100.
-			var key:=(eye/side).floor()
+			var local:=eye-(OUTER if grid else INNER)
+			var key:=(local/side).floor()
 			for j in range(-1,2):
 				for i in range(-1,2):
 					var candidate:=key+Vector2(i,j)
-					var dx:=eye-(candidate+.5*Vector2.ONE)*side
-					if maxf(absf(dx.x),absf(dx.y))>side*.5+radius:continue
+					var dx:=local-(candidate+.5*Vector2.ONE)*side
+					if maxf(absf(dx.x),absf(dx.y))>side*.5+absf(radius):continue
 					var row:Array=registered[grid].get(candidate,[])
 					if row.is_empty():continue
 					var cell:MeshInstance3D=row[0]

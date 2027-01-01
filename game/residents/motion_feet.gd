@@ -19,6 +19,8 @@ class Sole:
 	var desired:=Vector2.ZERO
 	var aim:=.0
 	var held:=false
+	var last_phase:=.0
+	var lift_off:=.0
 	var bias:=Vector2.ZERO
 	var turn:=.0
 	var roll:=.0
@@ -37,6 +39,8 @@ class Sole:
 	var probe_axis:=Vector2.ZERO
 	var sample_level:=.0
 	var slope:=.0
+	var crossfall:=.0
+	var bank:=.0
 	var warm:=.0
 
 class Track:
@@ -50,13 +54,21 @@ class Track:
 	var check_in:=.0
 	var moving:=.0
 	var run:=.0
+	var speed:=.0
+	var drive:=.0
+	var turn_rate:=.0
+	var spin:=.0
 	var phase:=.0
 	var rest:=false
 	var shifting:Sole
 	var start:=Vector2.ZERO
 	var turn:=.0
+	var target:=Vector2.ZERO
+	var heading:=.0
 	var elapsed:=.0
 	var duration:=.0
+	var settling:=false
+	var support:=.0
 	var bottom:=.0
 
 var table:=PackedFloat32Array()
@@ -76,6 +88,46 @@ var ground
 var incline:=.0
 var shape:=Vector3.ZERO
 
+func fit_standing(skin:Image,ankles:PackedVector3Array,walk:int,stand:int,sit:int)->void:
+	# Some bind soles slope from the ball to a raised heel. Use the
+	# measured support curve to find the inclination at which the middle
+	# of the tread sits lowest. Only fit the idle rows, once at load.
+	for i in ankles.size()/9:
+		var centre:=ankles[9*i+8].y
+		var first:=i*CURLS*LEVELS+8
+		var best:=table[first]
+		var pitch:=.0
+		var drop:=.0
+		for q in range(1,7):
+			var angle:=-.06*q
+			var level:=table[first-q]-centre*sin(angle)
+			if level<best:
+				best=level
+				pitch=angle
+				drop=table[first-q]-table[first]
+		if pitch>-.08:continue
+		var c:=cos(pitch)
+		var s:=sin(pitch)
+		var start:=i*(walk+stand+sit+4)+walk+1
+		for row in range(start,start+stand+1):
+			# Carry the skeleton down as one unit. Rotate both shoe bones
+			# around the ankle so the ankle and toe joints stay connected.
+			for bone in 21:
+				var y:=skin.get_pixel(3*bone+1,row)
+				y.a+=drop
+				skin.set_pixel(3*bone+1,row,y)
+			for side in 2:
+				var ankle:=ankles[9*i+4*side+2]
+				var foot:=3*(11+side*8)
+				for x in range(foot,foot+6):
+					var v:=skin.get_pixel(x,row)
+					var by:=v.g*c+v.b*s
+					var bz:=v.b*c-v.g*s
+					v.a+=(v.g-by)*ankle.y+(v.b-bz)*ankle.z
+					v.g=by
+					v.b=bz
+					skin.set_pixel(x,row,v)
+
 func begin()->void:
 	var spare:=previous
 	previous=current
@@ -92,6 +144,7 @@ func prepare(transform:Transform3D,index:int,who:int,action:Dictionary,nearby:bo
 	size=transform.basis.y.length()
 	yaw=atan2(transform.basis.z.x,transform.basis.z.z)
 	position=Vector2(transform.origin.x,transform.origin.z)
+	var speed:=float(action.get("speed",pace*lerpf(1.23,2.95,run)))
 	active=previous.get(who)
 	fresh=not active or active.person!=person or active.previous.distance_squared_to(transform.origin)>.84
 	if fresh:
@@ -99,6 +152,7 @@ func prepare(transform:Transform3D,index:int,who:int,action:Dictionary,nearby:bo
 		active.person=person
 		active.moving=pace
 		active.run=run
+		active.speed=speed
 		active.previous=transform.origin
 		active.facing=yaw
 		active.bottom=transform.origin.y
@@ -107,6 +161,16 @@ func prepare(transform:Transform3D,index:int,who:int,action:Dictionary,nearby:bo
 		# stop even when navigation supplied a binary movement weight.
 		active.moving=move_toward(active.moving,pace,dt*5.74)
 		active.run=move_toward(active.run,run,dt*4.85)
+		# Measure the actual root, including a change of heading at a path
+		# end. Crossing -PI/+PI must not reverse the lead shoulder.
+		var rate:=clampf(angle_difference(active.facing,yaw)/dt,-4.8,4.8)
+		active.turn_rate=lerpf(active.turn_rate,rate,1.-exp(-dt*17.))
+		active.spin=clampf(active.turn_rate*.363,-1.,1.)*(1.-smoothstep(.06,.9,active.moving))
+		# A jogger can accelerate from a walk at full movement weight.
+		# Measure the change in metres per second.
+		var push:=clampf((speed-active.speed)/dt*.224,-1.,1.)
+		active.speed=speed
+		active.drive=lerpf(active.drive,push,1.-exp(-dt*10.4))
 	if fresh or pace>.0001 or active.moving<.0001:active.phase=phase
 	if who!=-1:current[who]=active
 	return active
@@ -179,15 +243,36 @@ func sample(m,foot:Sole,side:int,phase:float)->void:
 	var placed:=world*at
 	foot.desired=Vector2(placed.x,placed.z)-Vector2(sin(foot.aim),cos(foot.aim))*(foot.roll*size)
 	var off:=lerpf(WALK_OFF,RUN_OFF,active.run)
-	var touch:=phase<=off
+	# The walk has a longer support phase than the run. During braking
+	# its advancing cutoff must never catch and re-plant a foot already
+	# in flight behind the hips. Re-arm contact on the next heel strike.
+	if fresh or phase<foot.last_phase-.5 or active.rest:
+		foot.lift_off=off
+	else:
+		foot.lift_off=minf(foot.lift_off,off)
+	foot.last_phase=phase
+	var release_early:=off-foot.lift_off
+	off=foot.lift_off
+	# The leading heel catches a slowing runner before the next complete
+	# stride. Once it touches, keep it under load through the phase wrap.
+	var braking:=smoothstep(.035,.38,-active.drive)
+	var landing:=1.-.089*braking*(1.-smoothstep(.15,.55,active.run))
+	var touch:=phase<=off or phase>=landing or (phase>.89 and foot.held and not fresh)
 	var partial:=active.moving<.999 or (active.run>.001 and active.run<.999)
 	foot.elevation=at.y
-	if partial:
+	if partial or release_early>.001 or (phase>.81 and (landing<.999 or touch)):
 		var bottom:=height(foot.pitch,foot.toe)
 		# Both feet stay in the air during a true running flight. During
 		# a crossfade, keep the low shoe on the ground until lift-off.
 		var press:=1.-smoothstep(off-.019,off+.044,phase)
+		if phase>.81:
+			if touch:press=1.
+			elif landing<.999:press=maxf(press,smoothstep(landing-.081,landing,phase))
 		foot.elevation=lerpf(maxf(at.y,bottom),bottom,press)
+		if release_early>.0:
+			var toe_clearance:=smoothstep(.0,.11,release_early)*smoothstep(off,off+.087,phase)
+			toe_clearance*=1.-smoothstep(.543,.69,phase)
+			foot.elevation=maxf(foot.elevation,bottom+.033*toe_clearance*active.moving)
 	if fresh:
 		foot.origin=foot.desired
 		foot.heading=foot.aim
@@ -202,7 +287,7 @@ func sample(m,foot:Sole,side:int,phase:float)->void:
 			foot.heading=foot.aim
 		# A turn too tight for a planted foot must pivot on the ball,
 		# rather than stretching an ankle away from its shin.
-		foot.bias=(foot.origin-foot.desired).limit_length(.187*size)
+		foot.bias=(foot.origin-foot.desired).limit_length((.187+.177*braking)*size)
 		foot.turn=clampf(angle_difference(foot.aim,foot.heading),-.511,.511)
 	else:
 		var release:=exp(-dt*39.*smoothstep(.0,.153,phase-off))
@@ -211,6 +296,24 @@ func sample(m,foot:Sole,side:int,phase:float)->void:
 	foot.held=touch
 	foot.origin=foot.desired+foot.bias
 	foot.heading=foot.aim+foot.turn
+
+# If the planted toe trails a shortening stride, raise the heel around
+# the ball. Keep it up until the foot itself arrives under the hip, even
+# when the route has stopped and the stored walk phase has been reset.
+func brake_heel(foot:Sole)->void:
+	var forward:=Vector2(sin(foot.heading),cos(foot.heading))
+	var lag:=(foot.desired-foot.origin).dot(forward)/size
+	if lag<.062:return
+	var behind:=(position-foot.origin).dot(forward)/size
+	var push:=.39*smoothstep(.062,.21,lag)*smoothstep(.139,.32,behind)
+	push=minf(push,1.12-foot.pitch)
+	if push<=.0:return
+	var bottom:=height(foot.pitch,foot.toe)
+	foot.pitch+=push
+	foot.toe-=.68*push
+	foot.elevation+=height(foot.pitch,foot.toe)-bottom
+	var arm:=binds[foot.joint+3].z-binds[foot.joint+2].z+.004
+	foot.roll=arm*(1.-cos(foot.pitch))+shape.x*sin(foot.pitch)
 
 func request(foot:Sole)->float:
 	var distance:=foot.origin.distance_to(foot.desired)/size
@@ -227,17 +330,24 @@ func settle()->void:
 	if not active.shifting:
 		var da:=request(a)
 		var db:=request(b)
-		# While turning, wait for a full step. As the turn finishes,
-		# even a short final half-step can bring the feet to rest.
-		var threshold:=AT_REST if active.rest and active.curved<.599 else 1.
+		# Open the turn on the same side as the new heading. Start while
+		# the planted feet still straddle the hips, before they cross.
+		var rotating:=smoothstep(.24,1.08,absf(active.turn_rate))
+		var threshold:=lerpf(1.,.232,rotating)
+		if active.rest and active.curved<.599:threshold=AT_REST
 		if maxf(da,db)>threshold:
 			# During the last half-step recover the airborne shoe first.
-			if not active.rest and a.held!=b.held:
+			active.settling=not active.rest and a.held!=b.held
+			if active.settling:
 				active.shifting=b if a.held else a
+			elif rotating>.24 and absf(da-db)<.18:
+				active.shifting=a if active.turn_rate>.0 else b
 			else:
 				active.shifting=a if da>=db else b
 			active.elapsed=.0
-			active.duration=.175+.066*smoothstep(.86,3.8,maxf(da,db))
+			active.duration=lerpf(.18+.069*smoothstep(.86,3.8,maxf(da,db)),.274-.04*absf(active.spin),rotating)
+			if active.settling:
+				active.duration*=lerpf(.53,1.,smoothstep(.38,1.81,request(active.shifting)))
 			active.start=active.shifting.origin
 			active.turn=active.shifting.heading
 	active.rest=true
@@ -245,20 +355,46 @@ func settle()->void:
 	b.held=true
 	var foot:=active.shifting
 	if not foot:return
+	var starting:=active.elapsed==.0
 	active.elapsed+=dt
+	if active.duration-active.elapsed<dt*.36:active.elapsed=active.duration
 	var f:=clampf(active.elapsed/active.duration,.0,1.)
-	var shift:=smoothstep(.0,1.,f)
-	var step:=active.start.distance_to(foot.desired)/size
-	foot.origin=active.start.lerp(foot.desired,shift)
-	foot.heading=lerp_angle(active.turn,foot.aim,shift)
-	var rise:=clampf(.012+step*.173,.021,.057)
-	var pivot:=absf(angle_difference(active.turn,foot.aim))
+	# Preload the supporting leg, then carry the free shoe to where the
+	# hip will be a moment AFTER landing. Reduce the forecast during the
+	# swing so the shoe is already slowing as the heel meets the ground.
+	var shift:=smoothstep(.115,.99,f)
+	if starting or f<.887:
+		var lead:=clampf(active.turn_rate*((1.-f)*active.duration+.083),-.82,.82)
+		active.target=position+(foot.desired-position).rotated(-lead)
+		active.heading=foot.aim+lead
+	var step:=active.start.distance_to(active.target)/size
+	foot.origin=active.start.lerp(active.target,shift)
+	foot.heading=lerp_angle(active.turn,active.heading,shift)
+	foot.turn=angle_difference(foot.aim,foot.heading)
+	var pivot:=absf(angle_difference(active.turn,active.heading))
+	var rise:=clampf(.016+step*.196+.025*smoothstep(.2,1.47,pivot),.019,.084)
 	rise*=.29+.71*smoothstep(.008,.066,maxf(step,.16*pivot))
-	foot.elevation+=sin(PI*f)*rise
+	# Don't bounce a descending foot straight back up just to remove
+	# the last few millimetres of its stride.
+	if active.settling:rise*=smoothstep(.026,.108,step)
+	# Start by peeling off the heel, swing around the supporting ankle,
+	# and land heel first. Account for the rotated sole under the ankle.
+	var arc:=sin(PI*smoothstep(.084,1.,f))
+	var side:=1. if foot==a else -1.
+	var transfer:=smoothstep(.013,.079,maxf(step,.13*pivot))
+	var width:=.014+.034*absf(active.spin)
+	foot.origin+=Vector2(cos(foot.heading),-sin(foot.heading))*(side*arc*width*size*transfer)
+	var bottom:=height(foot.pitch,foot.toe)
+	var roll:=.17*sin(TAU*shift)*transfer
+	foot.pitch+=roll
+	foot.toe-=.68*maxf(roll,.0)
+	foot.elevation+=arc*rise+height(foot.pitch,foot.toe)-bottom
+	active.support=-side*transfer*sin(PI*f)
 	if f>=1.:active.shifting=null
 
 func plant(foot:Sole)->void:
 	var axis:=Vector2(sin(foot.heading),cos(foot.heading))
+	var lateral:=Vector2(axis.y,-axis.x)
 	var mid:=foot.origin+axis*(size*shape.y)
 	foot.warm-=dt
 	if ground:
@@ -275,22 +411,34 @@ func plant(foot:Sole)->void:
 				# between the upper and lower tread of a single shoe.
 				foot.sample_level=lerpf(.5*(toe+heel),maxf(toe,heel),edge)
 				foot.slope=clampf((toe-heel)/(2.*half),-.34,.34)*(1.-edge)
+				# Halfway through a turn on a slope the gradient runs
+				# across the shoe. Fit the sole to both edges of the tread.
+				var width:=.043*size
+				var outer:float=ground.height(mid+lateral*width)
+				var inner:float=ground.height(mid-lateral*width)
+				var lip:=smoothstep(.032,.067,absf(outer-inner))
+				foot.crossfall=clampf((outer-inner)/(2.*width),-.31,.31)*(1.-maxf(lip,edge))
 			else:
 				foot.sample_level=ground.height(mid)
 				foot.slope=incline
+				foot.crossfall=.0
 		foot.grade=foot.slope
 	else:
 		foot.grade=incline
+		foot.warm=.0
+		foot.crossfall=.0
 		foot.sample_level=world.origin.y-.006+incline*(mid-position).dot(Vector2(sin(yaw),cos(yaw)))
 	var base:=clampf((foot.sample_level+.004-world.origin.y)/size,-.214,.214)
 	var angle:=atan(foot.grade)
+	foot.bank=atan(foot.crossfall*cos(angle))
 	var along:=foot.roll-shape.y
-	var forward:=(cos(angle)*along-sin(angle)*foot.elevation)*size
-	var raised:=sin(angle)*along+cos(angle)*foot.elevation
+	var up:=cos(foot.bank)*foot.elevation
+	var forward:=(cos(angle)*along-sin(angle)*up)*size
+	var sideways:=-sin(foot.bank)*foot.elevation*size
+	var raised:=sin(angle)*along+cos(angle)*up
 	foot.yaw=angle_difference(yaw,foot.heading)
-	var local:=(mid-position).rotated(yaw)/size
-	foot.surface=base-local.dot(Vector2(sin(foot.yaw),cos(foot.yaw)))*foot.grade
-	var where:=(mid-position+axis*forward).rotated(yaw)/size
+	foot.surface=base-(mid-position).dot(axis*foot.grade+lateral*foot.crossfall)/size
+	var where:=(mid-position+axis*forward+lateral*sideways).rotated(yaw)/size
 	foot.landing=Vector3(where.x,base+raised,where.y)
 
 func limit(foot:Sole)->float:
@@ -310,7 +458,7 @@ func write(m,foot:Sole,side:int)->void:
 	var lift:=sqrt(maxf(.0,first.length_squared()-along*along))
 	var pole:=Vector3(.094 if side==0 else -.094,.0,1.).rotated(Y,foot.turn*.6)
 	var knee:=top+axis*along+pole.slide(axis).normalized()*lift
-	var rotation:=Basis(Y,foot.yaw)*Basis(X,foot.pitch-atan(foot.grade))
+	var rotation:=Basis(Y,foot.yaw)*Basis(X,-atan(foot.grade))*Basis(Z,foot.bank)*Basis(X,foot.pitch)
 	var toe:Vector3=end+rotation*(binds[j+3]-binds[j+2])
 	m.write_joint(slot,top,binds[j],m.leg_joint(first,knee-top,pole))
 	m.write_joint(slot+1,knee,binds[j+1],m.leg_joint(last,end-knee,pole))
@@ -321,11 +469,14 @@ func adjust(m,phase:float,action:Dictionary)->bool:
 	binds=m.ankles
 	world=m.m
 	shape=binds[person*9+8]
+	active.support=.0
+	var facing_before:=active.facing
 	if straight(m,action):
 		active.previous=world.origin
 		active.bottom=world.origin.y
 		active.using_clip=true
 		return false
+	var from_idle:=active.using_clip and active.moving<.044
 	if active.using_clip:
 		active.using_clip=false
 		fresh=true
@@ -333,7 +484,18 @@ func adjust(m,phase:float,action:Dictionary)->bool:
 	var b:=active.right
 	sample(m,a,0,phase)
 	sample(m,b,1,fposmod(phase+.5,1.))
+	if from_idle:
+		# The first frame of IK still owns last frame's footprints.
+		# Seeding the shoes at this frame's heading makes both toes slide.
+		var delta:=angle_difference(facing_before,yaw)
+		for foot in [a,b]:
+			foot.origin=position+(foot.desired-position).rotated(delta)
+			foot.heading=foot.aim-delta
+			foot.turn=-delta
 	settle()
+	if active.drive<-.001 or active.rest:
+		brake_heel(a)
+		brake_heel(b)
 	ground=action.get("ground")
 	plant(a)
 	plant(b)
@@ -344,6 +506,8 @@ func adjust(m,phase:float,action:Dictionary)->bool:
 	# Filter the upward recovery after a ledge but respect a new contact
 	# immediately on the downward part of the movement.
 	var desired:=clampf(.5*(a.surface+b.surface),-.12,.12)
+	# Unlock both knees to absorb braking and the change of support.
+	desired-=.018*absf(active.spin)+.012*absf(active.drive)+.007*active.support*active.support
 	var height_now:=centre+size*minf(desired,cap)
 	if not fresh and dt>.0:
 		height_now=minf(height_now,active.bottom+dt*1.04)

@@ -57,6 +57,8 @@ var active:=""
 var track:=Vector2.INF
 var pin:=false
 var sight:=Vector2.INF
+const LANDMARK_RADIUS:=14.
+var radius:=LANDMARK_RADIUS
 
 func setup(world,progress:Dictionary)->void:
 	for place:Dictionary in Atlas.landmarks(world.d.spots):
@@ -113,6 +115,7 @@ func suggest(p:Vector2,who)->String:
 
 func follow(key:String)->void:
 	pin=false
+	radius=LANDMARK_RADIUS
 	sight=Vector2.INF
 	active=key if points.has(key) and saved.has(key) else ""
 	track=points.get(active,Vector2.INF)
@@ -120,7 +123,7 @@ func follow(key:String)->void:
 func points_to(title:String,point:Vector2)->bool:
 	return not active.is_empty() and active==title and track.distance_squared_to(point)<14.
 
-func waypoint(title:String,point:Vector2,look_at:=Vector2.INF)->void:
+func waypoint(title:String,point:Vector2,look_at:=Vector2.INF,arrival:=LANDMARK_RADIUS)->void:
 	if title.is_empty() or not point.is_finite():return
 	# A pin, even one on a landmark, is not a tip received from a person.
 	# Keep the original marker when following a suggestion already on file.
@@ -131,10 +134,15 @@ func waypoint(title:String,point:Vector2,look_at:=Vector2.INF)->void:
 	active=title.left(96)
 	track=point
 	sight=look_at
+	radius=clampf(arrival,1.,LANDMARK_RADIUS) if is_finite(arrival) else LANDMARK_RADIUS
+
+func arrived(point:Vector2)->bool:
+	return pin and point.distance_squared_to(track)<=radius*radius
 
 func checkpoint()->Dictionary:
 	if not pin:return {}
 	var mark:={"title":active,"x":track.x,"z":track.y}
+	if radius<LANDMARK_RADIUS:mark.radius=radius
 	if sight.is_finite():
 		mark.sx=sight.x
 		mark.sz=sight.y
@@ -150,7 +158,8 @@ func restore_pin(d:Dictionary)->void:
 	if (d.get("sx") is float or d.get("sx") is int) and (d.get("sz") is float or d.get("sz") is int):
 		var focus:=Vector2(d.sx,d.sz)
 		if focus.distance_squared_to(q)<625.:look_at=focus
-	waypoint(d.title,q,look_at)
+	var r=d.get("radius",LANDMARK_RADIUS)
+	waypoint(d.title,q,look_at,float(r) if r is float or r is int else LANDMARK_RADIUS)
 
 # A winter installation moves the park entrance. Re-evaluate the original
 # atlas point on both transitions, without changing custom photo positions.
@@ -166,13 +175,13 @@ func seasonal_entrance(w:Walker)->void:
 
 func visit(point:Vector2)->String:
 	var found:=""
-	if pin and point.distance_squared_to(track)<=196.:found=active
+	if arrived(point):found=active
 	for key:String in saved:
 		if saved[key] and (pin or key!=active):continue
 		if point.distance_squared_to(points[key])>196.:continue
 		saved[key]=true
 		if found=="" or not pin and key==active:found=key
-	if found!="" and found==active and (not pin or point.distance_squared_to(track)<=196.):follow("")
+	if found!="" and found==active and (not pin or arrived(point)):follow("")
 	return found
 
 func mark(picker,key:String)->void:

@@ -12,7 +12,7 @@ const U:=Vector3.UP
 const B:=Vector3.BACK
 const O:=Vector3.ZERO
 const ACTIVE:=192
-const WIDTH:=48 # 3 state, 18 arm, 1 torso, 24 leg and 2 floor samples
+const WIDTH:=53 # 3 state, 18 arm, 1 torso, 24 leg, 2 floor, expression, balance, 3 face
 const CLASP_RADIUS:=.0285
 const LEFT:=0
 const RIGHT:=1
@@ -65,6 +65,12 @@ var umbrella:=false
 var umbrella_hand:=RIGHT
 var paired_hand:=-1
 var curl:=Vector2.ZERO
+var open_palm:=Vector2.ZERO
+var relaxed:=false
+var upper_swing:=[Basis.IDENTITY,Basis.IDENTITY]
+var elbow_flex:=[Basis.IDENTITY,Basis.IDENTITY]
+var wrist_roll:=[Basis.IDENTITY,Basis.IDENTITY]
+var resting_grip:=Vector2.ZERO
 var arm_bend:=O
 var grip_change:=Basis.IDENTITY
 var wrist:=O
@@ -130,7 +136,9 @@ func setup(skin:Image,people:int,seasons:int,walk:int,stand:int,sit:int,tall:Pac
 		feet.table=f.get_buffer(people*seasons*Feet.LEVELS*Feet.CURLS*4).to_float32_array()
 		for i in people*seasons:
 			skin.blit_rect(gait,Rect2i(0,i*(walk+1),63,walk+1),Vector2i(0,i*(walk+stand+sit+4)))
+		feet.fit_standing(skin,ankles,walk,stand,sit)
 		has_walk=true
+	preload("res://game/residents/seated_fit.gd").apply(skin,joints,people,seasons,walk,stand,sit)
 	if FileAccess.file_exists(SKATING):
 		var riding:=skate_pixels(skin_id,rows,seasons)
 		if not riding.is_empty():
@@ -237,20 +245,169 @@ static func bag_space(kind:int,layer:int,swing:float)->float:
 		16:return .079+.077*swing
 	return .0
 
+# Allow the free wrist to pass the widest part of a skirt or padded coat.
+# Angles follow the hip profiles of the seasonal meshes. The bag on the
+# opposite hip has its own, larger clearance and does not add to this one.
+static func sleeve_space(kind:int,layer:int)->float:
+	if layer==0:
+		if kind in [25,27]:return .128
+		if kind in [24,26]:return .052
+		if kind in [6,7,8,9,18,19,20]:return .061
+		if kind in [5,10,21,22]:return .034
+		return .0
+	if kind in [0,1,11,15,20]:return .055
+	if kind in [2,4,8,13,16,23]:return .092
+	if kind>=24:return .156
+	return .124
+
+# Add a little flexion and pronation to the free arm. The elbow trails
+# the step and the wrist trails the elbow. Both the free and reaching
+# versions use this same initial pose, including clearance over a satchel.
+func ease_arms(action:Dictionary,phase:float,own:float,run:float,spin:float,garment:float)->void:
+	var weight:=float(action.freedom)
+	var time:=float(action.clock)
+	var mature:=float(action.get("maturity",.0))
+	var answer:=float(action.get("acknowledge",.0))
+	# The leading arm is not a mirrored copy of the other. The wearer
+	# favours one side, then loosens the elbow over several strides.
+	var bent:=fposmod(own*4.27+.319,1.)
+	var brisk:=smoothstep(.76,1.71,float(action.get("speed",1.24)))
+	var amplitude:=.109*(own-.41)-.039*mature+.044*(.53-brisk)
+	var favour:=smoothstep(.31,.98,sin(time*(.64+.27*bent)+own*TAU))
+	var settle:=(1.-pace)*sin(time*.99+own*8.14)
+	for hand in 2:
+		var s:=1. if hand==LEFT else -1.
+		var style:=fposmod(own*7.61+hand*.417,1.)
+		var swing_phase:=phase*TAU+PI*hand
+		var lead:=pace*cos(swing_phase-.51-.23*style)
+		var trail:=pace*cos(swing_phase-.97-.32*style)
+		var recoil:=pace*sin(2.*swing_phase-.75-style*.47)
+		var shift:=sin(time*1.14+TAU*style)*(1.-pace)
+		var space:=left_space if hand==LEFT else -clearance
+		var preferred:=hand==(LEFT if own<.5 or clearance>.0 else RIGHT)
+		var carry:=favour if preferred else -.17*favour
+		# Arm carriage belongs to the walker. A short stride has less
+		# backswing, a runner carries the elbow higher on the return.
+		var up:=lerpf(.058+.034*style+.019*shift+.024*lead,.048*trail,run)
+		up+=amplitude*lead-.083*s*spin
+		var bend:=lerpf(.151+.102*style+.039*shift-.042*pace-.028*lead,.016+.12*style-.064*trail,run)
+		bend+=answer*(.053+.114*style)
+		# Let the forearm extend as it passes the hip. The elbow comes
+		# through first on the forward swing, leaving the hand to follow.
+		var flex:=-.267+.217*bent+.064*style+.053*mature+.068*brisk
+		flex+=.188*carry+.043*s*settle+.027*recoil-.038*trail
+		# The baked step is already flexed at its forward extreme.
+		# Roll off extra bend during locomotion, without a hard angle stop.
+		flex=lerpf(flex,-.272+.262*smoothstep(-.243,.186,flex),pace)
+		flex=lerpf(flex,.025*trail-.067*(.5-style),run)
+		bend+=flex
+		up+=.438*flex-.064*carry+.027*recoil+.027*shift
+		var spread:=.014+.061*absf(spin)+run*.055*style
+		spread+=.016*maxf(.0,carry)+.019*absf(trail)+.012*shift
+		if hand==RIGHT and clearance>.0:
+			# Clear the satchel at mid-swing. Once the hand has passed
+			# the bag it can turn gently back towards the thigh.
+			var release:=.062+.131*smoothstep(.22,.91,absf(lead))
+			space*=1.-weight*release*(1.-run)
+			spread*=.27+.73*run
+		elif absf(space)<.001:
+			if garment>.0:spread+=garment*(.72+.28*pace)
+			else:spread-=(.031+.025*style)*(1.-pace)
+		var reach:=.61*lead+.39*trail
+		var across:=.093+.084*style+.058*reach+.046*carry
+		var palm:=.186+.119*trail+.065*shift+.11*(style-.42)+.071*carry
+		var flexion:=.068-.11*trail+.041*recoil-.047*shift
+		var tilt:=.032*reach+.042*(style-.45)+.026*shift
+		# The walk rows already carry two independent arcs of the shoulder,
+		# elbow and wrist. Apply only the remaining gestures while walking.
+		var walking_pose:=pace*(1.-run) if has_walk else .0
+		var carried_bag:=absf(space)>.001
+		var free_motion:=1.-.774*walking_pose
+		up*=free_motion
+		bend*=free_motion
+		across*=free_motion
+		palm*=1.-.597*walking_pose
+		flexion*=1.-.833*walking_pose
+		if not carried_bag:
+			spread=lerpf(spread,.005+.014*style+garment*.829,walking_pose)
+		upper_swing[hand]=Basis(B,space+s*spread*weight)*Basis(R,up*weight)
+		elbow_flex[hand]=upper_swing[hand]*Basis(R,-bend*weight)*Basis(U,-s*across*weight)
+		wrist_roll[hand]=elbow_flex[hand]*Basis(B,s*tilt*weight)*Basis(U,-s*palm*weight)*Basis(R,flexion*weight)
+		var grip:=.36+.11*style+.035*trail+.021*shift+.038*carry+.011*recoil
+		# Flex on the return. The index leads, the smaller fingers stay curled.
+		var loose:=.425+.048*style+.012*trail-.012*lead+.008*shift
+		grip=lerpf(grip,loose,walking_pose)
+		resting_grip[hand]=lerpf(grip,.59+.15*style+.042*lead,run)
+
 func free_sleeve(hand:=RIGHT)->void:
 	var shoulder:=carried(5+hand*8,joints[bind+hand*3])
 	var rotation:=Basis(B,left_space if hand==LEFT else -clearance)
+	var previous:=shoulder
+	var current:=shoulder
 	for i in 3:
 		var j:=6+hand*8+i
 		var p:=joints[bind+hand*3+i]
 		var at_p:=carried(j,p)
+		current+=rotation*(at_p-previous)
+		previous=at_p
+		if relaxed:
+			rotation=upper_swing[hand] if i==0 else (elbow_flex[hand] if i==1 else wrist_roll[hand])
 		var orientation:=Basis(carried(j,p+R)-at_p,carried(j,p+U)-at_p,carried(j,p+B)-at_p)
-		write_joint(hand*3+i,shoulder+rotation*(at_p-shoulder),p,rotation*orientation)
+		write_joint(hand*3+i,current,p,rotation*orientation)
+	if relaxed:
+		curl[hand]=resting_grip[hand]
+		open_palm[hand]=-1.
 	arm_mask|=1<<hand
+
+func relative_bone(j:int,pivot:Vector3,pose:Basis)->Basis:
+	var at_joint:=carried(j,pivot)
+	var axes:=Basis(carried(j,pivot+R)-at_joint,carried(j,pivot+U)-at_joint,carried(j,pivot+B)-at_joint)
+	return pose*axes.orthonormalized().transposed()
+
+# Occasionally take the weight of the bag or settle a hand at the hip.
+# Anchors are measured on the webbing in PED4. The grip follows the
+# rotating chest rather than a world-space target as the person walks.
+func walking_hand(kind:int,layer:int,phase:float,t:float,own:float,amount:float)->void:
+	var pack:=(layer==0 and kind in [22,23]) or (layer>0 and kind>=23)
+	var strap:=clearance>.0
+	var hand:=LEFT if strap or own<.5 else RIGHT
+	var s:=1. if hand==LEFT else -1.
+	var height:=heights[kind]
+	var pulse:=sin(t*3.47+TAU*own)*.0042+.0018*sin(phase*TAU)
+	var at:Vector3
+	var fingers:Vector3
+	var thumb:Vector3
+	var elbow_hint:Vector3
+	var grip:float
+	if strap or pack:
+		var across:=(.015 if layer==0 else .012)+.67*pulse
+		var front:=.086
+		if pack:
+			across=s*(.059 if layer==0 else .051)
+			if layer==0:front=.077 if kind==22 else .093
+			elif layer==1:front=.061 if kind in [25,27] else .091
+			else:front=.075 if kind in [25,27] else .102
+		elif layer==1:front=.086 if kind==5 else .098
+		elif kind==16:front=.11
+		at=carried(2,Vector3(across,.75+pulse,front+.005)*height)
+		fingers=Vector3(-s*.736,.749,-.29)
+		thumb=Vector3(s*.54,.76,.14)
+		elbow_hint=Vector3(s*.78,-.96,-.291)
+		grip=.806+.038*sin(3.47*t)
+	else:
+		if layer>0 or kind not in [0,1,2,3,4,8,11,12,13,14,15,17,20] or own<.22:return
+		var side:=.102 if kind in [2,3,8,14,20] else .092
+		var front:=.079 if kind in [2,8,14] else .071
+		at=carried(0,Vector3(s*side,.531+.47*pulse,front)*height)
+		fingers=Vector3(-s*.326,-.934,-.213)
+		thumb=Vector3(-s*.921,.47,.073)
+		elbow_hint=Vector3(s*.48,-.17,-.911)
+		grip=.218
+	hold(hand,at,fingers,thumb,grip,amount,elbow_hint,.021,false,O,.0,Vector3.INF,false,true)
 
 ## Solve a shoulder/elbow/wrist chain for a target at the crease of the palm.
 ## Unreached targets return the point actually in the hand. Objects use it too.
-func hold(hand:int,target:Vector3,fingers:Vector3,thumb:Vector3,close:float,amount:=1.,elbow_hint:=O,radius:=.026,axial:=false,pinch:=O,handle:=.0,offset:=Vector3.INF,keep_axis:=false)->Vector3:
+func hold(hand:int,target:Vector3,fingers:Vector3,thumb:Vector3,close:float,amount:=1.,elbow_hint:=O,radius:=.026,axial:=false,pinch:=O,handle:=.0,offset:=Vector3.INF,keep_axis:=false,as_rest:=false)->Vector3:
 	var s:=1. if hand==LEFT else -1.
 	var slot:=hand*3
 	var j:=bind+slot
@@ -273,7 +430,12 @@ func hold(hand:int,target:Vector3,fingers:Vector3,thumb:Vector3,close:float,amou
 		var fy:=carried(8+hand*8,joints[j+2]+U)-a
 		var rest:=Basis(fx,fy,fx.cross(fy)).orthonormalized()
 		var space:=left_space if hand==LEFT else -clearance
-		if absf(space)>.001:
+		if relaxed:
+			var delta:Vector3=elbow_flex[hand]*(a-b)
+			b=shoulder+upper_swing[hand]*(b-shoulder)
+			a=b+delta
+			rest=wrist_roll[hand]*rest
+		elif absf(space)>.001:
 			var outside:=Basis(B,space)
 			a=shoulder+outside*(a-shoulder)
 			b=shoulder+outside*(b-shoulder)
@@ -340,10 +502,15 @@ func hold(hand:int,target:Vector3,fingers:Vector3,thumb:Vector3,close:float,amou
 		# towards the forearm, then resolve the elbow at the same target.
 		var flexion:=forearm.slide(facing.x) if hand==paired_hand else forearm
 		var separation:=(-facing.y).angle_to(flexion)
-		if keep_axis or step>0 or separation<(.392 if axial else .589):break
+		var limit:=.318 if axial else .51
+		if keep_axis or step>0 or separation<=limit-.093:break
 		var normal:=(-facing.y).cross(flexion).normalized()
 		if normal.length_squared()<.95:break
-		facing=Basis(normal,separation-(.318 if axial else .51))*facing
+		# A soft stop avoids snapping the palm back by several degrees
+		# when flexion crosses the limit during a gentle reach.
+		var correction:=separation-limit
+		if correction<.093:correction=(correction+.093)*(correction+.093)/.372
+		facing=Basis(normal,correction)*facing
 	if amount<.999:
 		grip_change=facing*intended.transposed()
 		grip_change=grip_change.slerp(Basis.IDENTITY,smoothstep(.727,1.,amount))
@@ -365,6 +532,16 @@ func hold(hand:int,target:Vector3,fingers:Vector3,thumb:Vector3,close:float,amou
 	var toward:=facing.z.slide(forearm)
 	var roll:=from.signed_angle_to(toward,forearm)
 	last=Basis(forearm,roll-clampf(.24*roll,-.529,.529))*last
+	if as_rest:
+		# Adopt this pose as the moving reference for any subsequent reach.
+		# A wave can now start while the hand is still leaving a strap.
+		var bone:=6+hand*8
+		var settle:=smoothstep(.0,.184,amount)
+		upper_swing[hand]=upper_swing[hand].slerp(relative_bone(bone,local,first),settle)
+		elbow_flex[hand]=elbow_flex[hand].slerp(relative_bone(bone+1,joints[j+1],last),settle)
+		wrist_roll[hand]=wrist_roll[hand].slerp(relative_bone(bone+2,joints[j+2],facing),settle)
+		resting_grip[hand]=lerpf(resting_grip[hand],close,amount)
+		return wrist+facing*grip
 	write_joint(slot,shoulder,local,first)
 	write_joint(slot+1,elbow,joints[j+1],last)
 	write_joint(slot+2,wrist,joints[j+2],facing)
@@ -465,7 +642,8 @@ func rain_cover(figures,action:Dictionary,kind:int,dye:int,open:float,phase:floa
 	var head:=carried(4,joints[bind+7])
 	var s:=1. if umbrella_hand==LEFT else -1.
 	var scale:=clampf(stature,.929,1.04)*(.978+.047*own)
-	var t:=float(action.get("time",clock))
+	# Continue the canopy sway when the other hand starts a greeting.
+	var t:=float(action.get("clock",action.get("time",clock)))
 	var lift:=smoothstep(.0,1.,float(action.get("umbrella_raise",.0)))
 	var roof:=smoothstep(.237,.762,open)
 	var settle:=smoothstep(.631,1.,open)
@@ -765,7 +943,7 @@ func reading(figures,mid:Vector3,t:float,amount:float)->float:
 	if turn>.0 and turn<1.:attach(figures,"leaf",book+orientation*spine,orientation*hinge)
 	return -.486+.069*reach
 
-func object_pose(figures,mode:String,head:Vector3,mid:Vector3,t:float,phase:float,amount:float,worn:bool)->float:
+func object_pose(figures,mode:String,head:Vector3,mid:Vector3,t:float,phase:float,amount:float,worn:bool,engaged:float)->float:
 	var adjustment:=.0
 	match mode:
 		"leash":
@@ -773,7 +951,7 @@ func object_pose(figures,mode:String,head:Vector3,mid:Vector3,t:float,phase:floa
 			hold(RIGHT,handle,Vector3(.241,.053,.964),U,.875)
 			attach(figures,"leash",handle)
 		"cup":
-			var sip:=smoothstep(.72,.963,cos(.68*t-2.85))
+			var sip:=smoothstep(.72,.963,cos(.68*t-2.85))*(1.-engaged)
 			var low:=mid+Vector3(-.183,-.007+.010*sin(t*2.7),.333)*stature
 			var drink:=head+Vector3(-.002,-.049,.174)*stature
 			drink.y+=.008*smoothstep(.94,1.02,stature)
@@ -809,9 +987,9 @@ func wait_pose(mode:String,mid:Vector3,t:float,own:float,amount:float)->void:
 	var period:=9.6+own*5.2
 	var part:=fposmod(t+period*own,period)
 	var end:=2.17+.674*own if mode=="listen" else 3.73+.891*own
-	var u:=smoothstep(.0,.733,part)*(1.-smoothstep(end-.763,end,part))
-	u*=amount*(1.-smoothstep(.06,.26,pace))
-	if u<.012:return
+	var ready:=amount*(1.-smoothstep(.06,.26,pace))
+	var u:=smoothstep(.0,.733,part)*(1.-smoothstep(end-.763,end,part))*ready
+	if u<.001:return
 	var hand:=LEFT if own<.5 or clearance>.0 else RIGHT
 	var s:=1. if hand==LEFT else -1.
 	var phase:=part*4.68+own
@@ -820,13 +998,22 @@ func wait_pose(mode:String,mid:Vector3,t:float,own:float,amount:float)->void:
 		hold(hand,side,Vector3(-s*.144,-.941,.191),B,.123,u,Vector3(s*.751,-.154,-.747))
 	else:
 		var center:=mid+Vector3(-s*.023,-.144,.217)*stature
-		var second:=smoothstep(.113,.933,u)
+		var second:=smoothstep(.136,.864,part)*(1.-smoothstep(end-.903,end-.09,part))*ready
 		hold(hand,center,Vector3(-s*.738,-.616,.159),U,.243,u)
-		if second>.01:
+		if second>.001:
 			var clasp:=wrist-forearm*(.034*stature)
 			clasp+=Vector3(-s*.028,.014,.042)*stature
 			if mode=="wait":clasp-=forearm*(.019*sin(phase))
+			# Aim at the meeting place first. Tracking a wrist that is
+			# still at the hip makes the other hand race across the body.
+			clasp=(center+Vector3(s*.056,.056,.0)*stature).lerp(clasp,smoothstep(.31,.96,u))
 			hold(1-hand,clasp,Vector3(s*.866,.373,.226),U,.498,second)
+			if relaxed:
+				curl[1-hand]+=resting_grip[1-hand]*(1.-second)
+				open_palm[1-hand]=-1.
+	if relaxed:
+		curl[hand]+=resting_grip[hand]*(1.-u)
+		open_palm[hand]=-1.
 
 # Both partners receive the same point expressed in their own bind space.
 # Opposing palms meet at the creases. The shorter walker can reach sideways
@@ -849,6 +1036,51 @@ func link_hands(action:Dictionary)->void:
 	# Opposing fingertips meet along a shared plane, even through a turn.
 	states.set_pixel(21,row,Color(direction.x,direction.z,-target.dot(direction),s*smoothstep(.71,.991,weight)))
 
+# A quiet hand stays down between phrases. An open palm lifts and turns
+# outwards, a smaller gesture gathers the fingers and comes back in. The
+# opposite hand can join in later without mirroring the speaker.
+func explain(hand:int,action:Dictionary,mid:Vector3,t:float,amount:float,own:float,second:=false)->void:
+	var s:=1. if hand==LEFT else -1.
+	var width:=fposmod(own*5.61+.247,1.)
+	var rhythm:=t*(1.63+.62*own)+own*TAU
+	var beat:=rhythm+.56*sin(rhythm*.49+own)
+	var lift:=.5+.5*sin(beat)
+	var palm:=smoothstep(-.63,.88,cos(.77*rhythm+.63))
+	var stress:=float(action.get("emphasis",.0))
+	var power:=float(action.get("reach",.76))
+	var strength:=amount*power
+	if second:
+		var join:=smoothstep(-.36,.63,cos(.81*rhythm-.31))
+		strength*=join*(1.-smoothstep(.09,.49,pace))*smoothstep(.24,.91,t)
+		palm*=.82
+		lift=.5+.5*cos(beat+.27)
+	else:
+		strength*=1.-.26*pace
+	if strength<.001:return
+	var high:=.063+.112*lift+.052*stress+.019*power
+	var reach:=.272+.094*palm+.056*width+.027*stress
+	var across:=.147+.088*palm+.052*width+.044*cos(beat)
+	# Some speakers describe a shape with their hands. Others bring a
+	# thought to their chest, then offer a palm on the stressed word.
+	# Select the arc once per person, not again on every syllable.
+	var shape:=fposmod(own*4.73,1.)
+	var inward:=smoothstep(.59,.87,shape)*(1.-palm)
+	var trace:=1.-smoothstep(.17,.48,shape)
+	var arc:=sin(beat-.87)
+	across+=.084*trace*arc-.079*inward
+	high+=.068*inward-.049*trace*cos(beat-.87)
+	reach+=.051*trace-.065*inward
+	if second:
+		high-=.078
+		across+=.023
+	var goal:=mid+Vector3(s*across,high,reach)*stature
+	var fingers:=Vector3(-s*(.55-.42*palm+.21*inward-.29*trace*arc),.086+.443*lift+.106*stress,.85-.43*inward)
+	var thumb:=Vector3(s*(.29+.71*palm),.91-.63*palm,.12+.29*inward)
+	var grip:=.31-.23*palm+.066*cos(beat-.52)-.046*stress
+	hold(hand,goal,fingers,thumb,clampf(grip,.035,.43),strength,Vector3(s*.54,-.74,-.69))
+	if relaxed:curl[hand]+=resting_grip[hand]*(1.-strength)
+	open_palm[hand]=strength*(.26+.74*palm)
+
 func gesture(mode:String,action:Dictionary,head:Vector3,mid:Vector3,t:float,amount:float,own:float)->float:
 	var nod:=.0
 	var hand:=1-umbrella_hand if umbrella else (LEFT if own<.38 else RIGHT)
@@ -857,12 +1089,14 @@ func gesture(mode:String,action:Dictionary,head:Vector3,mid:Vector3,t:float,amou
 	var seed:=TAU*own
 	match mode:
 		"wave":
-			var beat:=sin(t*12.2+seed)
+			var wave:=t*(10.8+2.64*own)-1.4
+			var reach:=1.-.77*smoothstep(.64,1.53,t)
+			var beat:=sin(wave)*reach
 			var high:=.018+.046*own-(.115 if umbrella else .0)
-			var goal:=head+Vector3(s*(.354+.039*beat),high+.014*cos(t*4.8),.283)*stature
-			hold(hand,goal,Vector3(s*(.434*beat+.093),1.,.04),-R*s,.0,amount,Vector3(s*.425,-.87,.184))
+			var goal:=head+Vector3(s*(.354+.054*beat),high+.024*cos(t*4.8),.26+.025*reach)*stature
+			hold(hand,goal,Vector3(s*(.51*sin(wave-.47)*reach+.093),1.,.04),-R*s,.0,amount,Vector3(s*.425,-.87,.184))
 			curl[hand]=-1.-amount
-			nod=-.069*sin(t*3.92)
+			nod=-.041*sin(t*4.71)*reach
 		"point":
 			var direction:=clampf(float(action.get("point_yaw",.0)),-1.34,1.34)
 			# Keep the same hand while the torso turns towards a landmark.
@@ -888,25 +1122,83 @@ func gesture(mode:String,action:Dictionary,head:Vector3,mid:Vector3,t:float,amou
 			hold(1-hand,elbow,Vector3(.68*s,.72,-.36),B,.39,pull)
 			nod=-.143*pull
 		"talk":
-			var rhythm:=t*(2.71+.97*own)+seed
-			var stress:=.62*sin(rhythm)+.38*sin(1.69*rhythm+.38)
-			var emphasis:=smoothstep(-.76,.81,stress)
-			var open:=smoothstep(-.5,.5,sin(.724*rhythm+.32))
-			var rest:=head+Vector3(s*.286,-.579,.168)*stature
-			var target:=mid+Vector3(s*(.109+.159*open),.11*emphasis+.043*sin(rhythm),.327)*stature
-			var palm:=Vector3(-s*.364,-.012+.448*emphasis,.842)
-			hold(hand,rest.lerp(target,.42+.56*emphasis),palm,Vector3(s,.41,.13),.14,amount)
-			if not umbrella and paired_hand<0 and own>.63 and pace<.52:
-				var second:=mid+Vector3(-s*(.146+.091*open),-.053+.078*sin(rhythm+.73),.315)*stature
-				hold(1-hand,second,Vector3(s*.47,.35,.867),Vector3(-s,.51,.22),.2,amount*(1.-smoothstep(.17,.52,pace)))
-			nod=.049*stress
+			explain(hand,action,mid,t,amount,own)
+			if not umbrella and paired_hand<0 and own>.45 and pace<.49:
+				explain(1-hand,action,mid,t,amount,own,true)
+			nod=.028*sin(t*2.83+seed)-.058*float(action.get("emphasis",.0))
 		"nod":
-			nod=-.17*pow(sin(4.29*t),2.)+.022*sin(2.84*t)
+			nod=-.112*sin(PI*smoothstep(.0,.54,t))+.027*sin(PI*smoothstep(.48,.91,t))
 		"listen":
-			nod=-.106*smoothstep(.62,.974,cos(1.86*t+seed))+.017*sin(3.21*t)
+			var reply:=fposmod(t+own*.69,3.83+2.19*own)
+			nod=-.104*sin(PI*smoothstep(.68,1.24,reply))+.017*sin(3.21*t)
+			if own>.63:nod-=.058*sin(PI*smoothstep(1.21,1.67,reply))
+			nod*=1.-float(action.get("acknowledge",.0))
 		"wait":
 			nod=-.037*smoothstep(.34,.80,cos(1.13*t+seed))
 	return nod*amount
+
+# The waist pivot is separate from the ground and hand constraints. Carry
+# a small translation through the hips, with a counter-rotation at the rib
+# cage. On a turn the supporting leg takes the weight of the lifted shoe.
+func posture(action:Dictionary,phase:float,own:float,track:Feet.Track,run:float,gaze:float)->Vector4:
+	var t:=float(action.get("clock",clock))
+	var mature:=float(action.get("maturity",.0))
+	var accent:=float(action.get("accent",.0))
+	var stress:=float(action.get("emphasis",.0))
+	var free:=float(action.get("freedom",1.))
+	var seated:=clampf(seat,.0,1.)
+	var support:=track.support if track else .0
+	var spin:=track.spin if track else .0
+	var drive:=track.drive if track else .0
+	var still:=1.-pace
+	var standing:=still*(1.-seated)*(1.-maxf(absf(spin),absf(support)))
+	var shift:=sin(t*(.72+.31*own)+own*10.47+.64*sin(t*.71+2.8))
+	var slow:=(smoothstep(-.72,.72,shift)*2.-1.)*standing
+	var step:=TAU*phase
+	var swing:=pace*sin(step-.33)
+	var breathing:=sin(t*(1.42+.47*own)+own*TAU+.19*sin(t*.72))
+	var spring:=fposmod(own*4.27+.319,1.)
+	var contact:=pace*cos(2.*step-.58)
+	var carry:=pace*sin(step-.87-.22*spring)
+	var breath:=(breathing*(.0049+.0023*run)-(.0022+.0029*spring)*contact)*stature
+	var hips:=(.031*slow+.04*support+(.008+.008*own)*swing)*stature
+	var lean:=.04*mature+.034*accent+.018*stress-.011*breathing
+	lean+=.021*(spring-.42)+.0065*contact
+	lean+=.036*absf(spin)+(.094 if drive>.0 else .046)*drive
+	lean+=pace*(.034*(own-.24)+run*(.029+.05*own+.014*cos(2.*step)))
+	var sweep:=gaze*(.121-.054*pace)+.053*slow-(.033+.061*own+.022*run)*swing+.19*spin
+	sweep+=.019*sin(t*.71+TAU*own)*standing
+	var bank:=-.026*slow+.028*support+(.013+.019*own)*carry+.0046*contact
+	if has_walk:
+		var step_blend:=pace*(1.-run)
+		sweep+=step_blend*(.028+.053*own)*swing
+		hips-=step_blend*(.0058+.0067*own)*swing*stature
+		bank-=step_blend*(.009+.013*own)*carry
+	bank+=.011*(1.-seated)*sin(.87*t+own*8.09)
+	var mode:String=action.get("mode","walk")
+	var amount:=float(action.get("amount",1.))*(1.-.63*pace)
+	var answer:=float(action.get("acknowledge",.0))
+	if mode=="listen":
+		var reply:=fposmod(float(action.get("time",t))+own*.69,3.83+2.19*own)
+		var follow:=smoothstep(.41,.97,reply)*(1.-smoothstep(1.19,1.98,reply))
+		answer=maxf(answer,.64*follow*amount)
+		lean+=amount*(.019+.023*own)
+		sweep+=gaze*.109*amount
+	elif mode=="talk":
+		var side:=1. if own<.38 else -1.
+		sweep-=side*(.033*accent+.042*stress)*amount
+		bank+=side*.027*accent*amount
+	# A listener leans in and lifts one shoulder at the end of a phrase.
+	# The pivot above the seat leaves the hips and the bench in contact.
+	if answer>.0:
+		var side:=1. if own<.5 else -1.
+		lean+=.052*answer
+		bank+=side*.035*answer
+		sweep+=(side*.049+gaze*.069)*answer
+		breath+=.011*stature*answer
+	var pivot:=lerpf(.952*stature,.47+.036*stature,seated)
+	states.set_pixel(21,row,Color(lean*free,sweep*free,pivot,bank*free))
+	return Vector4(hips*free,breath*free,sweep*free,lean*free)
 
 func draw(figures,data:Color,transform:Transform3D,kind:int,dye:int,layer:int,who_id:int,action:Dictionary,seated:bool,nearby:bool,cover:=.0)->Color:
 	if not enabled or active>=ACTIVE or (action.is_empty() and cover<=.0):return data
@@ -919,7 +1211,7 @@ func draw(figures,data:Color,transform:Transform3D,kind:int,dye:int,layer:int,wh
 	if seat<.0001 and mode!="sit" and not seated:seat=-1.
 	elif seated and seat<.0001:seat=1.
 	if seat>=.0:run=.0
-	var time:=float(action.get("time",clock))
+	var time:=float(action.get("time",.48 if mode in ["wave","nod"] else clock))
 	var amount:=clampf(float(action.get("amount",1.)),.0,1.)
 	var speaking:=clampf(float(action.get("speaking",.0)),.0,1.)
 	var gaze:=clampf(float(action.get("gaze",.0)),-1.24,1.24)
@@ -942,11 +1234,13 @@ func draw(figures,data:Color,transform:Transform3D,kind:int,dye:int,layer:int,wh
 		if mode in ["walk","talk","listen","wait","idle","nod","wave"] and action.has("joint_target"):
 			paired_hand=LEFT if action.joint_target.x>.0 else RIGHT
 	curl=Vector2.ZERO
+	open_palm=Vector2.ZERO
 	m=transform
 	who=who_id
 	stature=heights[kind]/1.748
 	var person:=kind+layer*variants
 	bind=person*8
+	var engaged:=float(action.get("engaged",.0))
 	var step_ik:=has_walk and seat<.0 and action.has("dt") and (nearby or action.has("ground"))
 	if step_ik and mode in ["on_bus","ball","bike","skate","angler","painter","vendor","customer","keeper","fetch","chess","guitar","applaud","grain"]:
 		step_ik=false
@@ -968,6 +1262,11 @@ func draw(figures,data:Color,transform:Transform3D,kind:int,dye:int,layer:int,wh
 	left_space=.0
 	if (not umbrella or umbrella_hand==LEFT) and seat<.49 and mode not in ["bike","ball","angler","skate"]:
 		clearance=bag_space(kind,layer,pace)*(1.-smoothstep(.0,.49,seat))
+	# A held object or a companion occupies just one arm. The other
+	# carries its walking rhythm through the approach to a gesture.
+	relaxed=nearby and seat<.0 and action.has("freedom") and mode in ["walk","run","idle","wait","talk","listen","nod","wave","point","call","cup","bag","leash"]
+	var track:=feet.active if step_ik else null
+	if relaxed:ease_arms(action,phase,own,run,track.spin if track else .0,sleeve_space(kind,layer))
 	other=person*span
 	if mode=="ball" and kick_samples>0:
 		phase=clampf(float(action.get("strike",.0)),.0,.99998)
@@ -985,6 +1284,9 @@ func draw(figures,data:Color,transform:Transform3D,kind:int,dye:int,layer:int,wh
 		# pram wheels, lead and a partner's hand keep their world contacts.
 		m.origin+=m.basis.y*lift_y
 	tint=COLOURS[(kind+dye)%COLOURS.size()].srgb_to_linear()
+	var adjust_weight:=float(action.get("adjust",.0))
+	if relaxed and adjust_weight>.001 and not umbrella and paired_hand<0:
+		walking_hand(kind,layer,phase,float(action.clock),own,adjust_weight)
 	# Item poses always occupy the appropriate hand. A greeting changes the
 	# gaze and the expression instead of removing someone's book or lead.
 	if mode=="ball" and kick_samples>0:
@@ -1042,7 +1344,7 @@ func draw(figures,data:Color,transform:Transform3D,kind:int,dye:int,layer:int,wh
 				smile=maxf(smile,amount*.91)
 		elif mode in ["leash","read","watch","bag","cup"]:
 			var wristband:=layer==0 and nearby and kind in [0,11,15,17,20]
-			var adjust:=object_pose(figures,mode,head,mid,time,phase,amount,wristband)
+			var adjust:=object_pose(figures,mode,head,mid,time,phase,amount,wristband,engaged)
 			if mode in ["read","watch"]:adjust*=1.-look_up
 			if mode=="read":gaze+=.046*sin(3.017*time)*(1.-look_up)
 			pitch+=adjust
@@ -1050,13 +1352,29 @@ func draw(figures,data:Color,transform:Transform3D,kind:int,dye:int,layer:int,wh
 			if paired_hand<0 and mode in ["wait","listen","idle"]:wait_pose(mode,mid,time,own,amount)
 			pitch+=gesture(mode,action,head,mid,time,amount,own)
 			if mode=="wave" or mode=="nod":smile=maxf(smile,amount*.68)
+		# Someone on the phone or carrying something can still use the
+		# other hand. Keep held props in the original world frame.
+		if engaged>.01 and mode in ["call","cup","bag","leash"] and arm_mask in [1,2]:
+			explain(RIGHT if arm_mask==1 else LEFT,action,mid,time,amount*engaged*.83,own)
 	if paired_hand>=0:link_hands(action)
 	if umbrella:rain_cover(figures,action,kind,dye,cover,phase,own,nearby)
-	if clearance>.001 and (arm_mask&2)==0:free_sleeve()
-	if left_space>.001 and (arm_mask&1)==0:free_sleeve(LEFT)
-	pitch-=greet*.134*pow(sin(float(action.get("reply_time",time))*4.14),2.)
+	if (relaxed or clearance>.001) and (arm_mask&2)==0:free_sleeve()
+	if (relaxed or left_space>.001) and (arm_mask&1)==0:free_sleeve(LEFT)
+	pitch-=greet*(.063 if mode=="nod" else .105)
 	smile=maxf(smile,greet*.83)
-	states.set_pixel(0,row,Color(idle,run,seat,float(arm_mask)+(4. if mode in ["angler","painter","vendor","customer","keeper","fetch","chess","guitar","applaud","grain"] or seat<=-5. else .0)+(8. if stairs else .0)))
+	var torso:=mode in ["angler","painter","vendor","customer","keeper","fetch","chess","guitar","applaud","grain"] or seat<=-5.
+	var sway:=Vector4.ZERO
+	if paired_hand<0 and not umbrella and mode in ["walk","idle","wait","sit","run","talk","listen","nod","wave","point"]:
+		sway=posture(action,phase,own,track,run,gaze)
+		torso=true
+		# Look around the bend before the chest catches up. A deliberate
+		# look at a companion or passers-by takes precedence.
+		if track and mode in ["walk","run","idle","wait"]:
+			gaze+=.609*track.spin*(1.-smoothstep(.064,.41,absf(gaze)))
+		# Keep the speaker's gaze on target through the shoulder motion.
+		gaze-=sway.z*.89
+		pitch+=sway.w*.83
+	states.set_pixel(0,row,Color(idle,run,seat,float(arm_mask)+(4. if torso else .0)+(8. if stairs else .0)))
 	var mouth:Vector2=action.get("mouth",Vector2(-1.,.0))
 	# Keep the three existing RGBAF texels. A negative speech channel
 	# carries the recorded jaw aperture plus a signed lip width byte.
@@ -1065,6 +1383,23 @@ func draw(figures,data:Color,transform:Transform3D,kind:int,dye:int,layer:int,wh
 	var target:=Vector2(clampf(gaze,-1.24,1.24),clampf(pitch,-.65,.50))
 	var focus_at:=poses.focus(row,who_id,target,float(action.get("dt",.0)))
 	states.set_pixel(1,row,Color(focus_at.x,focus_at.y,speech,smile))
+	var expression:Color=action.get("expression",Color(.0,.0,.0,.0))
+	expression.b=clampf(expression.b+target.x-focus_at.x,-.23,.23)
+	expression.a=clampf(expression.a+target.y-focus_at.y,-.135,.135)
+	states.set_pixel(48,row,expression)
+	# These texels contain signed muscle weights. Godot's named transparent
+	# colour is white with zero alpha, which pins the gaze and opens the jaw.
+	const REST:=Color(0.,0.,0.,0.)
+	states.set_pixel(50,row,action.get("fixation",REST))
+	states.set_pixel(51,row,action.get("brows",REST))
+	states.set_pixel(52,row,action.get("cheeks",REST))
+	if mode in ["sit","idle","wait","listen","talk","nod","walk"]:
+		var rest_curl:=lerpf(.32,.085,smoothstep(.2,.85,seat)) if seat>=.0 else .40+.08*own
+		for hand in 2:
+			if (arm_mask&(1<<hand))==0 and (not umbrella or hand!=umbrella_hand) and hand!=paired_hand and absf(curl[hand])<.01:
+				curl[hand]=rest_curl
+				open_palm[hand]=-1.
+	states.set_pixel(49,row,Color(sway.x,sway.y,open_palm.x,open_palm.y))
 	var focused:=1. if mode in ["talk","listen","photo","phone","read","selfie","watch","nod","wave","point","ball","angler","skate","painter","vendor","customer","keeper","fetch","chess","guitar","applaud","grain"] else .0
 	states.set_pixel(2,row,Color(curl.x,curl.y,own,focused+(2. if paired_hand>=0 else .0)))
 	data.r=minf(phase,.99998)+row

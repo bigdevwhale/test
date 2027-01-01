@@ -3,21 +3,51 @@ extends RefCounted
 ## 0-4 hold the full models, 5-9 the distant ones, 10-14 and 20-24 the levels
 ## between them, 15-19 and 25-29 the outlines that cast their shadows. In 30-34
 ## are full models again, a few steps away their shadow comes from an outline.
-const BODY := [0,1,3,4]
+## A second bank repeats the layout at +35. The bus stays in the first
+## bank. New passenger cars always use their own dimensions and wheel pivots.
+const MeshReader=preload("res://game/moving_mesh.gd")
+const ORIGINAL := [0,1,3,4]
+const EXTRA := [35,36,37,38,39]
+const BODY := ORIGINAL+EXTRA
 const CLOSE := 8.
 const NEAR := 14.
 const PLAIN := 32.
 const LOD := 75.
 const SLOTS := [[0],[30,15],[10,15],[20,25],[5]]
 const OUTLINES := [15,25]
-const SLOT_COUNT := 35
+const SLOT_COUNT := 70
 
-const MeshReader=preload("res://game/moving_mesh.gd")
+# Half length, half width, half wheelbase and tyre radius in metres.
+const SIZE := [
+	Vector4(2.168,.887,1.323,.309),Vector4(2.177,.884,1.298,.313),
+	Vector4(5.932,1.241,2.913,.478),Vector4(2.156,.907,1.338,.341),
+	Vector4(2.046,.874,1.278,.302),Vector4(2.116,.835,1.256,.301),
+	Vector4(2.296,.908,1.383,.348),Vector4(2.152,.905,1.321,.323),
+	Vector4(2.242,.901,1.376,.334),Vector4(2.195,.925,1.366,.352)]
+const ROOF := [1.464,1.536,3.067,1.633,1.458,1.447,1.687,1.376,1.833,1.648]
+const SEAT_LIFT := [.0,.024,.0,.052,-.015,.0,.072,-.061,.119,.064]
+const FAMILY := [0,1,2,3,4,0,3,4,1,3]
+
+static func _body_index(group:int) -> int:
+	# Skip the first bank's thirty detail, shadow and duplicate slots.
+	return group-30 if group>=35 else group
+
+static func measure(group:int) -> Vector4:
+	return SIZE[_body_index(group)]
+
+static func family(group:int) -> int:
+	return FAMILY[_body_index(group)]
+
+static func roof(group:int) -> float:
+	return ROOF[_body_index(group)]
+
+static func seat_lift(group:int) -> float:
+	return SEAT_LIFT[_body_index(group)]
 
 static func fleet(t:Town,models:Dictionary,radii:Dictionary) -> void:
 	t.mats.autoglass=assemble(models,radii,t.mats.auto)
 	between(models)
-	for i in [0,1,2,3,4]:
+	for i in BODY+[2]:
 		contact(models[i],i,t.world)
 		contact(models[10+i],i,t.world)
 		contact(models[20+i],i,t.world)
@@ -32,10 +62,14 @@ static func level(d:float,reach:float,last:=4) -> int:
 	return 3 if d<LOD*minf(reach,1.25)+(1. if last<4 else -1.) else 4
 
 static func between(models:Dictionary,path:="res://data/car_levels.bin") -> void:
+	read_levels(models,path,[0,1,2,3,4])
+	read_levels(models,"res://data/car_variant_levels.bin",EXTRA)
+
+static func read_levels(models:Dictionary,path:String,groups:Array) -> void:
 	var src:=FileAccess.open(path,FileAccess.READ)
 	var signature:=src.get_buffer(4).get_string_from_ascii() if src else ""
-	assert(signature=="CRL2","Run tools/car_levels.py")
-	for i in 5:
+	assert(signature=="CRL2","Build "+path+" with the matching car generator")
+	for i:int in groups:
 		var full:ArrayMesh=models[i]
 		var body:ShaderMaterial=full.surface_get_material(0)
 		for first in [10,20]:
@@ -66,17 +100,7 @@ static func assemble(models:Dictionary,radii:Dictionary,body:ShaderMaterial,path
 	windows.shader=preload("res://game/sh/autoglass.gdshader")
 	var interior:=ShaderMaterial.new()
 	interior.shader=preload("res://game/sh/cabin.gdshader")
-	var count:=src.get_32()
-	assert(count==BODY.size())
-	for i in count:
-		var variant:int=BODY[i]
-		radii[variant]=src.get_float()
-		for lod in 2:
-			var model:=MeshReader.read(src,body)
-			if not lod:
-				layer(model,src,interior)
-				layer(model,src,windows)
-			models[variant+lod*5]=model
+	passenger_meshes(src,ORIGINAL,models,radii,body,interior,windows)
 	radii[2]=.478
 	models[2]=MeshReader.read(src,body)
 	layer(models[2],src,interior)
@@ -85,11 +109,31 @@ static func assemble(models:Dictionary,radii:Dictionary,body:ShaderMaterial,path
 	boards(models[7])
 	assert(src.get_position()==src.get_length())
 	boards(models[2])
+	src=FileAccess.open("res://data/car_variants.bin",FileAccess.READ)
+	signature=src.get_buffer(4).get_string_from_ascii() if src else ""
+	assert(signature=="VAR1","Run tools/car_variants.py")
+	passenger_meshes(src,EXTRA,models,radii,body,interior,windows)
+	assert(src.get_position()==src.get_length())
 	return windows
+
+static func passenger_meshes(src:FileAccess,groups:Array,models:Dictionary,radii:Dictionary,
+		body:ShaderMaterial,interior:ShaderMaterial,windows:ShaderMaterial) -> void:
+	var count:=src.get_32()
+	assert(count==groups.size())
+	for i in count:
+		var variant:int=groups[i]
+		radii[variant]=src.get_float()
+		for lod in 2:
+			var model:=MeshReader.read(src,body)
+			if not lod:
+				layer(model,src,interior)
+				layer(model,src,windows)
+			models[variant+lod*5]=model
 
 static func contact(mesh:ArrayMesh,i:int,world:World) -> void:
 	var shadow:=PlaneMesh.new()
-	var size:Vector2=[Vector2(.887,2.168),Vector2(.884,2.177),Vector2(1.241,5.932),Vector2(.907,2.156),Vector2(.874,2.046)][i]
+	var spec:=measure(i)
+	var size:=Vector2(spec.y,spec.x)
 	shadow.size=size*2.+Vector2(1.31,1.37)
 	shadow.subdivide_width=5
 	shadow.subdivide_depth=9
@@ -97,7 +141,7 @@ static func contact(mesh:ArrayMesh,i:int,world:World) -> void:
 	m.shader=preload("res://game/sh/car_shadow.gdshader")
 	world.feed(m)
 	m.set_shader_parameter("half_size",size)
-	m.set_shader_parameter("axles",[1.323,1.298,2.913,1.338,1.278][i])
+	m.set_shader_parameter("axles",spec.z)
 	if i==2:m.set_shader_parameter("centre",.281)
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,shadow.surface_get_arrays(0))
 	mesh.surface_set_material(mesh.get_surface_count()-1,m)

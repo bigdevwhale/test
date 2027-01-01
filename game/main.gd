@@ -18,14 +18,17 @@ var figures:=preload("res://game/citizens.gd").new()
 var motorists:=preload("res://game/residents/motorists.gd").new()
 var personal_shadow:=preload("res://game/residents/walker_shadow.gd").new()
 var hud := Hud.new()
+var cinema:=preload("res://game/stories/journey.gd").new()
 var seen := {}
 var neighbour_notes:Dictionary={}
 var neighbour_target:=""
 var map_goal:Dictionary={}
 var sketches:Dictionary={}
 var photo_notes:Dictionary={}
+var recent_topics:Array=[]
 const WalkSave=preload("res://game/leisure/walk_save.gd")
 var save_warning:=false
+var parent_screen:=""
 signal picture_ready(image:Image)
 var grabbing:=false
 var capturing:=false
@@ -131,6 +134,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	add_child(sky)
 	sky.build(world.tex.noise_tex)
+	if display:sky.ground_mist(world.tex)
 	add_child(rainfall)
 	rainfall.build(world)
 	mirrors.surfaces.append(rainfall.film.material_override)
@@ -153,6 +157,8 @@ func _ready() -> void:
 	add_child(outing)
 	outing.setup(self)
 	people.build(walker,figures)
+	add_child(cinema)
+	cinema.setup(self)
 	personal_shadow.build(self,figures)
 	outing.fx.rang.connect(people.ring)
 	walker.step.connect(world.snowpack.marks.walk.bind(walker))
@@ -168,7 +174,7 @@ func _ready() -> void:
 	load_elapsed("far trees",t0)
 	screen.progress(100.,"Выберите начало прогулки")
 	for i in 4:await get_tree().process_frame
-	create_tween().tween_property(screen,"modulate:a",0.,.42).finished.connect(screen.queue_free)
+	create_tween().tween_property(screen,"modulate:a",0.,1.16).finished.connect(screen.queue_free)
 	ready_ = true
 	boot_nodes.clear()
 	if town.capture_tiles:
@@ -178,9 +184,8 @@ func _ready() -> void:
 		get_viewport().get_texture().get_image().save_jpg("res://build/loading.jpg",.94)
 		get_tree().quit()
 	elif tour.is_empty():
+		hud.home(true)
 		hud.reveal()
-		pause(true)
-		hud.map(true)
 	elif tour[0] == "walk": test_walk()
 	elif tour[0]=="dest":test_destinations()
 	elif tour[0]=="birds":get_tree().quit(preload("res://tests/birds.gd").run(walker,life.waterbirds))
@@ -206,6 +211,7 @@ func _ready() -> void:
 	elif tour[0]=="audit":get_tree().quit(await preload("res://tests/render_audit.gd").new().run(self))
 	elif tour[0]=="outings":get_tree().quit(await preload("res://tests/outings.gd").new().run(self))
 	elif tour[0]=="attention":get_tree().quit(await preload("res://tests/street_attention.gd").new().run(self))
+	elif tour[0]=="stories":get_tree().quit(await preload("res://tests/street_stories.gd").new().run(self))
 	elif tour[0]=="encounters":get_tree().quit(await preload("res://tests/street_encounters.gd").new().run(self))
 	elif tour[0]=="photo_journey":get_tree().quit(preload("res://tests/photo_journey.gd").new().run(self))
 	elif tour[0]=="birds_city":get_tree().quit(await preload("res://tests/street_feeding.gd").new().run(self))
@@ -261,25 +267,25 @@ func quality(q: int) -> void:
 	# Another screen-space pass over opaque surfaces also catches distant lamps.
 	sky.env.ssr_enabled=false
 	sky.env.ssao_enabled=q>0
-	sky.env.ssao_radius=1.506
-	sky.env.ssao_power=1.62
+	sky.env.ssao_radius=1.167
+	sky.env.ssao_power=1.578
 	sky.env.ssao_intensity=1.87
-	sky.env.ssao_light_affect=.127
-	sky.env.ssao_detail=.934
-	sky.env.ssao_sharpness=.763
+	sky.env.ssao_light_affect=.178
+	sky.env.ssao_detail=.953
+	sky.env.ssao_sharpness=.701
 	sky.env.ssil_enabled=q>0
-	sky.env.ssil_radius=3.63
-	sky.env.ssil_intensity=1.145
+	sky.env.ssil_radius=3.17
+	sky.env.ssil_intensity=1.29
 	sky.env.ssil_sharpness=.763
 	sky.env.ssil_normal_rejection=.773
 	sky.moon_quality=q
 	sky.moon.directional_shadow_max_distance=[36.,49.,72.][q]
 	sky.sun.directional_shadow_max_distance=[112.,151.,184.][q]
-	sky.sun.directional_shadow_split_1=.047
-	sky.sun.directional_shadow_split_2=.133
+	sky.sun.directional_shadow_split_1=.041
+	sky.sun.directional_shadow_split_2=.121
 	sky.sun.directional_shadow_split_3=.394
-	sky.sun.shadow_normal_bias=.93
-	sky.sun.shadow_bias=.027
+	sky.sun.shadow_normal_bias=.851
+	sky.sun.shadow_bias=.022
 	world.water_material.set_shader_parameter("reflections", q > 0)
 	if town.mats.has("pw_pool"):town.mats.pw_pool.set_shader_parameter("reflections",q>0)
 	if town.mats.has("autoglass"):town.mats.autoglass.set_shader_parameter("reflections",q>0)
@@ -307,9 +313,11 @@ func setting(k: String, v: float, save := true) -> void:
 func store() -> void:
 	if not tour.is_empty(): return
 	sky.climate.store(opt)
-	opt.hour=sky.hour
+	opt.hour=hud.front.base_hour if hud.kind=="title" else sky.hour
+	cinema.saved_sky(opt)
 	var data:={"opt":opt,"seen":seen,"notes":people.social.tips.saved,"goal":people.social.tips.active,
-		"pin":people.social.tips.checkpoint(),"sketches":sketches,"photo_notes":people.social.moments.progress}
+		"pin":people.social.tips.checkpoint(),"sketches":sketches,"photo_notes":people.social.moments.progress,
+		"stories":people.social.secrets.progress,"novellas":cinema.journal.checkpoint(),"topics":people.social.tales.heard.keys()}
 	var error:=WalkSave.write(data)
 	if error!=OK and not save_warning:
 		push_warning("Saving walk.json failed: "+error_string(error))
@@ -328,6 +336,9 @@ func load_save() -> void:
 		for title in j.seen:
 			if j.seen[title] is bool and j.seen[title]:seen[title]=true
 	if j.get("notes") is Dictionary:neighbour_notes=j.notes
+	if j.get("stories") is Dictionary:people.social.secrets.restore(j.stories)
+	if j.get("novellas") is Dictionary:cinema.journal.restore(j.novellas)
+	if j.get("topics") is Array:recent_topics=j.topics
 	if j.get("goal") is String:neighbour_target=j.goal
 	if j.get("pin") is Dictionary:map_goal=j.pin
 	if j.get("photo_notes") is Dictionary:photo_notes=j.photo_notes
@@ -359,6 +370,9 @@ func pause(on: bool) -> void:
 func travel(place: Dictionary) -> void:
 	var p: Vector2 = place.point
 	if not p.is_finite():return
+	var first_step:=parent_screen=="title"
+	parent_screen=""
+	hud.close()
 	shot_due=""
 	sit_t=0.
 	near={}
@@ -369,22 +383,60 @@ func travel(place: Dictionary) -> void:
 	people.reset()
 	flora.follow(walker.position)
 	town.lamp_halos.step(walker.cam.global_position,sky.night)
-	hud.close()
 	hud.say("")
 	pause(false)
 	hud.title(place.title)
 	outing.travel_hint()
+	if first_step:cinema.post.intro()
 
 func command(c: String) -> void:
+	if c=="back":
+		if parent_screen in ["pause","title"]:
+			var page:=parent_screen
+			parent_screen=""
+			hud.home(page=="title",hud.kind)
+			return
+		c="go"
+	if hud.kind in ["pause","title"] and c in ["map","stories","menu","activities","album","notes","garage"]:
+		parent_screen=hud.kind
+		hud.close()
+	if c in ["go","walk","bike","rest","fish","car","reader"]:parent_screen=""
 	match c:
+		"walk":
+			hud.close()
+			pause(false)
+			hud.title("Аллея Нефтяников",2.4)
+			outing.travel_hint()
+			cinema.post.intro()
+		"letter":
+			parent_screen=""
+			hud.close()
+			pause(false)
+			cinema.post.pad=cinema.pad
+			cinema.post.intro(true)
+		"pause":hud.home(false)
+		"stories":cinema.book()
+		"resume_story":cinema.follow(cinema.journal.active,true)
 		"go": hud.close(); pause(false)
 		"map":
 			pause(true)
 			if outing.mode=="car":outing.navigate(.0)
-			hud.map()
-			people.social.tips.mark(hud.picker,people.social.tips.active)
+			hud.map(parent_screen=="title")
+			if parent_screen!="title":
+				var tips=people.social.tips
+				if (cinema.journal.active!="" or cinema.journal.pier) and (tips.active=="" or tips.active.begins_with("Август · ")):
+					cinema.show_goal(hud.picker)
+				else:tips.mark(hud.picker,tips.active)
 			hud.picker.current_route()
 		"activities":hud.activities();pause(true)
+		"garage":
+			if outing.mode!="" or walker.on_tower or town.wheel.embarked>=0 or outing.drive.entry.active:
+				hud.close()
+				pause(false)
+				outing.gauge.message("Откройте автопарк во время прогулки пешком.",2.75,"car")
+				return
+			pause(true)
+			hud.garage()
 		"notes":
 			pause(true)
 			hud.notes()
@@ -393,6 +445,11 @@ func command(c: String) -> void:
 			pause(false)
 			outing.choose(c)
 		"reader":
+			if outing.mode=="bus":
+				hud.close()
+				pause(false)
+				outing.gauge.message("Сначала выйдите из автобуса",2.5)
+				return
 			if outing.mode=="car" and not outing.leave_car():
 				hud.close()
 				pause(false)
@@ -403,6 +460,30 @@ func command(c: String) -> void:
 		"album": hud.album(world.d.spots, seen); pause(true)
 		"menu": opt.hour = sky.hour; hud.menu(opt); pause(true)
 		"quit": store(); get_tree().quit()
+
+func _unhandled_input(e:InputEvent)->void:
+	if not ready_ or is_instance_valid(hud.reader) or not e is InputEventJoypadButton or not e.pressed:return
+	if hud.kind!="":
+		if e.button_index in [JOY_BUTTON_B,JOY_BUTTON_START]:
+			command("back")
+			get_viewport().set_input_as_handled()
+		return
+	# Evidence and the letter get first refusal in Journey. Keep Y with the
+	# vehicle controls and share the real walking actions with the keyboard.
+	if not walker.active or outing.mode!="" or outing.drive.entry.active or cinema.post.open:return
+	var key:Key
+	match e.button_index:
+		JOY_BUTTON_A:key=KEY_E
+		JOY_BUTTON_X:key=KEY_V
+		JOY_BUTTON_LEFT_SHOULDER:key=KEY_X
+		JOY_BUTTON_RIGHT_SHOULDER:key=KEY_Z
+		_:return
+	var shortcut:=InputEventKey.new()
+	shortcut.physical_keycode=key
+	shortcut.keycode=key
+	shortcut.pressed=true
+	_unhandled_key_input(shortcut)
+	get_viewport().set_input_as_handled()
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not ready_ or not e.pressed or e.echo:return
@@ -421,25 +502,30 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		hud.root.show()
 		outing.hidden=false
 		return
+	if hud.kind=="" and cinema.post.key(e.physical_keycode):return
+	if hud.kind=="" and e.physical_keycode==KEY_L and cinema.compass.pocket.toggle(cinema):return
+	if hud.kind=="" and e.physical_keycode==KEY_E and cinema.interact():return
 	if hud.kind=="" and outing.key(e.physical_keycode):return
-	if hud.kind=="" and e.physical_keycode in [KEY_V,KEY_X] and people.address(e.physical_keycode):return
+	if hud.kind=="" and e.physical_keycode in [KEY_V,KEY_X,KEY_Z] and people.address(e.physical_keycode):return
 	if hud.kind=="" and e.physical_keycode==KEY_H:
 		hud.root.visible=not hud.root.visible
 		return
 	if hud.kind in ["","menu","activities"]:
 		match e.physical_keycode:
-			KEY_Q:command("go" if hud.kind=="activities" else "activities");return
+			KEY_Q:command("back" if hud.kind=="activities" else "activities");return
 			KEY_B:command("bike");return
 			KEY_C:command("car");return
+			KEY_K:command("garage");return
 			KEY_G:command("rest");return
 			KEY_F:command("fish");return
 	match e.physical_keycode:
-		KEY_ESCAPE: command("menu" if hud.kind == "" else "go")
-		KEY_P: command("go" if hud.kind=="menu" else "menu")
-		KEY_M: command("map" if hud.kind != "map" else "go")
-		KEY_J:command("go" if hud.kind=="notes" else "notes")
+		KEY_ESCAPE: command("pause" if hud.kind == "" else "back")
+		KEY_P: command("back" if hud.kind=="menu" else "menu")
+		KEY_M: command("map" if hud.kind != "map" else "back")
+		KEY_J:command("back" if hud.kind=="notes" else "notes")
+		KEY_I:command("stories")
 		KEY_R: if hud.kind in ["","menu","activities"]:command("reader")
-		KEY_O: command("album" if hud.kind != "album" else "go")
+		KEY_O: command("album" if hud.kind != "album" else "back")
 		KEY_F2:
 			if hud.kind=="activities":command("go")
 			if hud.kind=="":photo()
@@ -563,11 +649,11 @@ func _process(dt: float) -> void:
 	if _release_preview(dt):return
 	if not ready_:return
 	outing.update(dt)
-	if hud.kind in ["map","album","notes"]:
+	if hud.kind in ["map","album","notes","garage"]:
 		sound.engines.hush()
 		return
 	var reading:=hud.kind=="reader"
-	var live:=hud.kind=="" or reading
+	var live:=hud.kind=="" or reading or cinema.reading_outside()
 	var p := walker.cam.global_position; var fast := walker.active and Input.is_physical_key_pressed(KEY_T); var base: float = [0.0, 1.0 / 240.0, 1.0 / 90.0][int(opt.flow)]
 	var subframe:=float(Engine.get_frames_drawn()%13)*5./13.
 	RenderingServer.global_shader_parameter_set("foliage_phase",fposmod(subframe,1.) if get_viewport().scaling_3d_mode==Viewport.SCALING_3D_MODE_FSR2 else .0)
@@ -601,11 +687,16 @@ func _process(dt: float) -> void:
 	if live:
 		town.streets.after_dark=sky.night
 		var driver:=outing.mode=="car"
-		var eye:=Town.v2(walker.position if driver else p)
-		town.streets.service(sky.hour,eye)
+		var passenger:=outing.mode=="bus"
+		var eye:=Town.v2(walker.position if driver or passenger else p)
+		# Do not resynchronise the timetable underneath a seated player.
+		if not passenger:town.streets.service(sky.hour,eye)
+		else:town.streets.last_service_hour=sky.hour
 		if driver or outing.drive.parked:outing.drive.guard_traffic(walker,minf(dt,.1))
+		if not motorists.departures.is_empty():outing.drive.road.protect_drivers(town.streets)
 		people.crosswalks.guard(people,minf(dt,.1))
-		town.streets.move(minf(dt,.1),eye,not driver and p.y-world.ground(p.x,p.z)>5.27)
+		town.streets.move(minf(dt,.1),eye,passenger or (not driver and p.y-world.ground(p.x,p.z)>5.27))
+		if passenger:outing.bus.follow(walker,.0)
 		town.lamp_halos.shadows.traffic(town.streets.beams,p)
 		people.transit.follow(people)
 		if tour.is_empty():
@@ -639,8 +730,8 @@ func _process(dt: float) -> void:
 				hud.say("E – снять открытку" if near.get("photo_only",false) else "E – сесть")
 			elif near.is_empty() and (not was.is_empty() or last_ride): hud.say("")
 	var pond := 0.0; for w in town.pools: var q := Vector2(p.x, p.z).clamp(w[0].position, w[0].end); pond = maxf(pond, 1.0 - smoothstep(10.0, 70.0, q.distance_to(Vector2(p.x, p.z))))
-	var protected:=1. if town.wheel.embarked>=0 or (outing.mode=="car" and outing.drive.view_mode==1) else world.roof_cover(p)
-	sound.foreground(dt,outing.mode=="car",outing.mode=="car" and outing.drive.view_mode==1,people.social.speaking_now>.0,people.social.pet_sound.playing)
+	var protected:=1. if town.wheel.embarked>=0 or (outing.mode=="car" and outing.drive.body.inside) or (outing.mode=="bus" and outing.bus.view!=1) else world.roof_cover(p)
+	sound.foreground(dt,outing.mode=="car",outing.mode=="car" and outing.drive.body.inside,people.social.speaking_now>.0,people.social.pet_sound.playing)
 	sound.mix(dt,wood,world.ground(p.x,p.z),pond,sky.night,not walker.seat.is_empty() or outing.mode in ["rest","fish"],sky.climate,protected)
 	if live and (tour.is_empty() or tour[0]=="film_city"):
 		sound.engines.update(dt,p,town.streets,sound.moisture,sound.snow,sound.shelter)

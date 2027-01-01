@@ -79,5 +79,8 @@ func run()->void:
 		sample(22.,rate,Drive.DRIVER,"person")
 		print(rate," Hz, peak body / view / driver (m) ",full," parking ",soft)
 	print("Car feedback ",checks," checks, ",failures," failures")
+	# The samples run in a single render frame. Allow the audio mixer to
+	# finish retiring the last stopped voices before freeing the scene.
+	for i in 14:await physics_frame
 	stage.free()
 	quit(1 if failures>0 else 0)

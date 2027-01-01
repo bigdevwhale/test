@@ -13,13 +13,11 @@ import math
 import struct
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter, map_coordinates
-from skimage.measure import marching_cubes
 
 from moving_mesh import Mesh, OUT, X, Y, Z, coords, colour, normal, uvgrid, vec
 from folk_cast import Crowd, OUT as PED4
 from folk_details import joint
-from folk_lod import simplify
+from driver_grip import Palm, check_grip
 
 TARGET = OUT/'car_hands.bin'
 # Local origin is the centre of the 172 mm rim section.
@@ -71,179 +69,9 @@ def landmarks():
     return digits,width,height/100.,tint+vec(.048,.028,.008)
 
 
-def smooth_min(a,b,amount):
-    delta = np.maximum(0.,amount-abs(a-b))
-    return np.minimum(a,b)-.25*delta*delta/amount
-
-
-class Palm:
-    STEP = 1.39
-    START = np.array([-52.,-64.,-52.])
-    END = np.array([67.,87.,139.])
-
-    def __init__(self):
-        # Sparse axes avoid a full 3D vector allocation for every phalanx.
-        self.grid = np.ix_(*(np.arange(lo,hi,self.STEP,dtype=np.float32)
-                            for lo,hi in zip(self.START,self.END)))
-        self.field = 999.
-
-    def oval(self, centre, radii, soften=5., angle=0.):
-        x,y,z = [q-c for q,c in zip(self.grid,centre)]
-        dx,dz = math.cos(angle)*x-math.sin(angle)*z, math.sin(angle)*x+math.cos(angle)*z
-        f = np.sqrt((dx/radii[0])**2+(y/radii[1])**2+(dz/radii[2])**2)-1.
-        self.field = smooth_min(self.field,min(radii)*f,soften)
-
-    def bone(self, a, b, r0, r1, soften):
-        x,y,z = [q-c for q,c in zip(self.grid,a)]
-        u,v,w = np.subtract(b,a)
-        t = np.clip((x*u+y*v+z*w)/(u*u+v*v+w*w),0.,1.)
-        k = np.sqrt((x-t*u)**2+(y-t*v)**2+(z-t*w)**2)-r0-(r1-r0)*t
-        self.field = smooth_min(self.field,k,soften)
-
-    def shape(self, digits, width, length):
-        # Wrist and carpus merge into the metacarpal fan. Hollow out the palm
-        # rather than making a solid torus, so the thenar pad reads in profile.
-        self.oval(WRIST+[.1,.0,6.],(20.1,28.2,34.))
-        self.oval([28.,-13.,60.*length],(19.,27.*width,33.),7.,.06)
-        self.oval([31.,-7.,41.],(16.3,36.8*width,30.),6.,-.15)
-        self.oval([31.,-1.,21.],(15.,42.*width,23.),5.,-.13)
-        self.oval([25.,-27.,42.],(12.,15.,32.),5.,.19)
-        self.oval([14.,11.,44.],(17.,19.,27.),7.,.63)
-        self.oval([29.,-40.,79.],(9.,6.4,11.),3.,.14)
-        # Opposition follows the raised pad on the inner lip of the wheel.
-        self.bone([15.,17.,49.],[-1.,28.,38.],14.8,13.3,6.1)
-        self.bone([-1.,28.,38.],[-15.,38.,30.],13.2,10.9,3.4)
-        self.oval([-3.5,33.6,39.],(10.,7.7,10.),2.,.08)
-        self.oval([-17.,41.9,31.],(8.9,7.8,8.5),1.9)
-        self.bone([-15.,38.,30.],[-23.,44.,21.],11.2,10.5,2.4)
-        self.bone([-23.,44.,21.],[-27.,46.,8.5],10.5,9.4,2.1)
-        self.nails=[]
-        # The four flexed fingers progress independently around the leather.
-        # Keep the proximal knuckle slightly fuller than the fingertip.
-        for i,((size,thick),level) in enumerate(zip(digits,(30.,9.,-12.,-32.))):
-            y = level*width
-            r = np.clip(thick*.47,8.2,9.95)*[1.01,1.,1.05,.913][i]
-            end = min((size+3.)/29.5-.22,2.18)
-            angles = np.array([-.31,.10,.53,.84,1.17,1.49,1.83,2.13])*((end+.31)/2.44)
-            widths = r*np.array([1.13,1.09,1.,1.04,.93,.96,.89,.87])
-            arc = []
-            for t,theta,radius in zip(np.linspace(0.,1.,len(angles)),angles,widths):
-                rho = 20.25+radius+.33*np.cos(4.*theta)
-                arc.append(vec(rho*math.cos(theta),y*(1.-.025*t)-.7*t,
-                               -rho*math.sin(theta)))
-            # Independent metacarpal heads and the curved extensor fan.
-            self.oval([38.8,y*.96,13.+i*.65],(7.5,9.3,13.6),2.3,-.25)
-            self.bone([35.,y*.96,29.],arc[0],r*1.16,widths[0],3.1)
-            self.nails.append((arc[-1],arc[-2],widths[-1],angles[-1]))
-            for j in range(len(arc)-1):
-                self.bone(arc[j],arc[j+1],widths[j],widths[j+1],2.7 if j==0 else .92)
-        x,y,z = self.grid
-        # The skin over the moving tendons rises a little from the back
-        # of the hand. Hollow between each adjacent metacarpal head.
-        relief = .0
-        for i,level in enumerate((30.,9.,-12.,-32.)):
-            path = level*width*(.98-.48*ramp(z,19.,84.))-12.5*ramp(z,24.,80.)
-            line = (y-path)/3.45
-            relief += .84*np.exp(-line**2)-.73*np.exp(-((y-path-9.4)/3.2)**2)
-        self.field -= relief*ramp(x,39.,46.)*ramp(z,7.,19.)*ramp(-z,-86.,-61.)
-        socket = 19.6-np.hypot(x,z)
-        self.field = -smooth_min(-self.field,-socket,1.7)
-        self.field = gaussian_filter(self.field,.48)
-        assert all(self.field.take([0,-1],axis=axis).min()>0. for axis in range(3))
-
-    def sample(self,p):
-        index = (p-self.START)/self.STEP
-        return map_coordinates(self.field,np.moveaxis(index,-1,0),order=1,mode='nearest')
-
-    def surface(self, mesh, tint):
-        p,tri,_,_ = marching_cubes(self.field,0.,spacing=(self.STEP,)*3,allow_degenerate=False)
-        p = p+self.START
-        important = 1.+2.*ramp(p[:,1],26.,48.)
-        tri = simplify(p,np.arange(len(p)),tri,12700,importance=important)
-        used,ids = np.unique(tri,return_inverse=True)
-        tri = ids.reshape(-1,3)
-        p = p[used]
-        n = normal(np.stack([self.sample(p+v)-self.sample(p-v) for v in (X,Y,Z)],axis=1))
-        a,b,c = p[tri].transpose((1,0,2))
-        if (np.cross(c-a,b-a)*n[tri].mean(1)).sum()<0.:
-            tri = tri[:,::-1]
-        x,y,z = p.T
-        # The shaft-side pads compress onto the rim. Store a signed flexion
-        # mask, with opposite movement on the thumb and on the fingers.
-        bend = np.arctan2(-z,x)
-        flex = ramp(bend,.1,2.15)*ramp(-z,.0,9.)
-        flex -= ramp(-x,-8.,16.)*ramp(z,-14.,.0)*ramp(y,13.,32.)
-        contact = np.hypot(x,z)
-        edge = ramp(contact,20.,32.)
-        knuckle = np.exp(-((z-6.)/13.)**2-((x-40.)/10.)**2)
-        thumb = np.exp(-((y-39.)/12.)**2-((x+18.)/14.)**2)
-        warm = np.clip(knuckle+.75*thumb+.45*ramp(-z,8.,31.),.0,1.)
-        skin = tint*(.994+.027*np.sin(x*.183+y*.101)*np.sin(z*.194-y*.087))[:,None]
-        skin += warm[:,None]*[.045,-.024,-.027]
-        # Cooler hue along the superficial branching vein, no black ink.
-        t = (z-55.)*.052
-        branch = np.exp(-((y+7.+t*7.+2.4*np.sin(t+1.))/2.15)**2)
-        branch += np.exp(-((y+7.+11.*t**2)/1.64)**2)*ramp(-t,.0,.68)
-        skin += (branch*ramp(x,39.,46.)*ramp(z,24.,47.)*ramp(-z,-95.,-76.))[:,None]*[-.047,.001,.012]
-        occlusion = .64+.36*edge
-        # Approximate local occlusion in the folds between adjacent digits.
-        for axis in (X,Y,Z,-X,-Y,-Z):
-            shift = normal(n+axis*.82)
-            occlusion -= .071*ramp(7.-self.sample(p+shift*7.),1.,6.)
-        data = np.column_stack((p*.001,n,warm,edge,np.zeros(len(p)),flex,skin,occlusion))
-        mesh.v.append(data)
-        mesh.t.append(tri+mesh.n)
-        mesh.n += len(p)
-
-
-    def nail(self,mesh,tint):
-        # Fit the nail plate to the actual pad. A thin raised free edge and
-        # a recessed cuticle catch the light without intersecting the skin.
-        u,v = uvgrid(14,17)
-        tangent = normal(vec(-.38,.19,-.896))
-        out = normal(vec(-.545,.765,.401))
-        across = normal(np.cross(tangent,out))
-        out = normal(np.cross(across,tangent))
-        side = 2.*u-1.
-        length = (v-.5)*14.-side**2*(1.9*v-1.6*(1.-v))
-        width = 6.27*(1.-.157*(v-.67)**2)
-        origin = vec(-25.,45.,14.)
-        q = origin+tangent*length[...,None]+across*(width*side)[...,None]
-        lo,hi = np.zeros_like(length),np.full_like(length,20.)
-        for _ in range(13):
-            mid = (lo+hi)*.5
-            outwards = self.sample(q+mid[...,None]*out)>0.
-            lo,hi = np.where(outwards,lo,mid),np.where(outwards,mid,hi)
-        depth = lo+.58+.264*(1.-side**2)+.34*ramp(v,.79,.97)
-        depth -= .78*(ramp(abs(side),.87,1.)+ramp(-v,-.12,.0))
-        plate = q+depth[...,None]*out
-        colour = np.array([*np.minimum(1.,tint+[.124,.068,.083]),1.])
-        mesh.patch(plate*.001,colour,out=out,uv=coords(u,v),axis=(NAIL,-1.))
-
-
-        # The remaining plates face away from the driver. They become
-        # visible through the windscreen during a handover.
-        u,v = uvgrid(7,8)
-        side=2.*u-1.
-        for tip,previous,r,angle in self.nails:
-            tangent=normal(tip-previous)
-            across=Y
-            out=normal(np.cross(across,tangent))
-            if np.dot(out,tip)<0.:out=-out
-            ext=((v-.51)*1.48-.18*side**2*(2.*v-1.))*r
-            q=tip-.07*r*tangent+ext[...,None]*tangent+(.59*r*side)[...,None]*across
-            a,b=np.zeros(q.shape[:2]),np.full(q.shape[:2],r*1.7)
-            for _ in range(10):
-                mid=.5*(a+b)
-                outside=self.sample(q+mid[...,None]*out)>.0
-                a,b=np.where(outside,a,mid),np.where(outside,mid,b)
-            plate=q+(a+.54-.46*side**4)[...,None]*out
-            mesh.patch(plate*.001,colour,out=out,uv=coords(u,v),axis=(NAIL,ramp(angle,.1,2.15)))
-
-
 def apparel(m, profile, tone, slot):
     """Sewn or bare cross sections, measured from wrist towards shoulder."""
-    count = 48 if slot in (ARM, JACKET) else 40
+    count = 60 if slot==ARM else 48 if slot==JACKET else 40
     u,v = uvgrid(count,len(profile)-1)
     theta = u*math.tau
     distance,rx,ry = np.array(profile,float).T[:,:,None]
@@ -260,19 +88,30 @@ def apparel(m, profile, tone, slot):
         twist = ramp(d,15.,236.)
         def ridge(angle,radius):
             return np.exp(-(2.*np.sin((t-angle)*.5)/radius)**2)
-        scale += (.053*ridge(1.11-.64*twist,.31)
-                  +.034*ridge(-1.07-.38*twist,.36)
-                  -.021*ridge(.17-.71*twist,.148)
-                  +.041*ridge(2.61+.28*twist,.61))*np.sin(twist*np.pi)
-        scale += .019*ridge(1.36,.27)*np.exp(-((d-25.)/18.)**2)
-        scale += (.075*ridge(-1.17,.54)-.041*ridge(1.51,.44))*np.exp(-((d-260.)/22.)**2)
-        x0 += 3.2*np.sin(twist*np.pi)
-        y0 -= 2.4*np.sin(twist*np.pi)
+        # The brachioradialis sweeps across the thumb side of the
+        # forearm. The ulnar ridge stays close to the skin on the outside.
+        belly=np.exp(-((d-171.)/88.)**2)
+        path=1.48-.83*twist
+        scale += (.121*ridge(path,.348)-.048*ridge(path-.414,.166)
+                  -.044*ridge(path+.385,.184)+.068*ridge(-1.07-.38*twist,.36)
+                  -.038*ridge(.17-.71*twist,.164)+.074*ridge(2.61+.28*twist,.61))*belly
+        tendons=ramp(d,12.,47.)*ramp(-d,-146.,-85.)
+        scale += (.049*ridge(1.92-.34*twist,.13)-.035*ridge(1.65,.116)
+                  +.049*ridge(.82-.76*twist,.132)+.025*ridge(-.49,.18))*tendons
+        scale += .021*ridge(1.36,.27)*np.exp(-((d-25.)/18.)**2)
+        scale += (.108*ridge(-1.17,.54)-.077*ridge(1.51,.44)
+                  -.035*ridge(2.24,.68))*np.exp(-((d-258.)/22.)**2)
+        scale += (.019*ridge(1.68+.091*np.sin(d*.06),.074)
+                  +.012*ridge(1.56-.27*twist,.11))*tendons
+        x0 += 4.6*np.sin(twist*np.pi)
+        y0 -= 3.4*np.sin(twist*np.pi)
+        ao -= .143*ridge(path+.385,.213)*belly
+        ao -= .154*ridge(1.87,.76)*np.exp(-((d-252.)/21.)**2)
         ao -= .29*ramp(d,321.,344.)
     elif slot==JACKET or slot==POLO:
         # Oblique folds gather against the knit and compress in the bend.
         cold=slot==JACKET
-        amount=.041 if cold else .03
+        amount=.057 if cold else .044
         ripple=np.sin(t*4.+d*.057+.72*np.sin(2.*t))*.56+.41*np.cos(t*2.-d*.074)
         scale += amount*ripple
         seams=np.exp(-(np.sin(t-.36)*13.)**2)
@@ -295,7 +134,7 @@ def apparel(m, profile, tone, slot):
             scale += .026*np.cos(5.*t+.76)*np.exp(-((d-374.)/42.)**2)
         ao -= .09*ramp(d,494.,560.)
     elif slot==KNIT:
-        scale += .009*np.cos(t*20.)
+        scale += .014*np.cos(t*20.)
         ao -= .24*ramp(d,24.,39.)
     x=x0+rx*np.cos(t)*scale
     y=y0+ry*np.sin(t)*scale
@@ -304,9 +143,13 @@ def apparel(m, profile, tone, slot):
     col[...,3]=np.clip(ao,.23,1.)
     if slot==ARM:
         # Faint suntan, veins and the shadow from the wrist seam.
-        shift=t-1.6-.29*np.sin(.037*d)-.11*np.cos(.091*d)
-        vein=np.exp(-(shift/.052)**2)*ramp(d,30.,64.)*ramp(-d,-189.,-153.)
-        col[...,:3]+=vein[...,None]*[-.047,.001,.012]
+        shift=t-1.68-.086*np.sin(.06*d)
+        branch=shift+.28*ramp(d,44.,137.)-.023*np.cos(d*.107)
+        vein=(np.exp(-(shift/.088)**2)+.66*np.exp(-(branch/.07)**2))
+        vein*=ramp(d,28.,59.)*ramp(-d,-183.,-137.)*(.75+.25*np.sin(.10*d))
+        col[...,:3]+=vein[...,None]*[-.032,-.005,.007]
+        muscle=belly*ridge(path,.36)
+        col[...,:3]+=muscle[...,None]*[.014,.004,-.002]
         col[...,:3]*=1.-.064*ramp(d,64.,286.)[...,None]
         col[...,:3]+=np.exp(-((d-257.)/27.)**2)[...,None]*[.014,-.012,-.018]
     m.patch(coords(x,y,z)*.001,col,out=coords(x,y,.0),seam=True,
@@ -337,6 +180,11 @@ def watch(m):
     uv=coords(np.cos(u*math.tau)*v,np.sin(u*math.tau)*v)
     m.patch(disc*.001,colour(STRAP),out=face,seam=True,uv=uv,axis=(DIAL,0.))
     m.joint=(STEEL,0.)
+    # Dark gasket and polished bevel beneath the domed crystal.
+    m.tube((centre+radial[0,:-1]*15.36+face*3.59)*.001,.00044,
+           colour("36343a"),6,True)
+    m.tube((centre+radial[0,:-1]*16.63+face*3.97)*.001,.00024,
+           colour("d8d1c7"),5,True)
     for sign in (-1,1):
         for ear in (-1,1):
             line=[centre+sign*x*12.+ear*y*8.,
@@ -353,8 +201,10 @@ def sleeve(m,tint):
     apparel(m,[(3.,17.,24.),(5.,19.46,27.),(9.,20.,27.82),(13.,20.82,28.5),
                (18.,22.2,29.3),(24.,22.91,29.6),(31.,23.07,29.55),
                (37.,24.36,30.15),(43.,24.6,30.66),(54.,25.67,31.12),
-               (67.,27.,32.12),(83.,29.03,34.),(101.,31.46,36.03),
-               (118.,33.96,38.64),(132.,35.27,40.5),(147.,37.14,42.22),
+               (61.,26.18,31.81),(67.,26.83,32.12),(75.,27.72,33.),
+               (83.,28.73,34.),(91.,29.76,35.04),(101.,30.96,36.03),
+               (110.,32.19,37.42),(118.,33.06,38.64),(125.,34.08,39.51),
+               (132.,35.27,40.5),(139.,36.37,41.32),(147.,37.14,42.22),
                (162.,38.46,43.25),(178.,39.01,43.7),(192.,39.72,43.53),
                (206.,39.61,42.9),(222.,39.78,41.65),(235.,39.,40.88),
                (246.,38.5,40.),(253.,38.1,39.86),(258.,38.4,40.42),
@@ -572,7 +422,7 @@ def shoe(m,side):
 def assemble():
     digits,width,length,tint = landmarks()
     mesh = Mesh()
-    palm = Palm()
+    palm = Palm(WRIST)
     palm.shape(digits,width,length)
     palm.surface(mesh,tint)
     palm.nail(mesh,tint)
@@ -584,6 +434,7 @@ def assemble():
     print('Arm with fitted grip:',vertices,'vertices,',triangles,'triangles,',
           len(stream.getvalue()),'bytes')
     v,t = mesh.arrays()
+    check_grip(v,t)
     assert vertices<23000 and triangles<39000 and np.isfinite(v).all()
     dst = v[(v[:,8]==SKIN)&(v[:,2]<.045),:3]
     assert len(dst)>1000 and np.linalg.norm(dst[:,[0,2]],axis=1).min()>.018

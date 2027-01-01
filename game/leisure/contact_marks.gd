@@ -1,12 +1,15 @@
 extends Node3D
-## Short-lived debris in world space. Persistent rub marks use the saloon's
+## Short-lived debris in world space. Persistent rub marks use the selected car's
 ## existing enamel triangles in body space. No physics objects or decals.
 const HOT=preload("res://game/sh/contact_spray.gdshader")
 const PIECE=preload("res://game/sh/contact_debris.gdshader")
 const RUB=preload("res://game/sh/contact_paint.gdshader")
 const Contact=preload("res://game/leisure/car_contacts.gd")
+const Vehicles=preload("res://game/vehicles.gd")
+const Body=preload("res://game/leisure/car_body.gd")
+const Crush=preload("res://game/leisure/car_crush.gd")
 const LIMIT:=48
-const PATCHES:=6
+const PATCHES:=16
 enum {STONE, BARK, SCALE, LEAF, SNOW, WATER, DUST, SPARK}
 
 class Grain:
@@ -66,10 +69,21 @@ var _chassis:=Transform3D.IDENTITY
 var _chassis_inverse:=Transform3D.IDENTITY
 var _random:=RandomNumberGenerator.new()
 var _climate
+var _body:Body
+var _fixed:Crush
+var _door:Crush
+var _arm_origin:=.0
+var _lamps:Array[Crush]=[]
+var _indices:=PackedInt32Array()
 var _scratches:=MeshInstance3D.new()
+var _moving:MeshInstance3D
 var _lacquer:=ShaderMaterial.new()
 var _patches:Array[Array]=[]
+var _paint_pending:=false
+var _ends:Array[PackedVector3Array]=[PackedVector3Array(),PackedVector3Array()]
 var _panels:=PackedVector3Array()
+var _size:=Vehicles.measure(0)
+var _model_id:=-1
 var _normals:=PackedVector3Array()
 var _faces:Array[PackedInt32Array]=[]
 var _area:Array[PackedVector4Array]=[]
@@ -90,12 +104,60 @@ func setup(w:Walker,body:Node3D)->void:
 	_haze.setup(_quad(plume))
 	for batch in [_bits,_leaves,_haze]:add_child(batch)
 	_lacquer.shader=RUB
-	_scratches.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_scratches.visibility_range_end=23.
-	_scratches.hide()
-	body.add_child(_scratches)
-	if w.town and w.town.streets and w.town.streets.models.has(0):
-		_panels_from(w.town.streets.models[0])
+	_body=body as Body
+	_attach(_scratches,body)
+	if _body:
+		_moving=MeshInstance3D.new()
+		_attach(_moving,_body.panel)
+	if w.town and w.town.streets:select_model(_body.group if _body else 0)
+
+func _attach(overlay:MeshInstance3D,parent:Node3D)->void:
+	overlay.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	overlay.visibility_range_end=23.
+	overlay.rotation.y=PI
+	overlay.hide()
+	parent.add_child(overlay)
+
+func select_model(group:int)->void:
+	if not _driver or not _driver.town.streets.models.has(group):return
+	if _model_id==group and (not _body or not _fixed or _fixed.outside==_body.complete):return
+	_model_id=group
+	_size=Vehicles.measure(group)
+	_panels.clear()
+	_normals.clear()
+	_indices.clear()
+	_faces.clear()
+	_area.clear()
+	for i in 4:
+		_faces.append(PackedInt32Array())
+		_area.append(PackedVector4Array())
+	_fixed=null
+	_door=null
+	_lamps.clear()
+	var source:ArrayMesh=_driver.town.streets.models[group]
+	# Only the player has a private pair of meshes with the door cut out.
+	# Never dent a fleet resource shared with parked or moving vehicles.
+	if _body and _body.group==group and _body.complete and _body.complete!=source:
+		_fixed=_index_part(_body.complete,_body.shell,false)
+		if _body.panel.ready_to_open:
+			_door=_index_part(_body.panel.outside,_body.panel.shell,true)
+			_arm_origin=_body.panel.armrest.position.x
+			# The white reverse lamps and parking hazards are separate
+			# emissive patches. They must follow the lamp housings.
+			for skin:ArrayMesh in [_body.panel.reverse,_body.panel.blinkers]:
+				if not skin:continue
+				var lamps:=Crush.new()
+				lamps.bind(skin,skin,skin.surface_get_arrays(0),_size)
+				if lamps.outside:_lamps.append(lamps)
+	else:
+		_panels_from(source.surface_get_arrays(0),false)
+
+func _index_part(full:ArrayMesh,cockpit:ArrayMesh,moving:bool)->Crush:
+	var arrays:=full.surface_get_arrays(0)
+	_panels_from(arrays,moving)
+	var part:=Crush.new()
+	part.bind(full,cockpit,arrays,_size)
+	return part if part.outside else null
 
 func reset(clear_paint:=true)->void:
 	_serial=-1
@@ -104,9 +166,20 @@ func reset(clear_paint:=true)->void:
 	_replace=0
 	for batch in [_bits,_leaves,_haze]:batch.publish()
 	if clear_paint:
+		_paint_pending=false
+		for end in _ends:end.clear()
+		if _fixed and _body and _fixed.outside==_body.complete:_fixed.reset()
+		if _door and _body and _door.outside==_body.panel.outside:
+			_door.reset()
+			_body.panel.armrest.position.x=_arm_origin
+		if _fixed and _body and _fixed.outside==_body.complete:
+			for lamp in _lamps:lamp.reset()
 		_patches.clear()
 		_scratches.hide()
 		_scratches.mesh=null
+		if _moving:
+			_moving.hide()
+			_moving.mesh=null
 
 static func _model(verts:PackedVector3Array,uv:PackedVector2Array,ids:PackedInt32Array,
 		mat:ShaderMaterial,leaf:=false)->ArrayMesh:
@@ -170,16 +243,12 @@ static func _quad(mat:ShaderMaterial)->ArrayMesh:
 
 # Build a compact four-panel index once. The fleet mesh faces +Z, while
 # the player's camera rig and the collision hull face -Z.
-func _panels_from(mesh:ArrayMesh)->void:
-	var src:=mesh.surface_get_arrays(0)
+func _panels_from(src:Array,moving:bool)->void:
 	var xyz:PackedVector3Array=src[Mesh.ARRAY_VERTEX]
 	var nrm:PackedVector3Array=src[Mesh.ARRAY_NORMAL]
 	var colour:PackedColorArray=src[Mesh.ARRAY_COLOR]
 	var ids:PackedInt32Array=src[Mesh.ARRAY_INDEX]
 	if colour.is_empty() or nrm.is_empty():return
-	for i in 4:
-		_faces.append(PackedInt32Array())
-		_area.append(PackedVector4Array())
 	var lookup:=PackedInt32Array()
 	lookup.resize(xyz.size())
 	for i in range(0,ids.size(),3):
@@ -190,8 +259,8 @@ func _panels_from(mesh:ArrayMesh)->void:
 		var b:=xyz[ids[i+1]]
 		var c:=xyz[ids[i+2]]
 		var m:=(p+b+c)/3.
-		var side:=absf(m.z)<1.958
-		if side and absf(m.x)<.72:continue
+		var side:=absf(m.z)<_size.x-.21
+		if side and absf(m.x)<_size.y-.167:continue
 		var panel:=(0 if m.x>.0 else 1) if side else (2 if m.z>.0 else 3)
 		var u:=2 if side else 0
 		var lo:=p.min(b).min(c)
@@ -202,36 +271,66 @@ func _panels_from(mesh:ArrayMesh)->void:
 			if lookup[v]==0:
 				_panels.append(xyz[v])
 				_normals.append(nrm[v])
+				_indices.append(-1-v if moving else v)
 				lookup[v]=_panels.size()
 			_faces[panel].append(lookup[v]-1)
-	_scratches.rotation.y=PI
 
-func _rub(at:Vector2,force:float,drag:float)->void:
+func _rub(hit:Dictionary,force:float,drag:float,publish:=true)->void:
 	if _faces.is_empty():return
+	var at:Vector2=hit.get("scar_at",hit.at)
+	var zone:=clampi(hit.get("zone",-1),-1,PATCHES-1)
+	var indexed:=zone>=0
+	var seed_angle:=.0
+	var offset:=.0
+	if indexed:
+		# Never consume the particle stream here. The same transferred
+		# damage must have the same flecks at every entry and heading.
+		seed_angle=float(posmod(hit.get("stamp",zone),997))*.073
+		offset=sin(seed_angle*2.73)
+		force=clampf(hit.get("wear",force),.0,1.)
+		drag=force
 	# Keep the point on the curved bumper rather than the outside corner
 	# of the rectangular collision footprint. Skip the empty wheel arch.
-	var side:=absf(at.x)>absf(at.y)
-	var panel:=(0 if at.x<.0 else 1) if side else (2 if at.y>.0 else 3)
-	var along:=clampf(at.y*Contact.LENGTH,-1.908,1.908) if side else clampf(-at.x*Contact.WIDTH,-.766,.766)
-	var centre:=Vector2(along,.579+_random.randf_range(-.047,.082))
-	var radius:=Vector2(.108+.128*force+.256*drag,.047+.061*force)
+	var normal:Vector2=hit.normal
+	var local:=_chassis_inverse.basis*Vector3(normal.x,.0,normal.y)
+	var panel:=Crush.panel(hit,absf(local.x)>absf(local.z))
+	var side:=panel<2
+	var along:=Crush.seam(panel,at,_size)
+	var centre:=Vector2(along,.58+.043*offset if indexed else .579+_random.randf_range(-.047,.082))
+	var radius:=Vector2(.108+.181*force+.342*drag,.047+.087*force)
+	if indexed:radius=Vector2(.108+.181*force+.225*force*force,.047+.105*force)
 	if side:
-		var arm:=absf(centre.x)-Contact.AXLE
-		centre.y=maxf(centre.y,.349+sqrt(maxf(.0,.37*.37-arm*arm)))
+		var arm:=absf(centre.x)-_size.z
+		centre.y=maxf(centre.y,_size.w+.04+sqrt(maxf(.0,(_size.w+.061)*(_size.w+.061)-arm*arm)))
 	elif panel==2 and absf(centre.x)<.241:
 		# The centre is almost entirely grille and licence plate. The
 		# first painted seam at a central hit is just above the grille.
 		centre.y=.708
-		radius.y=.036+.014*force
+		radius.y=.036+(.069 if indexed else .045)*force
 	elif panel==2:
-		centre.y=.467+_random.randf_range(-.014,.016)
+		centre.y=.467+.019*offset if indexed else .467+_random.randf_range(-.014,.016)
 	else:
-		centre.y=.414+_random.randf_range(-.053,.052)
+		centre.y=.414+.032*offset if indexed else .414+_random.randf_range(-.053,.052)
+	var bent:=false
+	if _fixed:
+		var depth:float=hit.get("dent",Crush.severity(hit))
+		if depth>.01 and indexed and panel>=2:
+			_ends[panel-2].append(Vector3(along,depth,zone))
+			bent=true
+		elif depth>.01:
+			bent=_fixed.dent(panel,along,centre.y,_size,depth,drag,zone,false)
+			if _door and _door.dent(panel,along,centre.y,_size,depth,drag,zone,false):bent=true
+			for lamp in _lamps:lamp.dent(panel,along,centre.y,_size,depth,drag,zone,false)
+	var transfer:=Color.TRANSPARENT
+	if hit.get("other_paint") is Color:
+		# The alpha of a fleet colour encodes the licence plate.
+		transfer=Color(hit.other_paint,.57+.43*drag)
 	var verts:=PackedVector3Array()
 	var normals:=PackedVector3Array()
 	var uv:=PackedVector2Array()
 	var info:=PackedVector2Array()
-	var key:=Vector2(_random.randf_range(.1,97.),maxf(force,.75*drag))
+	var indices:=PackedInt32Array()
+	var key:=Vector2(seed_angle if indexed else _random.randf_range(.1,97.),maxf(force,.75*drag))
 	var axis:=2 if side else 0
 	var boxes:=_area[panel]
 	var ids:=_faces[panel]
@@ -246,31 +345,77 @@ func _rub(at:Vector2,force:float,drag:float)->void:
 			normals.append(_normals[q])
 			uv.append((Vector2(p[axis],p.y)-centre)/radius)
 			info.append(key)
-	if verts.is_empty():return
-	_patches.append([verts,normals,uv,info])
-	if _patches.size()>PATCHES:_patches.pop_front()
-	# Only rebuild on a discrete collision. One transparent draw covers
-	# the surviving patches, including when inspecting the parked car.
+			indices.append(_indices[q])
+	if not verts.is_empty() and (not indexed or force>.0):
+		var index:=_patches.size()
+		if indexed:
+			for i in _patches.size():
+				if _patches[i][6]<zone:continue
+				index=i
+				if _patches[i][6]==zone:_patches.remove_at(i)
+				break
+		_patches.insert(index,[verts,normals,uv,info,indices,transfer,zone])
+		if _patches.size()>PATCHES:_patches.pop_front()
+		_paint_pending=true
+	if bent:_paint_pending=true
+	if publish:publish_marks()
+
+func publish_marks()->void:
+	for i in 2:
+		var records:=_ends[i]
+		for record in records:
+			var bounds:=Crush.span_x(record,records,_size.y)
+			if bounds.x>bounds.y:continue
+			_fixed.dent(i+2,record.x,.0,_size,record.y,.0,int(record.z),false,bounds)
+			for lamp in _lamps:lamp.dent(i+2,record.x,.0,_size,record.y,.0,int(record.z),false,bounds)
+		records.clear()
+	if _fixed:_fixed.publish()
+	if _door:
+		_door.publish()
+		# The driver's interior includes a rigid armrest just behind
+		# the skin. Push its mount in with the panel, including on exit.
+		_body.panel.armrest.position.x=_arm_origin+maxf(.0,_door.inward-.006)
+	for lamp in _lamps:lamp.publish()
+	if not _paint_pending:return
+	_paint_pending=false
+	# Follow the deformed triangles and the door hinge, including past
+	# scrapes on a panel that has just been dented a second time.
+	_overlay(_scratches,_fixed,false)
+	if _moving:_overlay(_moving,_door,true)
+
+func _overlay(target:MeshInstance3D,part:Crush,moving:bool)->void:
 	var all_v:=PackedVector3Array()
 	var all_n:=PackedVector3Array()
 	var all_uv:=PackedVector2Array()
 	var all_keys:=PackedVector2Array()
+	var all_colour:=PackedColorArray()
 	for patch in _patches:
-		all_v.append_array(patch[0])
-		all_n.append_array(patch[1])
-		all_uv.append_array(patch[2])
-		all_keys.append_array(patch[3])
+		var ids:PackedInt32Array=patch[4]
+		for i in ids.size():
+			var q:=ids[i]
+			if (q<0)!=moving:continue
+			if moving:q=-1-q
+			all_v.append(part.vertices[q] if part else patch[0][i])
+			all_n.append(part.normals[q] if part else patch[1][i])
+			all_uv.append(patch[2][i])
+			all_keys.append(patch[3][i])
+			all_colour.append(patch[5])
+	if all_v.is_empty():
+		target.mesh=null
+		target.hide()
+		return
 	var a:=[]
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX]=all_v
 	a[Mesh.ARRAY_NORMAL]=all_n
 	a[Mesh.ARRAY_TEX_UV]=all_uv
 	a[Mesh.ARRAY_TEX_UV2]=all_keys
+	a[Mesh.ARRAY_COLOR]=all_colour
 	var skin:=ArrayMesh.new()
 	skin.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
 	skin.surface_set_material(0,_lacquer)
-	_scratches.mesh=skin
-	_scratches.show()
+	target.mesh=skin
+	target.show()
 
 func _seed(kind:int,p:Vector3,v:Vector3,size:Vector3,c:Color,life:float,drag:float)->void:
 	var slot:=_active
@@ -353,17 +498,26 @@ func _burst(car,hit:Dictionary,trail:bool)->void:
 	var snow:float=car.snow_cover
 	var wet:float=car.wet
 	var rubbing:=smoothstep(1.71,11.91,slide)*sqrt(scrape)
+	var indexed:=hit.has("zone")
+	if indexed and not trail and kind not in ["water","terrain"]:_rub(hit,force,rubbing)
 	var energy:=rubbing if trail else maxf(force,rubbing)
 	if energy<.036:return
 	if trail:
-		p=_chassis*Vector3(at.x*Contact.WIDTH,_local_y,-at.y*Contact.LENGTH)
+		p=_chassis*Vector3(at.x*(_size.y+.029),_local_y,-at.y*(_size.x+.05))
 	else:
 		_local_y=clampf((_chassis_inverse*p).y,.24,.89)
 	var other:Vector2=hit.other_velocity
 	var relative:Vector2=hit.velocity-other
 	if relative.dot(Vector2(t.x,t.z))<.0:t=-t
 	var carry:=t*minf(4.4,slide*.34)
-	if other.length_squared()>.01:
+	if hit.has("other_delta"):
+		# Newly loosened chips start between the two panel velocities.
+		# This also carries them forward when a parked car is pushed.
+		var us:Vector2=hit.velocity+hit.delta
+		var them:Vector2=other+hit.other_delta
+		var mean:=us.lerp(them,.41).limit_length(32.)
+		carry=Vector3(mean.x,.0,mean.y)
+	elif other.length_squared()>.01:
 		# A shunt in moving traffic retains the shared normal velocity
 		# after the impulse. A tangential hit scatters flakes along both cars.
 		var after:Vector2=hit.velocity+hit.delta
@@ -375,8 +529,8 @@ func _burst(car,hit:Dictionary,trail:bool)->void:
 	var water:=kind=="water"
 	var ground:=kind=="terrain"
 	if not (metal or wall or bark or water or ground):return
-	if not trail and not (water or ground) and (force>.09 or (slide>2.7 and scrape>.2)):
-		_rub(at,force,rubbing)
+	if not indexed and not trail and not (water or ground) and (force>.09 or (slide>2.7 and scrape>.2)):
+		_rub(hit,force,rubbing)
 	if water or ground:
 		p.y=_chassis.origin.y+.065
 	if not trail and bark and force>.194:_branches(p,n,t,snow,force)
@@ -411,6 +565,10 @@ func _burst(car,hit:Dictionary,trail:bool)->void:
 			id=SCALE
 			shape*=Vector3(.817,.265,.788)
 			tint=Color(.19,.254,.285,.358) if i%2 else Color(.054,.121,.174,.313)
+			if i%2 and hit.get("other_paint") is Color:
+				tint=Color(hit.other_paint,.36)
+			elif _body and not i%2:
+				tint=Color(_body.paint,.33)
 		elif frost:
 			id=SNOW
 			tint=Color(.75,.804,.891,.947)

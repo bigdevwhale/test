@@ -12,6 +12,9 @@ var game
 var traffic:=Reactions.new()
 var street:=preload("res://game/residents/street_sounds.gd").new()
 var tips:=Titles.new()
+var tales:=preload("res://game/residents/tales.gd").new()
+var film:=preload("res://game/residents/film_talk.gd").new()
+var secrets:=preload("res://game/residents/keepsakes.gd").new()
 var moments:=preload("res://game/residents/moments.gd").new()
 var overlay:=Overlay.new()
 var lines:Dictionary={}
@@ -25,11 +28,14 @@ var speaker:Person
 var pending_line:=""
 var pending_subtitle:=""
 var bystander:Person
+var partner_listening:Person
+var background_listener:Person
 var background:AudioStreamPlayer3D
 var last_motion:=preload("res://game/residents/voice_motion.gd").new()
 var remaining:=.0
 var next_speaker:Person
 var question:Person
+var queued_chat:=false
 var asking:=false
 var followup:=""
 var delay:=.0
@@ -56,6 +62,7 @@ func setup(g,_p)->void:
 	street.setup(g.sound)
 	voice_motion.setup()
 	last_motion.index=voice_motion.index
+	last_motion.prosody=voice_motion.prosody
 	last_motion.lag=voice_motion.lag
 	last_motion.rate=voice_motion.rate
 	background=AudioStreamPlayer3D.new()
@@ -68,6 +75,7 @@ func setup(g,_p)->void:
 	tips.seasonal_entrance(g.walker)
 	lines=JSON.parse_string(FileAccess.get_file_as_string("res://data/street_voices.json"))
 	tips.recordings(lines)
+	tales.setup(lines,g.recent_topics)
 	rng.seed=17761902
 	g.hud.root.add_child(overlay)
 	setup_channel(speech,3.8,20.)
@@ -91,6 +99,9 @@ func voice(a:Person)->String:
 		if a.role=="fetch":return "timur"
 		return "youth" if a.kind in [0,1,11,15,16] and a.beat<.79 else "timur"
 	if a.kind in Person.OLDER:return "nina"
+	# The woman on the first fishing platform has a story about keeping
+	# quiet on the water. Use her voice consistently for every response.
+	if a.role=="angler" and a.kind==7:return "lida"
 	if a.kind in [8,20]:return "lida" if a.energy<.76 else "anna"
 	return ["anna","lena","lida","lena","anna"][posmod(a.uid*11+a.dye,5)]
 
@@ -123,6 +134,8 @@ func name_of(a:Person)->String:
 func reset()->void:
 	hush()
 	moments.reset()
+	tales.reset()
+	secrets.reset()
 	quiet=1.9
 	locked=.0
 	priority=.0
@@ -143,6 +156,7 @@ func hush()->void:
 	release_voice()
 	next_speaker=null
 	question=null
+	queued_chat=false
 	asking=false
 	locked=.0
 	priority=.0
@@ -152,8 +166,9 @@ func hush()->void:
 
 func end_background()->void:
 	if bystander:
-		bystander.mouth=last_motion.NONE
-		bystander.speak_for=.0
+		bystander.stop_voice()
+		end_listening(background_listener)
+		background_listener=null
 		background.stop()
 		bystander=null
 
@@ -163,6 +178,8 @@ func finish_in_background()->void:
 	end_background()
 	bystander=speaker
 	remaining=speaking_now
+	background_listener=partner_listening
+	partner_listening=null
 	var track:=background
 	background=speech
 	speech=track
@@ -171,12 +188,16 @@ func finish_in_background()->void:
 	voice_motion=motion
 	speaker=null
 
+func end_listening(a:Person)->void:
+	if a and a.facial and a.facial.listening:a.facial.end(a.age)
+
 func release_voice()->void:
 	pending_line=""
 	pending_subtitle=""
 	if speaker:
-		speaker.mouth=voice_motion.NONE
-		speaker.speak_for=.0
+		speaker.stop_voice()
+	end_listening(partner_listening)
+	partner_listening=null
 	speaker=null
 
 func allowed()->bool:
@@ -208,10 +229,10 @@ func clip(voice_set:String,id:String)->AudioStream:
 	if not clips.has(path):clips[path]=load(path) if ResourceLoader.exists(path) else null
 	return clips[path]
 
-func pet_play(what:String,pos:Vector3,direct:bool)->void:
+func pet_play(what:String,pos:Vector3,direct:bool,call_id:="")->void:
 	if not direct and (pet_pause>.0 or pet_sound.playing or priority>.0):return
 	var id:="collar"
-	if what=="cat":id="cat2" if rng.randf()<.58 else "cat4"
+	if what=="cat":id=call_id if call_id!="" else ("cat2" if rng.randf()<.58 else "cat4")
 	if what=="dog":
 		pet_index=(pet_index+1)%4
 		id="dog%d"%(pet_index+1)
@@ -263,10 +284,18 @@ func say(a:Person,key:String,direct:=false,suffix:="")->float:
 	speech.volume_db=voice_db+game.sound.outside_db*voice_shield
 	voice_motion.start(a.voice,key if speech.stream else "")
 	a.mouth=voice_motion.at(.0)
+	a.inflections=voice_motion.inflection(.0)
 	if speech.stream:speech.play()
 	var length:float=spoken[1]/speech.pitch_scale
 	speaking_now=length+.14
-	a.say_for(length)
+	a.say_for(length,key,spoken[0])
+	# A partner reacts to their own conversation, never to a passing
+	# driver's warning or a remark addressed to the player.
+	if not direct and (key.begins_with("duet_") or key in TOPICS or key in TOPICS.values() or key in ["actor","reply","family"] or key.begins_with("sell") or key.begins_with("buy")):
+		var peer:Person=other(a)
+		if peer and not peer.off and peer.greet_left<=.0 and peer.speak_for<=.0 and peer.xz.distance_squared_to(a.xz)<6.5:
+			partner_listening=peer
+			peer.listen_for(length,key,spoken[0])
 	a.response=length+(5.7 if direct else rng.randf_range(15.,26.))
 	if key=="visit":a.recommendation=""
 	sounded=key
@@ -277,7 +306,11 @@ func say(a:Person,key:String,direct:=false,suffix:="")->float:
 	var subtitle:String=spoken[0] if suffix=="" else suffix
 	if direct or to_driver or (a.xz.distance_squared_to(Town.v2(game.walker.cam.global_position))<23. and key not in ["call","dog"]):
 		var screen_time:=maxf(2.2,length+.43) if suffix=="" else clampf(.076*subtitle.length()+.67,4.7,8.5)
-		overlay.say(name_of(a),subtitle,screen_time)
+		var title:=name_of(a)
+		if a.role=="painter" and not key.begins_with("art"):
+			title=game.people.painters.info(a.uid).get("name","Художник")
+		if key.begins_with("duet_"):title="Разговор рядом"
+		overlay.say(title,subtitle,screen_time)
 		if suffix!="":
 			screen_time=maxf(screen_time,length+.56)
 			overlay.line_left=screen_time
@@ -365,20 +398,22 @@ func greeting(p,a:Person)->String:
 	return "hi" if a.beat>.48 else "hello"
 
 func address(key:Key,p)->bool:
-	if not key in [KEY_V,KEY_X] or not allowed():return false
+	if not key in [KEY_V,KEY_X,KEY_Z] or not allowed():return false
 	var cam:Camera3D=game.walker.cam
 	var eye:=cam.global_position
 	var direction:=-cam.global_basis.z
-	if locked>0. or key==KEY_X and not asking and speaking_now>.0 and priority>.0:
-		# V followed by X is a normal exchange. Keep the question for the
-		# end of that greeting when the player is still looking at the speaker.
-		if key==KEY_X and not asking and not question and priority>.0:
+	var follow:=key==KEY_Z or (key==KEY_X and not asking)
+	if locked>0. or follow and speaking_now>.0 and priority>.0:
+		# Queue only one question, and only for the current speaker.
+		if follow and not question and priority>.0:
 			# Short greetings can finish just before the gesture does. The
 			# audio channel is then free, but the same person is still there.
 			var neighbour:=focus(p,eye,direction)
 			if neighbour and neighbour.uid==last_from and neighbour.greet_count>0 and (neighbour==speaker or p.local_seconds-neighbour.seen_at<2.+priority):
+				if key==KEY_Z and not tales.eligible(neighbour):return true
 				question=neighbour
-				if question.role!="cross":question.held_for=maxf(question.held_for,maxf(locked,speaking_now)+.42)
+				queued_chat=key==KEY_Z
+				if question.role not in ["cross","bike"]:question.held_for=maxf(question.held_for,maxf(locked,speaking_now)+.42)
 		return true
 	if key==KEY_V:
 		if p.fetch.active:
@@ -402,9 +437,11 @@ func address(key:Key,p)->bool:
 			if person.ball and person.joint_order==0 and person.ball.return_pass(p,person,eye,direction):
 				locked=.57
 				return true
-	if key==KEY_V and p.pets.target(eye,direction)!="":
+	var pet=p.pets.visible_target(eye,direction) if key==KEY_V else null
+	if pet:
 		if p.pets.greet(eye,direction):
-			pet_play(p.pets.last_pet,p.pets.last_position,true)
+			var call_id:=secrets.call_cat(self,pet,p.local_seconds)
+			pet_play(p.pets.last_pet,p.pets.last_position,true,call_id)
 			if p.pets.last_pet=="dog" and priority<=.0:
 				for owner:Person in p.visible_people:
 					if owner.role!="leash" or owner.off or not lines.get(owner.voice,{}).has("pet"):continue
@@ -426,15 +463,21 @@ func address(key:Key,p)->bool:
 			locked=maxf(.38,minf(1.11,speaking_now))
 			return true
 	if not a:return false
-	return respond(p,a,key==KEY_X,eye)
+	return respond(p,a,key==KEY_X,eye,key==KEY_Z)
 
-func respond(p,a:Person,ask:bool,eye:Vector3)->bool:
+func respond(p,a:Person,ask:bool,eye:Vector3,chat:=false)->bool:
+	var line:=""
+	var recollection:=[]
+	if chat:
+		if tales.eligible(a) and not tales.continuing(a,p.local_seconds) and game.get("cinema"):recollection=film.pick(game.cinema.journal,a)
+		line=tales.choose(p,a,secrets) if recollection.is_empty() else "film_"+recollection[0]
+		if line.is_empty():return false
+	elif not ask:line=greeting(p,a)
 	asking=ask
-	var line:="" if ask else greeting(p,a)
-	var painter:=a.role=="painter" and not ask
+	var painter:=a.role=="painter" and not ask and not chat
 	var aim:=Town.v2(eye)
 	var title:=""
-	var words:=""
+	var words:String="" if recollection.is_empty() else recollection[3]
 	if ask:
 		title=tips.suggest(aim,a)
 		if title.is_empty():return false
@@ -444,7 +487,7 @@ func respond(p,a:Person,ask:bool,eye:Vector3)->bool:
 		if not tips.saved[title]:a.recommendation=title
 		if line=="ask" and a.greet_count>=2 and lines.get(a.voice,{}).has("offer"):line="offer"
 		game.store()
-	elif a.role=="guitarist":
+	elif not chat and a.role=="guitarist":
 		p.buskers.music.encourage()
 		var known:Dictionary=lines.get(a.voice,{})
 		line="encore" if known.has("encore") and (a.greet_count%2==0 or not known.has("thanks")) else "thanks"
@@ -461,6 +504,10 @@ func respond(p,a:Person,ask:bool,eye:Vector3)->bool:
 			game.store()
 		overlay.art(card.texture)
 	var length:=say(a,line,true,words)
+	if length<=.0:return false
+	if not recollection.is_empty():
+		film.told(game.cinema.journal,recollection[0])
+		game.store()
 	var rushed:=a.role in ["run","bike","skate"] and a.pace>.67
 	var gesture:="nod" if rushed or a.needs_hand() or a.beat>.69 else "wave"
 	if ask:gesture="point"
@@ -476,6 +523,11 @@ func respond(p,a:Person,ask:bool,eye:Vector3)->bool:
 		hold=length+.14
 		duration=length+.18
 	if ask:duration=maxf(duration,length*.72)
+	if chat:
+		tales.remember(a,line,p.local_seconds,length)
+		secrets.hear(self,line,p.local_seconds)
+		gesture="talk"
+		hold=duration+(2.2 if tales.continuing(a,p.local_seconds) else .58)
 	a.react(gesture,duration,aim,hold)
 	a.greet_count+=1
 	a.seen_at=p.local_seconds
@@ -483,8 +535,9 @@ func respond(p,a:Person,ask:bool,eye:Vector3)->bool:
 	var partner=other(a)
 	if partner:
 		partner.observation=duration*.83
-		partner.look_at=Town.v2(eye)
-		partner.look_pitch=eye.y-head(partner).y
+		partner.look_at=a.xz if chat else Town.v2(eye)
+		partner.look_pitch=(head(a).y if chat else eye.y)-head(partner).y
+		if chat and partner.moving:partner.held_for=maxf(partner.held_for,hold)
 	locked=maxf(1.35,length+.09)
 	interactions+=1
 	return true
@@ -522,9 +575,13 @@ func overhear(p,a:Person)->String:
 		var buyer=other(a)
 		if buyer and not buyer.off and buyer.response<=.0:return "sell"+p.market.kind(a.uid)
 	if a.job=="call":return "call"
-	if a.job=="talk":
-		var peer=other(a)
-		if not peer or a.xz.distance_squared_to(peer.xz)>6.5:return ""
+	if a.job in ["talk","listen"]:
+		var peer:Person=other(a)
+		if not peer or peer.off or a.xz.distance_squared_to(peer.xz)>6.5:return ""
+		if not peer.young and peer.response<=.0 and peer.greet_left<=.0 and a.role in ["talk","couple"]:
+			var exchange:=tales.exchange(a,peer,p.local_seconds)
+			if exchange!="" and peer.xz.distance_squared_to(p.road_origin)<59.:return exchange
+		if a.job!="talk":return ""
 		if peer.young:return "family"
 		if peer.response<=.0:
 			var topic:=posmod(floori(a.age*.017)+a.uid,8)
@@ -570,14 +627,17 @@ func begin(p,dt:float,cam:Vector3,night:float,bell:bool)->void:
 			background.global_position=head(bystander)
 			background.volume_db=move_toward(background.volume_db,-22.+game.sound.outside_db*.42,dt*40.)
 			bystander.mouth=last_motion.advance(dt,background,mixer_clock)
+			bystander.inflections=last_motion.inflection(last_motion.cursor)
 	if not pending_line.is_empty() and speaking_now<=.0 and speaker:
 		if not speaker.off and listener.distance_squared_to(speaker.xz)<70. and not p.road_user:
 			say(speaker,pending_line,true,pending_subtitle)
 	if question and locked<=.0 and speaking_now<=.0:
 		var waiting:=question
+		var chat:=queued_chat
 		question=null
+		queued_chat=false
 		if not waiting.off and not p.road_user and game.outing.mode=="" and focus(p,cam,-game.walker.cam.global_basis.z)==waiting:
-			respond(p,waiting,true,cam)
+			respond(p,waiting,not chat,cam,chat)
 	if speaker:
 		if speaker.off or listener.distance_squared_to(speaker.xz)>399.:
 			speech.stop()
@@ -587,6 +647,7 @@ func begin(p,dt:float,cam:Vector3,night:float,bell:bool)->void:
 			speech.global_position=head(speaker)
 			speech.volume_db=voice_db+game.sound.outside_db*voice_shield
 			speaker.mouth=voice_motion.advance(dt,speech,mixer_clock)
+			speaker.inflections=voice_motion.inflection(voice_motion.cursor)
 	if next_speaker:
 		delay-=dt
 		if delay<=.0:
@@ -594,7 +655,15 @@ func begin(p,dt:float,cam:Vector3,night:float,bell:bool)->void:
 			var key:=followup
 			next_speaker=null
 			if not who.off and listener.distance_squared_to(who.xz)<70. and clear_path(cam,head(who)):
-				say(who,key)
+				if key.begins_with("duet_"):
+					var partner:Person=other(who)
+					if partner and not partner.off and partner.xz.distance_squared_to(who.xz)<6.5:
+						var spoken:=say(who,key)
+						if spoken>.0 and key.ends_with("2"):
+							next_speaker=partner
+							followup=key.trim_suffix("2")+"3"
+							delay=spoken+.24+partner.beat*.27
+				else:say(who,key)
 	traffic.tick(self,p,dt)
 	var best:=INF
 	var candidate:Person
@@ -622,7 +691,9 @@ func begin(p,dt:float,cam:Vector3,night:float,bell:bool)->void:
 		var front:=a.facing.dot(diff)
 		if d<10.8 and front>-.81 and not p.road_user:
 			a.near_since+=dt
-			if a.near_since<.36 and d>1.3 and a.beat>.2 and a.greet_left<=.0:
+			# Walking past a conversation shouldn't pull both faces toward
+			# the camera. A greeting or a bell can still interrupt them.
+			if a.near_since<.36 and d>1.3 and a.beat>.2 and a.greet_left<=.0 and a.job not in ["talk","listen","call","read","photo","selfie"]:
 				a.aware=.63+.51*a.energy
 		else:a.near_since=.0
 		if a.young or a.response>.0 or priority>.0 or speaking_now>.0 or next_speaker:continue
@@ -642,7 +713,7 @@ func begin(p,dt:float,cam:Vector3,night:float,bell:bool)->void:
 						if lines.get(a.voice,{}).has(familiar):key=familiar
 			if key.is_empty():key=overhear(p,a)
 		if key=="" or key not in lines.get(a.voice,{}) or float(same_phrase.get(a.voice+key,-1.))>p.local_seconds:continue
-		var rank:=d+(.0 if key in TOPICS or key in ["actor","family","pass"] or key.begins_with("sell") else 3.4)
+		var rank:=d+(.0 if key in TOPICS or key in ["actor","family","pass"] or key.begins_with("sell") or key in tales.AMBIENT else 3.4)
 		if rank<best and clear_path(cam,head(a)):
 			candidate=a
 			request=key
@@ -650,7 +721,12 @@ func begin(p,dt:float,cam:Vector3,night:float,bell:bool)->void:
 	if not candidate or request=="" or priority>.0:return
 	var length:=say(candidate,request)
 	if length<=.0:return
-	if request in TOPICS or request=="actor" or request.begins_with("sell"):
+	if request in tales.AMBIENT:
+		tales.prompts[request]=p.local_seconds+124.
+		next_speaker=other(candidate)
+		followup=request+"2"
+		delay=length+.24+candidate.beat*.26
+	elif request in TOPICS or request=="actor" or request.begins_with("sell"):
 		var partner=other(candidate)
 		if partner:
 			next_speaker=partner
@@ -681,6 +757,7 @@ func finish(p,cam:Vector3,dt:float)->void:
 				break
 	var w:Walker=game.walker
 	overlay.visible=not w.outing.hidden
+	secrets.tick(self,p,w.cam,dt)
 	var can:bool=p.level>0 and w.outing.mode=="" and not w.on_tower and w.town.wheel.embarked<0
 	cue_time-=dt
 	if cue_time<=.0:
@@ -689,9 +766,10 @@ func finish(p,cam:Vector3,dt:float)->void:
 		var words:=""
 		var more:=false
 		var advice:=false
+		var chat:=""
 		if can:
 			var dir:=-w.cam.global_basis.z
-			var pet:String=p.pets.target(cam,dir)
+			var pet=p.pets.visible_target(cam,dir)
 			if p.fetch.active:
 				match p.fetch.target(p,cam,dir):
 					"fetch":words="Позвать с мячом"
@@ -705,7 +783,7 @@ func finish(p,cam:Vector3,dt:float)->void:
 					words="Вернуть мяч"
 					break
 			if words.is_empty():
-				if pet!="":words="Позвать кошку" if pet=="cat" else "Позвать собаку"
+				if pet:words=secrets.cat_cue(pet,p.local_seconds) if pet.model.cat else "Позвать собаку"
 				else:
 					var target:=focus(p,cam,dir)
 					if (not target or target.role=="feed") and p.feeding.pick(p,cam,dir,target):
@@ -715,8 +793,10 @@ func finish(p,cam:Vector3,dt:float)->void:
 						words="Об этюде" if target.role=="painter" else "Поздороваться"
 						if target.role=="guitarist":words="Поаплодировать"
 						more=true
-		overlay.show_cue(words,more,advice)
-	var from_map:=tips.pin and Town.v2(w.position).distance_squared_to(tips.track)<=196.
+					if tales.eligible(target):
+						chat="Вопрос задан" if queued_chat and question==target else tales.cue(target,p.local_seconds)
+		overlay.show_cue(words,more,advice,chat)
+	var from_map:=tips.arrived(Town.v2(w.position))
 	# Passing a destination at speed should not erase it from the navigator.
 	var parked:bool=w.outing.mode!="car" or (absf(w.outing.drive.speed)<=1.05 and w.outing.route.state in ["","park","unavailable"])
 	var title:=tips.visit(Town.v2(w.position)) if parked else ""

@@ -2,6 +2,7 @@ extends SceneTree
 ## The two eyes and mouth use the same physical slot. Verify preservation
 ## while the draw order changes, with duplicate renders and skipped frames.
 const Atlas=preload("res://game/residents/pose_atlas.gd")
+const Motion=preload("res://game/residents/motion.gd")
 var checked:=0
 var failed:=0
 
@@ -35,19 +36,21 @@ func bank(width:int,n:int)->void:
 				check(diff.length()<f+.00003,"Look at target snapped")
 				check(target.distance_to(p)>=target.distance_to(head),"Incorrect look direction")
 			atlas.image.set_pixel(1,row,Color(head.x,head.y,float(id),float(j)))
+			atlas.image.set_pixel(width-1,row,Color(float(id),float(j),.25,.5))
 			now[id]=[row,head]
 			var tag:=PackedFloat32Array([row+.99998])
 			check(int(tag[0])==row,"Phase rounded into next instance")
 		for id in saved:
 			var old:=atlas.image.get_pixel(1,saved[id][0])
 			check(is_equal_approx(old.b,float(id)) and is_equal_approx(old.a,float(j-1)),"Overwrote previous person")
+			check(atlas.image.get_pixel(width-1,saved[id][0])==Color(float(id),float(j-1),.25,.5),"Overwrote final pose channel")
 		saved=now
 	atlas.begin(199)
 	atlas.begin(200)
 	check(atlas.focus(1,11,Vector2.ONE,.001)==Vector2.ONE,"Reused stale head after disappearing")
 
 func _initialize()->void:
-	bank(48,192)
+	bank(Motion.WIDTH,Motion.ACTIVE)
 	bank(4,156)
 	print("Pose atlas ",checked," checks, ",failed," failed")
 	quit(1 if failed>0 else 0)

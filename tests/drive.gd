@@ -299,7 +299,7 @@ func lane_directions() -> void:
 	ground.gravel=false
 
 
-func run() -> void:
+func assemble_road() -> void:
 	root.add_child(stage)
 	w.town = town
 	w.world = ground
@@ -312,6 +312,9 @@ func run() -> void:
 	stage.add_child(flora)
 	stage.add_child(w)
 	w.set_process(false)
+
+func run() -> void:
+	assemble_road()
 	var time := Time.get_ticks_usec()
 	basics()
 	snow()

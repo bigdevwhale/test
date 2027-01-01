@@ -1,11 +1,13 @@
 extends RefCounted
-## Two facial controls from the clip itself, indexed in source seconds.
-## Only the current speaker needs a decoded track or a playback cursor.
+## Both tracks use the source clip's playback clock. Only the two live
+## audio channels need to decode and retain their current control data.
 const SOURCE:="res://data/voice_motion.json"
 const NONE:=Vector2(-1.,0.)
 var rate:=50.
 var index:Dictionary={}
 var frames:=PackedByteArray()
+var prosody:Dictionary={}
+var cues:=PackedByteArray()
 var cursor:=.0
 var lag:=.0
 
@@ -15,12 +17,27 @@ func setup()->void:
 	if not data is Dictionary or not data.get("clips") is Dictionary:return
 	rate=clampf(float(data.get("rate",50)),1.,120.)
 	index=data.clips
+	if data.get("prosody") is Dictionary:prosody=data.prosody
 	lag=clampf(AudioServer.get_output_latency(),.0,.165)
 
 func start(voice:String,key:String)->void:
 	var path:=voice+"_"+key
 	frames=Marshalls.base64_to_raw(index[path]) if index.has(path) else PackedByteArray()
+	cues=Marshalls.base64_to_raw(prosody[path]) if prosody.has(path) else PackedByteArray()
+	if cues.size()!=2*frames.size():cues.clear()
 	cursor=.0
+
+func inflection(seconds:float)->Vector4:
+	# Relative pitch, syllable prominence, sibilance and lip pressure.
+	# Older data with just a jaw and width track remains playable.
+	var sample:=maxf(.0,seconds)*rate
+	var i:=floori(sample)*4
+	if i+7>=cues.size():return Vector4.ZERO
+	var t:=sample-floorf(sample)
+	return Vector4((lerpf(cues[i],cues[i+4],t)-128.)/127.,
+		lerpf(cues[i+1],cues[i+5],t)/255.,
+		lerpf(cues[i+2],cues[i+6],t)/255.,
+		lerpf(cues[i+3],cues[i+7],t)/255.)
 
 func at(seconds:float)->Vector2:
 	if frames.size()<4:return NONE

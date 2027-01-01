@@ -15,6 +15,22 @@ var side:=-1.
 var count:=0
 var uploads:=0
 
+# Both the field width and a two-metre scroll step are whole 16-byte
+# blocks. Copy packed R8 samples in groups, without any format conversion.
+func _slide(shift:Vector2i)->void:
+	const BLOCK:=16
+	if PIXELS%BLOCK or shift.x%BLOCK:
+		# Preserve exact offsets if a caller supplied an unsnapped origin.
+		var plain:=Image.create(PIXELS,PIXELS,false,Image.FORMAT_R8)
+		plain.blit_rect(surface,Rect2i(0,0,PIXELS,PIXELS),-shift)
+		surface=plain
+		return
+	const WIDE:=PIXELS/BLOCK
+	var src:=Image.create_from_data(WIDE,PIXELS,false,Image.FORMAT_RGBAF,surface.get_data())
+	var dst:=Image.create(WIDE,PIXELS,false,Image.FORMAT_RGBAF)
+	dst.blit_rect(src,Rect2i(0,0,WIDE,PIXELS),-Vector2i(shift.x/BLOCK,shift.y))
+	surface=Image.create_from_data(PIXELS,PIXELS,false,Image.FORMAT_R8,dst.get_data())
+
 func update(eye:Vector2,snow:float)->void:
 	var winter:=snow>.108
 	if not winter:
@@ -30,10 +46,7 @@ func update(eye:Vector2,snow:float)->void:
 	if eye.distance_squared_to(centre)>10.24:
 		var next:=eye.snapped(Vector2(2.,2.))
 		if centre.is_finite() and centre.distance_to(next)<WIDTH:
-			var field:=Image.create(PIXELS,PIXELS,false,Image.FORMAT_R8)
-			var shift:=Vector2i((centre-next)*PPM)
-			field.blit_rect(surface,Rect2i(Vector2i.ZERO,surface.get_size()),shift)
-			surface=field
+			_slide(Vector2i((next-centre)*PPM))
 		else:
 			surface.fill(Color.BLACK)
 			count=0

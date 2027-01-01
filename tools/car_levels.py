@@ -99,6 +99,27 @@ def reduced(m, tol, turn, small):
     return out
 
 
+def write_levels(f,index,m,wide=1.):
+    body = reduced(m,.0075*wide,.24,.03)
+    inner = reduced(m.inside,.022*wide,.8,.11)
+    glass = reduced(m.glazing,.0065*wide,.17,.03)
+    shade = reduced(m,.036*wide,9.,.45)
+    for v,t in [(np.vstack(q.v),np.vstack(q.t)) for q in
+                [reduced(m.inside,.08,9.,.6)]]:
+        v = v.copy()
+        v[:,8:10] = 0
+        shade.v.append(v)
+        shade.t.append(t+shade.n)
+        shade.n += len(v)
+    far = [reduced(m,.035*wide,9.,.18),
+           reduced(m.inside,.1*wide,9.,.5),
+           reduced(m.glazing,.02*wide,.4,.07)]
+    low = reduced(m,.07*wide,9.,.75)
+    print(index,'full',[sum(map(len,q.t)) for q in (m,m.inside,m.glazing)],
+          'middle',[q.save(f)[1] for q in (body,inner,glass)],'shadow',shade.save(f)[1],
+          'light',[q.save(f)[1] for q in far],'its shadow',low.save(f)[1],flush=True)
+
+
 def main():
     tmp = OUT/'car_levels.tmp'
     with tmp.open('wb') as f:
@@ -106,24 +127,7 @@ def main():
         for index in (0,1,None,2,3):
             m = road_cars.Transit() if index is None else road_cars.Body(index,True)
             wide = 1.6 if index is None else 1.
-            body = reduced(m,.0075*wide,.24,.03)
-            inner = reduced(m.inside,.022*wide,.8,.11)
-            glass = reduced(m.glazing,.0065*wide,.17,.03)
-            shade = reduced(m,.036*wide,9.,.45)
-            for v,t in [(np.vstack(q.v),np.vstack(q.t)) for q in
-                        [reduced(m.inside,.08,9.,.6)]]:
-                v = v.copy()
-                v[:,8:10] = 0
-                shade.v.append(v)
-                shade.t.append(t+shade.n)
-                shade.n += len(v)
-            far = [reduced(m,.035*wide,9.,.18),
-                   reduced(m.inside,.1*wide,9.,.5),
-                   reduced(m.glazing,.02*wide,.4,.07)]
-            low = reduced(m,.07*wide,9.,.75)
-            print(index,'full',[sum(map(len,q.t)) for q in (m,m.inside,m.glazing)],
-                  'middle',[q.save(f)[1] for q in (body,inner,glass)],'shadow',shade.save(f)[1],
-                  'light',[q.save(f)[1] for q in far],'its shadow',low.save(f)[1],flush=True)
+            write_levels(f,index,m,wide)
     print('Car levels',tmp.stat().st_size)
     tmp.replace(OUT/'car_levels.bin')
 

@@ -4,6 +4,8 @@ const X0 := -1100.0
 const Z0 := -1250.0
 var d: Dictionary
 var city: Dictionary
+var plot_plan: Dictionary
+var revise_plots:=true
 var outer_h: PackedFloat32Array
 var outer1: Image
 var outer2: Image
@@ -26,6 +28,9 @@ var s2: Image
 func read() -> void:
 	d = JSON.parse_string(FileAccess.get_file_as_string("res://data/world.json")); nx = int(d.nx); nz = int(d.nz)
 	city = JSON.parse_string(FileAccess.get_file_as_string("res://data/city.json"))
+	plot_plan=JSON.parse_string(FileAccess.get_file_as_string("res://data/plot_boundaries.json"))
+	if revise_plots and not preload("res://game/streets/plot_plan.gd").apply(d,city,plot_plan.get("revisions",[])):
+		push_error("Street tables changed. Run tools/plot_boundaries.py with a fresh survey.")
 	outer_h=FileAccess.get_file_as_bytes("res://data/city_h.bin").to_float32_array()
 	assert(outer_h.size()==OUTER_NX*OUTER_NZ)
 	tex.outer_height=ImageTexture.create_from_image(Image.create_from_data(OUTER_NX,OUTER_NZ,false,Image.FORMAT_RF,outer_h.to_byte_array()))

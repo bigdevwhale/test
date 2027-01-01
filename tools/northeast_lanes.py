@@ -14,8 +14,6 @@ s - metres along the axis, d - offset, positive to the right of the direction.
 import math
 import numpy as np
 from private_street import Street
-import lower_lanes
-import upper_lanes
 
 MAY = Street([(1317.92,-230.24),(1374.89,-262.24),(1428.16,-292.17)],1071)
 NAVY = Street([(1374.89,-262.24),(1422.36,-173.87)],1053)
@@ -179,6 +177,9 @@ def thickets():
 
 
 def furniture():
+    import lower_lanes
+    import upper_lanes
+
     out = {}
     for road in STREETS:
         for key,rows in road.furniture().items():
@@ -212,6 +213,9 @@ def verge(rows, clear, near):
 
 
 def loose(q):
+    import lower_lanes
+    import upper_lanes
+
     return any(road.loose(q.real,q.imag) for road in STREETS) or upper_lanes.bare(q) or lower_lanes.bare(q)
 
 

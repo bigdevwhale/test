@@ -7,10 +7,10 @@ const SOUNDS:={
 	"ring":"cycle_ding","mount":"cycle_lock","cast":"cast",
 	"splash":"splash","page":"paper","chain":"cycle_turn",
 	"wheel":"cycle_free","road":"drive_tire","rain":"drive_spray",
-	"engine":"drive_petrol","rolling":"drive_tire","spray":"drive_spray",
+	"engine":"drive_petrol","rolling":"drive_tire","spray":"drive_spray","skid":"drive_skid",
 	"horn":"car_horn","door":"car_door","open":"car_open","start":"car_start"
 }
-const LOOPS:=["wheel","chain","road","rain","engine","rolling","spray"]
+const LOOPS:=["wheel","chain","road","rain","engine","rolling","spray","skid"]
 var voices:Dictionary={}
 var gains:Dictionary={}
 var bell_gap:=.0
@@ -59,16 +59,16 @@ func door()->void:
 	play("open",-14.3)
 	door_wait=.71
 
-func engine_on()->void:
+func engine_on(note:=1.)->void:
 	door_wait=-1.
 	start_time=.0
 	play("door",-12.8)
-	play("start",-9.8)
+	play("start",-9.8,note)
 	pitch=.71
 
 func engine_off()->void:
 	start_time=-1.
-	for k in ["engine","rolling","spray","start","horn"]:
+	for k in ["engine","rolling","spray","skid","start","horn"]:
 		if voices.has(k):voices[k].stop()
 		if gains.has(k):gains[k]=.0
 
@@ -79,25 +79,33 @@ func drive(dt:float,r,active:bool,wet:float,snow:float)->void:
 		if door_wait<=.0:play("door",-16.,.966)
 	if start_time<.0:return
 	if not active:
-		for k in ["engine","rolling","spray","start","horn"]:
+		for k in ["engine","rolling","spray","skid","start","horn"]:
 			if voices.has(k) and voices[k].playing:voices[k].stop()
 			if gains.has(k):gains[k]=.0
 		return
 	start_time+=dt
 	var rolling:=smoothstep(.15,4.,absf(r.speed))
 	var travel:=clampf(absf(r.speed)/20.,.0,1.3)
-	var inside:bool=r.view_mode==r.DRIVER
+	var inside:bool=r.view_mode==r.DRIVER and not r.camera.rear
 	var revs:=smoothstep(725.,4830.,r.rpm)
 	var pedal:=clampf(r.throttle,.0,1.)
 	var road:float=1. if r.texture in ["stone","asphalt"] else 1.28
 	var onset:=smoothstep(.47,1.33,start_time)
 	var motor:float=onset*(.226+pedal*.286+revs*.146)*(.956 if inside else 1.055)
-	pitch=lerpf(pitch,.693+revs*.84+pedal*.068,1.-exp(-dt*12.1))
+	var shift:=smoothstep(.0,.13,r.shift_time)
+	motor*=1.-.26*shift
+	pitch=lerpf(pitch,(.693+revs*.84+pedal*.068-.032*shift)*r.spec.note,1.-exp(-dt*15.3))
 	blend("engine",dt,motor,pitch)
 	var tire:float=rolling*(.052+.178*travel)*road*(1.-snow*.4)*(.54 if inside else 1.)
-	var grit:float=1. if not r.braking else 1.21
+	var grit:float=1.+.21*r.pressure+.53*r.skid
 	blend("rolling",dt,tire*grit,.59+.72*travel)
 	blend("spray",dt,tire*wet*1.35*(1.-snow),.78+travel*.4)
+	# Dry tyre scrub gives way to water hiss and loose material. Small
+	# steering corrections on a straight road should never squeal.
+	var rubber:float=(1.-snow)*(1.-wet*.67) if road==1. else .0
+	var skid_gain:float=rubber*rolling*r.skid*(.24 if inside else .47)
+	var note:=.79+.18*travel+.12*smoothstep(.0,7.,absf(r.slip))
+	blend("skid",dt,skid_gain,note)
 
 func leaf()->void:
 	play("page",-24.4,rng.randf_range(.91,1.097))

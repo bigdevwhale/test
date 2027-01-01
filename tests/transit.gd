@@ -68,11 +68,9 @@ func terrain()->void:
 	for row:Dictionary in line.network.routes:
 		if row.stops.is_empty():continue
 		var trip:=Traffic.Trip.new()
-		trip.curve.bake_interval=.967
-		for point in row.path:trip.curve.add_point(Vector2(point[0],point[1]))
-		trip.length=trip.curve.get_baked_length()
-		trip.stops=row.stops
-		trip.station=trip.curve.get_closest_offset(Vector2(68,3890))
+		trip.load_lane(row)
+		# Isolate dwell times from traffic lights in the turnover test.
+		trip.signals.clear()
 		bus.group=2
 		bus.half=5.943
 		bus.trip=trip
@@ -226,7 +224,7 @@ func circuit()->void:
 func block_doors()->void:
 	# Player in the front path, a solid obstruction at the rear. Check the
 	# door-centred routes directly before choosing anyone from the queue.
-	var stop:=3392.16
+	var stop:float=bus.trip.stops[4]
 	var eye:=place(stop,.0)
 	bus.v=.0
 	bus.wait=8.327
@@ -259,7 +257,7 @@ func block_doors()->void:
 func off_camera()->void:
 	# Observe a queue member, move the camera out of range halfway through
 	# boarding, and let the service continue. No transfer back to the source.
-	var eye:=place(2548.16,14.)
+	var eye:=place(bus.trip.stops[2],14.)
 	var traveller
 	var saved:=Vector2.ZERO
 	var prior:=Vector2.ZERO
@@ -299,7 +297,7 @@ func repeat_passes()->void:
 	# duplicate people in the spatial index or strand anyone on the tarmac.
 	var initial:=passengers.boarded
 	for n in 4:
-		var eye:=place(3392.16 if n%2==0 else 17343.3,14.)
+		var eye:=place(bus.trip.stops[4] if n%2==0 else bus.trip.stops[10],14.)
 		for i in 417:step(.055,eye)
 		var unique:={}
 		for residents in p.corners.values():
@@ -313,7 +311,7 @@ func repeat_passes()->void:
 	verify(passengers.boarded>=initial+3,"Queues drained after one service")
 
 func cross_exit()->void:
-	var eye:=place(3392.16,14.)
+	var eye:=place(bus.trip.stops[4],14.)
 	var traveller=passengers.riders.front().actor
 	var before:=passengers.alighted
 	var crossed:=false
@@ -328,7 +326,7 @@ func cross_exit()->void:
 			if r.retreat:retreated=true
 			if crossed:verify(p.road_origin.distance_to(traveller.xz)>.718,"Passenger passed through a visitor at %.3f"%p.road_origin.distance_to(traveller.xz))
 	verify(crossed and retreated and passengers.alighted==before,"Blocked exit ignored")
-	verify(bus.s-3392.16>15.,"Blocked exit froze the service")
+	verify(bus.s-bus.trip.stops[4]>15.,"Blocked exit froze the service")
 	var slots:={}
 	for r in passengers.riders:
 		verify(r.stage=="ride" and not slots.has(r.standing),"Overlapping passengers after a blocked exit")
@@ -338,7 +336,7 @@ func cross_exit()->void:
 func parked_car()->void:
 	# Block a waypoint once the passenger has already reached the road.
 	# There is room around the car, but not between its doors and the bus.
-	var eye:=place(17343.3,14.)
+	var eye:=place(bus.trip.stops[10],14.)
 	var traveller=passengers.riders.front().actor
 	var before:=passengers.alighted
 	var car:=preload("res://game/leisure/drive.gd").new()

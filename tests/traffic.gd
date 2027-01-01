@@ -1,5 +1,18 @@
 extends RefCounted
 
+# Project both bodies onto each longitudinal and transverse axis. Merely
+# checking matching headings misses a crossing or merging front bumper.
+static func overlap_at(a,b)->bool:
+	var v:Vector2=a.position-b.position
+	var ca:=absf(a.ahead.dot(b.ahead))
+	var sa:=absf(a.ahead.cross(b.ahead))
+	var wa:=1.273 if a.group==2 else .924
+	var wb:=1.273 if b.group==2 else .924
+	return (absf(a.ahead.dot(v))<a.half+b.half*ca+wb*sa
+		and absf(a.ahead.cross(v))<wa+b.half*sa+wb*ca
+		and absf(b.ahead.dot(v))<b.half+a.half*ca+wa*sa
+		and absf(b.ahead.cross(v))<wb+a.half*sa+wa*ca)
+
 static func run(town: Town) -> int:
 	var road:=town.streets
 	var bus=road.line
@@ -52,12 +65,10 @@ static func run(town: Town) -> int:
 				return 1
 			moved[car.index]+=fposmod(car.s-float(starts[car.index]),car.trip.length)
 			starts[car.index]=car.s
-			if step%6!=0:continue
+			if step%2!=0:continue
 			for b in road.fleet:
-				if b.index<=car.index or b.position.distance_squared_to(car.position)>42.:continue
-				var d:=b.position-car.position
-				var angle:=b.ahead.dot(car.ahead)
-				if absf(angle)>.94 and absf(car.ahead.cross(d))<1.755 and absf(car.ahead.dot(d))<car.half+b.half-.14:
+				if b.index<=car.index or b.position.distance_squared_to(car.position)>81.:continue
+				if overlap_at(car,b):
 					var key:=Vector2i(car.index,b.index)
 					if not overlap.has(key):
 						overlap[key]=step

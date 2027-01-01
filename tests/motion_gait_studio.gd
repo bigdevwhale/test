@@ -1,6 +1,7 @@
 extends "res://tests/motion_studio.gd"
 ## A fixed 30 fps clock and the same camera track for both versions.
 ## --script res://tests/motion_gait_studio.gd -- walk 60
+const Resident=preload("res://game/residents/person.gd")
 const VIEWS:=[
 	[1,0,1.35,1.49,.0],[17,0,1.46,.34,.0],[10,2,.872,1.08,.0],
 	[25,1,1.22,-1.36,.0],[11,0,3.21,1.43,1.],[5,0,2.88,-.41,1.]]
@@ -54,6 +55,9 @@ func test()->void:
 		var run:float=clips[i][4] if not turning else .0
 		var size:=figures.heights[kind]
 		var anim:={"mode":"walk" if run<.1 else "run","run":run,"speed":speed,"dt":1./30.}
+		# Use the same free-arm and weight-shift controls as Resident.pose.
+		anim.freedom=1.
+		anim.maturity=1. if kind in Resident.OLDER else .0
 		var stride:=figures.stride(kind,run)
 		var floor_plane:=Ramp.new()
 		if turning:
@@ -86,6 +90,7 @@ func test()->void:
 				gait=fposmod(gait+step/figures.stride(kind,anim.run),1.)
 			var phase:=gait if turning else fposmod(speed*t/stride,1.)
 			anim.time=t
+			anim.clock=t+2.3
 			anim.distance=speed*t
 			var foot:=Vector3(.0,.006+floor_plane.grade*along,along if turning else t*speed)
 			figures.reset()

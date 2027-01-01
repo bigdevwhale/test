@@ -1,13 +1,23 @@
 shader_type spatial;
 render_mode cull_disabled,blend_mix,depth_draw_never,shadows_disabled,unshaded;
 #include "seasons.gdshaderinc"
+#include "car_cracks.gdshaderinc"
+uniform vec4 fracture_load=vec4(0.);
+uniform float half_length=2.168;
+uniform vec4 fracture_at=vec4(0.);
+varying flat vec3 fracture;
 global uniform float night;
 global uniform vec4 daylight_sun;
+uniform float serial = 12.;
 varying vec3 local;
 varying flat float pane;
 void vertex() {
 	local=VERTEX;
 	pane=UV2.x;
+	fracture=vec3(.0);
+	if(any(greaterThan(fracture_load,vec4(.0)))) {
+		fracture=glass_hit(VERTEX*vec3(-1.,1.,-1.),NORMAL,fracture_load,fracture_at,half_length,COLOR.a);
+	}
 }
 
 vec2 droplet(vec2 coord) {
@@ -26,7 +36,7 @@ float wiped(vec3 p,float wet) {
 	// The wiper joints, serial number and sweep function are the same as
 	// in car.gdshader. Re-wetting starts only after the blade has passed.
 	float rate=(.320+.782*wet)*(1.414+wet*4.76);
-	float cycle=TIME*rate+12.*1.516;
+	float cycle=TIME*rate+serial*1.516;
 	float sweep=smoothstep(.119,.37,wet);
 	float amount=.0;
 	for(int i=0;i<2;i++) {
@@ -77,4 +87,12 @@ void fragment() {
 	c+=vec3(.86,.95,1.)*beads.y*(.94-.58*night);
 	ALBEDO=c;
 	ALPHA=clamp(glass+.63*dark+.34*print+.43*beads.x+.29*beads.y+.19*demist+winter,.0,.94);
+	if(fracture.x>.0) {
+		vec2 cut=glass_split(fracture,UV,-local.z,serial);
+		// Keep the fractured lip thin in the driver's direct line of sight.
+		float sight=1.-smoothstep(.055,.185,length((UV-vec2(.793,.51))*vec2(1.33,1.)));
+		cut*=1.-.53*front*sight;
+		ALBEDO=ALBEDO*(1.-cut.y)+cut.x*vec3(.84,.927,.986)*(1.48-1.326*night);
+		ALPHA=mix(ALPHA,.963,.92*cut.y);
+	}
 }

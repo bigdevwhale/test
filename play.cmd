@@ -23,7 +23,7 @@ exit /b %errorlevel%
 if %attempt% GEQ 3 goto failed
 set /a attempt+=1 >nul
 echo Preparing game files ^(%attempt%/3^)...
-start "" /wait "%engine%" --headless --disable-crash-handler --single-threaded-scene --path "%game%" --import
+start "" /wait "%engine%" --headless --disable-crash-handler --path "%game%" --import
 if errorlevel 1 goto prepare
 goto verify
 

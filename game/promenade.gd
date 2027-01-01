@@ -82,9 +82,16 @@ func walkway() -> void:
 		lights.append(Transform3D(tr.basis,p))
 		t.lamp_pos.append(p+U*2.35)
 		obstacle(p,.118)
+	# Face the water between the canopies. Keep the rear feet on the boards
+	# and the full width of the riding lane clear in front of the seats.
+	var banks := preload("res://game/banks.gd").new(t)
+	var seats := []
 	for x in [9.6,15.2,33.6,53.8,67.1]:
-		var p:=tr.translated_local(Vector3(x,0,5.445)).rotated_local(U,PI)
-		roll_bench(p)
+		var p := tr.translated_local(Vector3(x,0,4.96)).rotated_local(U,PI)
+		seats.append(p)
+		bench(p)
+		rect(p,2.066,.596)
+	t.many(t.shape(banks.dock_seat),seats,[],260)
 	t.many(t.shape(canopy),shades,[],408)
 	t.many(t.shape(wave),beds,[],260)
 	t.many(t.shape(bin_mesh),bins,[],212)

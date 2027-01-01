@@ -1,14 +1,16 @@
 extends Control
 ## A small walking notebook. Streets, water and positions share the atlas
 ## coordinates, so a sketch also works when standing outside the centre.
-const UI=preload("res://game/ui/skin.gd")
-const Kit=preload("res://game/ui/actions.gd")
-const Icon=preload("res://game/ui/glyph.gd")
+const Book:=preload("res://game/ui/journal_book.gd")
+const Drawing:=preload("res://game/ui/journal_sketch.gd")
+const Tales:=preload("res://game/ui/stories_page.gd")
+const S:=Book.S
+const FOLIO:=7
 const PER_PAGE:=6
 var game
 var tips
 var page:=0
-var box:Panel
+var box:=Book.new()
 var body:Control
 var entries:Array=[]
 var picked:=""
@@ -23,12 +25,21 @@ var photos:=false
 var photo_index:=0
 var moments
 var other_tab:Button
+var stories_tab:Button
+var stories:=false
+var story_index:=0
+var enter_text:="Отметить место"
+var secrets
+var header:Array[Button]=[]
 
 func setup(context)->void:
 	game=context
 	tips=game.people.social.tips
 	artists=game.people.painters
 	moments=game.people.social.moments
+	secrets=game.people.social.secrets
+	stories=not secrets.recent.is_empty() and moments.recent<0 and game.people.social.show_sketch<0
+	story_index=maxi(0,secrets.CODES.find(secrets.recent))
 	photos=moments.recent>=0
 	photo_index=maxi(0,moments.recent)
 	if not photos:
@@ -51,98 +62,145 @@ func setup(context)->void:
 	picked=tips.active if entries.has(tips.active) else (entries[0] if not entries.is_empty() else "")
 	page=maxi(0,floori(float(entries.find(picked))/PER_PAGE))
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	box=UI.panel(self,Vector2.ZERO,Vector2(1072,856),UI.fill(Color("0b1c27fb"),27,UI.EDGE,1,25))
+
+	add_child(box)
 	resized.connect(place)
 	place()
-	Icon.create(box,"bookmark",Vector2(57.,63.),39.,UI.GOLD)
-	heading=UI.text(box,"Советы горожан",92.,34.,36,UI.INK,670,340.)
-	Kit.button(box,"",983.,32.,55.,53.,game.command.bind("go"),"close","ghost","Закрыть  ·  J")
-	UI.line(box,Vector2(37.,113.),Vector2(998.,1.),UI.EDGE)
-	status=UI.text(box,"",423.,48.,17,UI.SEA,580,159.)
-	status.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	box.tab(0,advice)
+	stories_tab=box.tab(1,toggle_stories)
+	switcher=box.tab(2,toggle_gallery)
+	other_tab=box.tab(3,toggle_photos)
+	header.append(Book.hit(box,Rect2(970.,-74.,325.,61.),game.command.bind("stories"),box.film))
+	header.append(Book.hit(box,Rect2(1367.,-76.,154.,61.),game.command.bind("back"),box.back))
+	heading=Book.title(box,Vector2(66.,88.),"",37,655)
+	status=Book.title(box,Vector2(69.,145.),"",19,590,612.,Book.MUTED,false)
 	refresh()
 
 func place()->void:
-	if box:box.position=((size-box.size)*.5).round()
+	var sc:=minf((size.x-110.)/(Book.W+46.),(size.y-65.)/(Book.H+166.))
+	sc=clampf(sc,.18,1.08)
+	box.scale=Vector2.ONE*sc
+	box.position=((size-box.size*sc)*.5).round()
+	queue_redraw()
+
+func _draw()->void:
+	draw_rect(Rect2(Vector2.ZERO,size),Color("10201d42"))
+	draw_set_transform(box.position,.0,box.scale)
+	var y:=Book.H+63.
+	var section:="LB  RB" if box.gamepad else "Tab"
+	var accept:="A" if box.gamepad else "Enter"
+	if not (stories or photos or gallery) and entries.is_empty():
+		S.hint(self,section,"Сменить раздел",Vector2(546.,y),S.LIGHT,19)
+		S.hint(self,accept,"Закрыть",Vector2(821.,y),S.LIGHT,19)
+		return
+	var pos:=S.hint(self,section,"Раздел",Vector2(291.,y),S.LIGHT,19)
+	pos=S.hint(self,"← →","Листать",Vector2(pos+63.,y),S.LIGHT,19)
+	pos=S.hint(self,"↑ ↓","Выбрать",Vector2(pos+63.,y),S.LIGHT,19)
+	S.hint(self,accept,enter_text,Vector2(pos+63.,y),S.LIGHT,19)
+
+func drawing(kind:int,at:=Vector2(814.,66.),area:=Vector2(631.,426.))->Control:
+	var art:=Drawing.new()
+	art.position=at
+	art.size=area
+	art.kind=kind
+	body.add_child(art)
+	return art
+
+func advice()->void:
+	stories=false
+	gallery=false
+	photos=false
+	game.people.social.show_sketch=-1
+	moments.recent=-1
+	secrets.recent=""
+	refresh()
 
 func refresh()->void:
 	if body:
 		body.hide()
 		body.queue_free()
+	enter_text="Отметить место"
 	body=Control.new()
-	box.add_child(body)
 	body.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	body.size=box.size
-	var count:=0
-	for site in artists.SITES:
-		if game.sketches.has(site[0]):count+=1
-	if switcher:
-		switcher.hide()
-		switcher.queue_free()
-	if other_tab:
-		other_tab.hide()
-		other_tab.queue_free()
-	switcher=Kit.button(box,"Советы" if gallery else "Этюды  %d/%d"%[count,artists.SITES.size()],609.,32.,170.,54.,toggle_gallery,
-		"bookmark" if gallery else "postcard","active","Открыть советы горожан" if gallery else "Собрать картины уличных художников",18)
-	other_tab=Kit.button(box,"Советы" if photos else "Фото  %d/%d"%[moments.progress.size(),moments.SUBJECTS.size()],793.,32.,172.,54.,toggle_photos,
-		"bookmark" if photos else "camera","active","Открыть советы горожан" if photos else "Город в кадре  ·  Снимки по F2",18)
-	if photos:
+	box.add_child(body)
+	box.open_section(1 if stories else (2 if gallery else (3 if photos else 0)),game)
+	queue_redraw()
+	if stories:
+		heading.text="Городские байки"
+		status.text="Разгадано  %d из 3"%secrets.count()
+		var sheet:=Tales.new()
+		body.add_child(sheet)
+		sheet.populate(self)
+	elif photos:
 		heading.text="Город в кадре"
 		status.text="Снято  %d из %d"%[moments.progress.size(),moments.SUBJECTS.size()]
 		photographs()
-		return
-	if gallery:
+	elif gallery:
+		var count:=0
+		for site in artists.SITES:
+			if game.sketches.has(site[0]):count+=1
 		heading.text="Город в этюдах"
 		status.text="Собрано  %d из %d"%[count,artists.SITES.size()]
 		paintings()
-		return
-	heading.text="Советы горожан"
-	status.text="Посещено  %d из %d"%[tips.discovered(),entries.size()] if not entries.is_empty() else ""
-	if entries.is_empty():
-		Icon.create(body,"direction",Vector2(536.,282.),118.,UI.SEA)
-		var heading:=UI.text(body,"Куда пойти дальше?",.0,391.,35,UI.INK,630,1072.)
-		heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		var hint:=Kit.notice(body,"Подойдите к прохожему, посмотрите на него и нажмите V, чтобы поздороваться. Нажмите X, чтобы узнать об интересном месте. Советы останутся здесь, в заметках.",202.,465.,668.,127.,23)
-		hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		Kit.button(body,"Продолжить прогулку",357.,659.,358.,67.,game.command.bind("go"),"walk","gold")
-		return
+	else:
+		heading.text="Советы горожан"
+		status.text="Посещено  %d из %d"%[tips.discovered(),entries.size()] if not entries.is_empty() else "Пока нет записей"
+		if entries.is_empty():blank()
+		else:places()
+
+func blank()->void:
+	Book.title(body,Vector2(70.,226.),"С чего начать?",32,620,611.,Book.RUST)
+	Book.note(body,Vector2(72.,307.),"Подойдите к прохожему, посмотрите на него и завяжите разговор.",24,512.,Book.INK,true)
+	var instructions:=[["V","Поздороваться"],["Z","Поболтать"],["X","Узнать, что посмотреть"]]
+	var legend:=Control.new()
+	legend.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	body.add_child(legend)
+	legend.draw.connect(func()->void:
+		for i in 3:
+			var p:=Vector2(77.,470.+78.*i)
+			S.hint(legend,instructions[i][0],instructions[i][1],p,Book.SAGE,25)
+			S.rule(legend,p+Vector2(-5.,37.),p+Vector2(570.,37.),Book.RULE)
+	)
+	drawing(-1,Vector2(812.,116.),Vector2(648.,422.))
+	Book.title(body,Vector2(852.,533.),"У нижнего пруда",31,640)
+	Book.note(body,Vector2(853.,600.),"По совету прохожего здесь появится схема прогулки. Любое место можно отметить на карте.",22,535.,Book.MUTED,true)
+	Book.action(body,959.,361.,"Закрыть дневник",game.command.bind("back"),true,"walk")
+
+func places()->void:
+	if tips.active==picked:enter_text="Снять метку"
 	var start:=page*PER_PAGE
 	for i in range(start,mini(start+PER_PAGE,entries.size())):
-		var key:String=entries[i]
-		var current:=key==picked
-		var b:=Kit.button(body,"",34.,146.+float(i-start)*97.,465.,86.,select.bind(key),"","active" if current else "")
-		var colour:Color=UI.SEA if tips.saved[key] else (UI.GOLD if tips.active==key else UI.SECONDARY)
-		Icon.create(b,"check" if tips.saved[key] else UI.type_for(key),Vector2(35.,43.),31.,colour)
-		UI.text(b,key,68.,13.,20,UI.INK,600,371.)
-		var state:="Уже были" if tips.saved[key] else "В планах"
-		if key==tips.active:state="Идём сюда"
-		UI.text(b,state+"   ·   "+distance(key),68.,45.,17,colour,510)
+		var k:String=entries[i]
+		var state:="Уже были" if tips.saved[k] else "В планах"
+		if k==tips.active:state="Идём сюда"
+		Book.row(body,Rect2(66.,191.+(i-start)*91.,609.,91.),select.bind(k),k,state+"   ·   "+distance(k),k==picked,tips.saved[k],i)
 	var pages:=ceili(float(entries.size())/PER_PAGE)
-	if pages>1:
-		Kit.button(body,"",36.,759.,52.,52.,flip.bind(-1),"prev","ghost","Раньше")
-		var index:=UI.text(body,"%d / %d"%[page+1,pages],92.,770.,20,UI.SECONDARY,500,91.)
-		index.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		Kit.button(body,"",188.,759.,52.,52.,flip.bind(1),"next","ghost","Дальше")
-	Kit.keycap(body,"J",330.,769.,UI.SECONDARY)
-	UI.text(body,"Закрыть",376.,771.,19,UI.SECONDARY)
-	UI.line(body,Vector2(525.,146.),Vector2(1.,666.),UI.EDGE)
+	if pages>1:Book.turn_page(body,241.,flip.bind(-1),flip.bind(1),page,pages)
 	var art:=Control.new()
-	art.position=Vector2(553.,146.)
-	art.size=Vector2(483.,289.)
+	art.position=Vector2(816.,55.)
+	art.size=Vector2(642.,374.)
 	art.clip_contents=true
+	art.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	body.add_child(art)
 	art.draw.connect(sketch.bind(art))
-	var title:=UI.text(body,picked,553.,469.,28,UI.INK,640,481.)
-	title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	title.size.y=84.
-	var quote:=UI.text(body,"«"+tips.SUGGESTIONS[picked][0]+"»",553.,563.,21,UI.SECONDARY,480,469.)
-	quote.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	quote.size.y=136.
-	Kit.button(body,"На карте",553.,750.,175.,62.,map_entry,"map")
-	var action:="Убрать метку" if picked==tips.active else "Поставить метку"
-	Kit.button(body,action,740.,750.,295.,62.,toggle,"direction","gold","Точное направление и расстояние до места")
+	Book.title(body,Vector2(833.,457.),picked,35,665,608.)
+	Book.note(body,Vector2(834.,534.),"«"+tips.SUGGESTIONS[picked][0]+"»",23,601.,Book.MUTED,true)
+	Book.action(body,818.,202.,"На карте",map_entry,false,"map")
+	Book.action(body,1090.,342.,"Убрать метку" if picked==tips.active else "Поставить метку",toggle,true,"direction")
+
+func toggle_stories()->void:
+	gallery=false
+	photos=false
+	stories=not stories
+	secrets.recent=""
+	game.people.social.show_sketch=-1
+	moments.recent=-1
+	refresh()
 
 func toggle_gallery()->void:
+	stories=false
+	secrets.recent=""
 	photos=false
 	moments.recent=-1
 	gallery=not gallery
@@ -150,6 +208,8 @@ func toggle_gallery()->void:
 	refresh()
 
 func toggle_photos()->void:
+	stories=false
+	secrets.recent=""
 	gallery=false
 	photos=not photos
 	game.people.social.show_sketch=-1
@@ -161,55 +221,36 @@ func choose_photo(index:int)->void:
 	refresh()
 
 func photographs()->void:
-	const PAGE:=7
-	var total:=ceili(float(moments.SUBJECTS.size())/PAGE)
-	var first:=floori(float(photo_index)/PAGE)*PAGE
-	for i in range(first,mini(first+PAGE,moments.SUBJECTS.size())):
-		var row:Array=moments.SUBJECTS[i]
+	var rows:Array=moments.SUBJECTS
+	var total:=ceili(float(rows.size())/FOLIO)
+	var first:=floori(float(photo_index)/FOLIO)*FOLIO
+	for i in range(first,mini(first+FOLIO,rows.size())):
+		var row:Array=rows[i]
 		var taken:bool=moments.progress.has(row[0])
-		var b:=Kit.button(body,"",34.,145.+float(i-first)*86.,308.,65.,choose_photo.bind(i),"","active" if i==photo_index else "")
-		Icon.create(b,"check" if taken else "camera",Vector2(29,32.5),26,UI.SEA if taken else UI.SECONDARY)
-		UI.text(b,row[1],55.,18.,19,UI.INK,590,247.)
-	Kit.button(body,"",35.,760.,52.,52.,choose_photo.bind(posmod(first-PAGE,total*PAGE)),"prev","ghost","Предыдущая страница")
-	Kit.button(body,"",172.,760.,52.,52.,choose_photo.bind(posmod(first+PAGE,total*PAGE)),"next","ghost","Следующая страница")
-	var pages:=UI.text(body,"%d / %d"%[first/PAGE+1,total],88.,770.,20,UI.SECONDARY,500,83.)
-	pages.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	Kit.keycap(body,"J",274.,770.,UI.SECONDARY)
-	UI.line(body,Vector2(362.,146.),Vector2(1.,666.),UI.EDGE)
-	var row:Array=moments.SUBJECTS[photo_index]
+		var label:String=moments.progress[row[0]].where if taken else row[2]
+		Book.row(body,Rect2(66.,191.+(i-first)*78.,609.,78.),choose_photo.bind(i),row[1],label,i==photo_index,taken,i)
+	Book.turn_page(body,241.,choose_photo.bind(posmod(first-FOLIO,total*FOLIO)),choose_photo.bind(posmod(first+FOLIO,total*FOLIO)),floori(float(first)/FOLIO),total)
+	var row:Array=rows[photo_index]
 	var taken:bool=moments.progress.has(row[0])
-	var frame:=UI.panel(body,Vector2(381.,145.),Vector2(656.,376.),UI.fill(Color("061019") if taken else UI.BASE,9,UI.EDGE,1,7))
-	frame.clip_contents=true
 	var texture:Texture2D=moments.photo(photo_index)
-	if texture:
-		var picture:=TextureRect.new()
-		picture.name="Photograph"
-		picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-		picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		picture.size=Vector2(646.,366.)
-		picture.position=Vector2(5.,5.)
-		picture.texture=texture
-		picture.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		frame.add_child(picture)
+	if texture:Book.print_mount(body,texture,"Photograph")
 	else:
-		Icon.create(frame,"camera",Vector2(328.,102.),85.,UI.SEA)
-		var heading:=UI.text(frame,"Найдите сюжет" if not taken else "Файл снимка недоступен",.0,170.,28,UI.INK,610,656.)
-		heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		var how:="Удерживайте правую кнопку мыши, чтобы приблизить вид. Если в кадре есть сюжет, сверху появится его название. Нажмите F2 для снимка."
+		drawing(7,Vector2(897.,26.),Vector2(467.,284.))
+		Book.title(body,Vector2(844.,309.),"Как снять сюжет" if not taken else "Файл снимка недоступен",26,640,551.,Book.RUST)
+		var how:="Удерживайте правую кнопку мыши. Когда появится название сюжета, нажмите F2."
 		if game.people.level<=0:how="Включите прохожих в настройках, чтобы найти в городе эту сцену."
-		var words:=Kit.notice(frame,how,67.,225.,522.,128.,20)
-		words.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	UI.text(body,row[1],383.,544.,29,UI.INK,645,650.)
+		Book.note(body,Vector2(845.,359.),how,21,573.,Book.SAGE)
+	Book.title(body,Vector2(839.,517.),row[1],31,645,596.)
 	var text:String=row[3]
 	if taken:
 		var item:Dictionary=moments.progress[row[0]]
-		text=item.where+"    ·    "+item.time+"\nНовый кадр этого сюжета обновит превью. Оригиналы останутся в папке «Изображения/Leninogorsk»."
-	var caption:=Kit.notice(body,text,386.,590.,647.,126.,21)
-	caption.vertical_alignment=VERTICAL_ALIGNMENT_TOP
+		text=item.where+"    ·    "+item.time+"\nНовый кадр заменит снимок в дневнике. Оригиналы останутся в папке «Изображения/Leninogorsk»."
+	Book.note(body,Vector2(841.,582.),text,21,586.,Book.MUTED,true)
 	var target:=photo_target()
-	Kit.button(body,"На карте",383.,750.,214.,62.,guide_to_photo.bind(true),"map")
+	Book.action(body,818.,202.,"На карте",guide_to_photo.bind(true),false,"map")
 	var action:="Убрать метку" if tips.points_to(target.title,target.point) else ("К месту съёмки" if taken else "Где искать")
-	Kit.button(body,action,614.,750.,423.,62.,guide_to_photo.bind(false),"direction","gold","Поставить метку для прогулки")
+	if action=="Убрать метку":enter_text="Снять метку"
+	Book.action(body,1090.,342.,action,guide_to_photo.bind(false),true,"direction")
 
 func photo_target()->Dictionary:
 	var row:Array=moments.SUBJECTS[photo_index]
@@ -232,53 +273,27 @@ func choose_sketch(index:int)->void:
 func paintings()->void:
 	var info:Dictionary=artists.info_at(picture_index)
 	for i in artists.SITES.size():
-		var title:String=artists.SITES[i][0]
-		var unlocked:bool=game.sketches.has(title)
-		var artist:String=artists.SITES[i][6]
-		var highlight:bool=tips.active==title
-		var b:=Kit.button(body,"",34.,145.+float(i)*86.,332.,76.,choose_sketch.bind(i),"","active" if i==picture_index else "")
-		var colour:Color=UI.SEA if unlocked else (UI.GOLD if highlight else UI.SECONDARY)
-		Icon.create(b,"postcard" if unlocked else ("direction" if highlight else "pin"),Vector2(29,38),27,colour)
-		UI.text(b,title,55.,10.,19,UI.INK,610,267.)
-		var sub:="Идём сюда" if highlight else (artist if unlocked else "Найти художника")
-		var d:float=here.distance_to(artists.SITES[i][1])
+		var entry:Array=artists.SITES[i]
+		var title:String=entry[0]
+		var known:bool=game.sketches.has(title)
+		var sub:String="Идём сюда" if tips.active==title else (entry[6] if known else "Найти художника")
+		var d:=here.distance_to(entry[1])
 		var unit:="%.1f км"%(d/1000.) if d>=1000. else "%d м"%roundi(d)
-		UI.text(b,sub+"   ·   "+unit.replace(".",","),55.,40.,16,colour,510,266.)
-	Kit.keycap(body,"J",40.,770.,UI.SECONDARY)
-	UI.text(body,"Закрыть",87.,772.,19,UI.SECONDARY)
-	Kit.button(body,"",237.,760.,52.,52.,choose_sketch.bind(picture_index-1),"prev","ghost","Предыдущий")
-	Kit.button(body,"",304.,760.,52.,52.,choose_sketch.bind(picture_index+1),"next","ghost","Следующий")
-	UI.line(body,Vector2(384.,146.),Vector2(1.,666.),UI.EDGE)
+		Book.row(body,Rect2(66.,191.+i*78.,609.,78.),choose_sketch.bind(i),title,sub+"   ·   "+unit.replace(".",","),i==picture_index,known,i)
+	Book.turn_page(body,241.,choose_sketch.bind(picture_index-1),choose_sketch.bind(picture_index+1),picture_index,artists.SITES.size())
 	var known:bool=game.sketches.has(info.title)
-	var card:=UI.panel(body,Vector2(402,145),Vector2(635,429),UI.fill(Color("e5dfcb") if known else UI.BASE,8,UI.EDGE,1,7))
-	card.clip_contents=true
-	if known and info.texture:
-		var picture:=TextureRect.new()
-		# Setting the texture before the expand mode locks the first layout
-		# to the original 960 × 640 image, even after requesting a smaller frame.
-		picture.name="Canvas"
-		picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-		picture.texture=info.texture
-		picture.size=Vector2(621,414)
-		picture.position=Vector2(7.,7.)
-		picture.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		picture.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		card.add_child(picture)
-	else:
-		Icon.create(card,"postcard",Vector2(317.,119.),91.,UI.SEA)
-		var name:=UI.text(card,info.title,.0,197.,29,UI.INK,660,635.)
-		name.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		var words:="В сухой летний день найдите мольберт рядом с этим местом. Подойдите к художнику и нажмите V, чтобы узнать историю картины."
-		if game.people.level<=0:words="Включите прохожих в настройках. В сухой летний день поищите рядом с этим местом художника с мольбертом."
-		var text:=Kit.notice(card,words,67.,245.,501.,128.,21)
-		text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	UI.text(body,info.name+"   ·   "+info.title if known else "Уличные художники",405.,595.,26,UI.INK,645,630.)
-	var caption:String="«"+info.comment+"»" if known else "Отметьте место на карте и загляните туда днём. После встречи этюд останется в этой коллекции."
-	var note:=Kit.notice(body,caption,407.,634.,625.,88.,21)
-	note.vertical_alignment=VERTICAL_ALIGNMENT_TOP
-	Kit.button(body,"На карте",405.,750.,214.,62.,guide_to_art.bind(true),"map")
+	if known and info.texture:Book.print_mount(body,info.texture,"Canvas")
+	else:drawing(picture_index)
+	var heading_:String=info.name+"   ·   "+info.title if known else info.title
+	Book.title(body,Vector2(839.,517.),heading_,30,645,596.)
+	var note:="В сухой летний день найдите здесь художника с мольбертом. Подойдите и нажмите V, чтобы услышать рассказ о картине."
+	if game.people.level<=0:note="Включите прохожих в настройках. В сухой летний день поищите рядом с этим местом художника с мольбертом."
+	if known:note="«"+info.comment+"»"
+	Book.note(body,Vector2(841.,582.),note,21,586.,Book.MUTED,true)
+	Book.action(body,818.,202.,"На карте",guide_to_art.bind(true),false,"map")
 	var action:="Убрать метку" if info.title==tips.active else "Поставить метку"
-	Kit.button(body,action,634.,750.,403.,62.,guide_to_art.bind(false),"direction","gold")
+	if action=="Убрать метку":enter_text="Снять метку"
+	Book.action(body,1090.,342.,action,guide_to_art.bind(false),true,"direction")
 
 func guide_to_art(on_map:bool)->void:
 	var info:Dictionary=artists.info_at(picture_index)
@@ -317,42 +332,80 @@ func map_entry()->void:
 	game.store()
 	game.command("map")
 
+func advance_entry(step:int,turn:=false)->void:
+	if stories:
+		story_index=posmod(story_index+step,3)
+		refresh()
+	elif photos:choose_photo(photo_index+step)
+	elif gallery:choose_sketch(picture_index+step)
+	elif not entries.is_empty():
+		if turn and entries.size()>PER_PAGE:
+			flip(step)
+			return
+		var i:=posmod(entries.find(picked)+step,entries.size())
+		page=floori(float(i)/PER_PAGE)
+		select(entries[i])
+
+func activate()->void:
+	if stories:body.get_node("Stories").mark(story_index)
+	elif photos:guide_to_photo(false)
+	elif gallery:guide_to_art(false)
+	elif picked.is_empty():game.command("back")
+	else:toggle()
+
+func _gui_input(e:InputEvent)->void:
+	if e is InputEventMouseButton and e.pressed:
+		if e.button_index==MOUSE_BUTTON_WHEEL_UP:advance_entry(-1)
+		elif e.button_index==MOUSE_BUTTON_WHEEL_DOWN:advance_entry(1)
+		else:return
+		accept_event()
+
+func _input(e:InputEvent)->void:
+	if not is_visible_in_tree():return
+	var pad:bool=e is InputEventJoypadButton
+	if box.gamepad!=pad and (pad or e is InputEventKey or e is InputEventMouseButton):
+		box.gamepad=pad
+		for tip in header:tip.queue_redraw()
+		queue_redraw()
+	if not pad or not e.pressed:return
+	var shoulder:bool=e.button_index in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]
+	navigate(KEY_TAB if shoulder else S.code(e),e.button_index==JOY_BUTTON_LEFT_SHOULDER)
+
 func _unhandled_key_input(e:InputEvent)->void:
 	if not is_visible_in_tree() or not e.pressed or e.echo:return
-	if photos:
-		if e.physical_keycode==KEY_LEFT:choose_photo(photo_index-1)
-		elif e.physical_keycode==KEY_RIGHT:choose_photo(photo_index+1)
-		else:return
-		get_viewport().set_input_as_handled()
-		return
-	if gallery:
-		if e.physical_keycode==KEY_LEFT:choose_sketch(picture_index-1)
-		elif e.physical_keycode==KEY_RIGHT:choose_sketch(picture_index+1)
-		else:return
-		get_viewport().set_input_as_handled()
-		return
-	if entries.is_empty():return
-	if e.physical_keycode==KEY_LEFT:flip(-1)
-	elif e.physical_keycode==KEY_RIGHT:flip(1)
-	else:return
+	navigate(S.code(e),e.shift_pressed)
+
+func navigate(code:int,reverse:bool)->void:
+	match code:
+		KEY_LEFT:advance_entry(-1,true)
+		KEY_RIGHT:advance_entry(1,true)
+		KEY_UP:advance_entry(-1)
+		KEY_DOWN:advance_entry(1)
+		KEY_TAB:
+			var next:=posmod(box.section+(-1 if reverse else 1),4)
+			[advice,toggle_stories,toggle_gallery,toggle_photos][next].call()
+		KEY_ESCAPE:game.command("back")
+		KEY_I:game.command("stories")
+		KEY_ENTER,KEY_KP_ENTER:activate()
+		_:return
 	get_viewport().set_input_as_handled()
 
 func sketch(c:Control)->void:
 	var target:Vector2=tips.points[picked]
 	var delta:Vector2=(target-here).abs()
-	var zoom:=minf(1.37,minf(368./maxf(1.,delta.x),193./maxf(1.,delta.y)))
+	var zoom:=minf(1.37,minf(512./maxf(1.,delta.x),252./maxf(1.,delta.y)))
 	var center:=here.lerp(target,.5)
 	var base:=c.size*.5
 	var rect:=Rect2(Vector2.ZERO,c.size)
-	c.draw_rect(rect,Color("193541"))
-	for i in 12:c.draw_line(Vector2(i*44.,.0),Vector2(i*44.,c.size.y),Color("ffffff0b"),1.)
-	for i in 7:c.draw_line(Vector2(.0,i*44.),Vector2(c.size.x,i*44.),Color("ffffff0b"),1.)
+	c.draw_rect(rect,Color("eee1bd"))
+	for i in 16:c.draw_line(Vector2(i*44.,.0),Vector2(i*44.,c.size.y),Color("76593c29"),1.)
+	for i in 9:c.draw_line(Vector2(.0,i*44.),Vector2(c.size.x,i*44.),Color("76593c29"),1.)
 	for pond:Array in game.town.pools:
 		var bounds:Rect2=pond[0]
 		if not Rect2((bounds.position-center)*zoom+base,bounds.size*zoom).intersects(rect):continue
 		var poly:=PackedVector2Array()
 		for q:Vector2 in pond[1]:poly.append((q-center)*zoom+base)
-		if poly.size()>2:c.draw_polyline(poly,Color("427e91"),3.,true)
+		if poly.size()>2:c.draw_polyline(poly,Color("5d9699"),3.,true)
 	for street:Dictionary in game.world.city.streets:
 		var path:=PackedVector2Array()
 		var near:=false
@@ -360,16 +413,35 @@ func sketch(c:Control)->void:
 			var p:Vector2=(Vector2(row[0],row[1])-center)*zoom+base
 			path.append(p)
 			if not near and rect.grow(47.).has_point(p):near=true
-		if path.size()>1 and near:c.draw_polyline(path,Color("435760"),clampf(street.w*zoom*.6,1.3,7.),true)
+		if path.size()>1 and near:c.draw_polyline(path,Color("b69773"),clampf(street.w*zoom*.6,1.3,7.),true)
 	var start:Vector2=(here-center)*zoom+base
 	var end:Vector2=(target-center)*zoom+base
-	if start.distance_to(end)>1.:c.draw_dashed_line(start,end,UI.GOLD,2.4,8.)
-	c.draw_circle(start,12.,UI.NIGHT)
-	c.draw_circle(start,7.6,UI.SEA)
-	c.draw_circle(end,22.,Color(UI.GOLD,.21))
-	c.draw_circle(end,12.,UI.GOLD)
-	c.draw_circle(end,5.,UI.NIGHT)
-	c.draw_string(UI.font(670),Vector2(20.,32.),"С",HORIZONTAL_ALIGNMENT_LEFT,-1,16,UI.INK)
-	c.draw_line(Vector2(26.,38.),Vector2(26.,61.),UI.INK,2.)
-	c.draw_rect(Rect2(15.,239.,129.,37.),Color("0b1c27ed"))
-	c.draw_string(UI.font(570),Vector2(29.,264.),distance(picked),HORIZONTAL_ALIGNMENT_LEFT,-1,18,UI.INK)
+	if start.distance_to(end)>1.:c.draw_dashed_line(start,end,Book.RUST,3.2,8.)
+	c.draw_circle(start,12.,Book.PALE,true,-1.,true)
+	c.draw_circle(start,8.5,Book.SAGE,true,-1.,true)
+	c.draw_circle(end,22.,Color(Book.RUST,.18),true,-1.,true)
+	c.draw_circle(end,13.,Book.RUST,true,-1.,true)
+	c.draw_circle(end,6.,Book.PALE,true,-1.,true)
+	c.draw_arc(end+Vector2(-1,1),22.,.21,6.1,57,Book.RUST,1.3,true)
+	c.draw_rect(rect,Color("94704d8a"),false,3.,true)
+	c.draw_rect(rect.grow(-6.),Color("94704d6f"),false,1.2,true)
+	S.label(c,"С",Vector2(35.,34.),17,Book.INK,660,true,0,.5)
+	c.draw_line(Vector2(35.,46.),Vector2(35.,78.),Book.INK,2.2,true)
+	c.draw_polyline(PackedVector2Array([Vector2(28.,56.),Vector2(35.,43.),Vector2(42.,56.)]),Book.INK,1.9,true)
+	var marks:=legends(start,end)
+	for j in 2:
+		var s:="Вы здесь" if j==0 else distance(picked)
+		var pos:Vector2=marks[j]
+		var f:=S.type(655)
+		var p:=pos-Vector2(S.width(s,19,655)*.5,.0)
+		c.draw_string_outline(f,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1.,19,6,Book.PALE)
+		S.label(c,s,p,19,Book.SAGE if j==0 else Book.RUST,655)
+
+# Put each legend on the outward side of its marker. This leaves both
+# endpoints clear, even for an almost vertical path or a very short walk.
+static func legends(start:Vector2,end:Vector2)->PackedVector2Array:
+	var bottom:=start.y>=end.y
+	return PackedVector2Array([
+		Vector2(clampf(start.x,69. if bottom or start.y>125. else 114.,573.),start.y+(36. if bottom else -26.)),
+		Vector2(clampf(end.x,69. if not bottom or end.y>130. else 114.,573.),end.y+(-31. if bottom else 43.))
+	])

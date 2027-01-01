@@ -18,6 +18,9 @@ var near_eye:=1.
 var neck_gap:=1.
 var hand_clearance:=1.
 var pad_gap:=.0
+var leg_gap:=1.
+var denim:=PackedVector3Array()
+var jacket:=PackedFloat32Array()
 
 func check(ok:bool,description:String) -> void:
 	checks+=1
@@ -57,11 +60,40 @@ func survey() -> void:
 				check(arm.wrist.distance_to(last[index])<.0026,"Discontinuity in handover")
 			last[index]=arm.wrist
 
+func passing()->void:
+	# Two supported palms near the centre, then a soft transfer from
+	# one hand to the other. The driver closes their grip after moving.
+	for side:float in [-1.,1.]:
+		var moves:=0
+		var sliding:=-1
+		for i in 241:
+			var wheel:=side*Cabin.FULL_LOCK*i/240.
+			hands.turn(wheel,.0)
+			for j in 2:
+				var arm:=hands.arms[j]
+				if absf(wheel)<.18:
+					check(arm.open<.00001,"Loose hand during a small correction")
+					check(absf(arm.angle-wheel+arm.side*Hands.REST+.026)<.00001,"Spoke slipped on a small correction")
+				if arm.open>.5 and sliding!=j:
+					moves+=1
+					sliding=j
+		check(moves==3,"Missing alternating pull or push at high lock")
+		hands.turn(.47*side,.0)
+		check(maxf(hands.arms[0].open,hands.arms[1].open)>.9,"No finger release on the first regrip")
+		for i in 60:hands.turn(.47*side,1./60.)
+		for arm in hands.arms:check(arm.open<.001,"Grip remained open on a stationary wheel")
+
 func reverse() -> void:
 	for hz in [30.,60.,120.]:
 		var dt:float=1./hz
 		hands.turn(.0,.0)
 		var actual:=.0
+		var previous:=[hands.arms[0].wrist,hands.arms[1].wrist]
+		var joints:=[hands.arms[0].elbow,hands.arms[1].elbow]
+		var velocity:=[Vector3.ZERO,Vector3.ZERO]
+		var peak_wrist:=.0
+		var peak_elbow:=.0
+		var peak_accel:=.0
 		for command:float in [1.,-.58,-1.,1.,.0]:
 			for i in roundi(hz*.65):
 				actual=move_toward(actual,command,dt*(4.256 if absf(actual)>absf(command) else 2.791))
@@ -69,8 +101,19 @@ func reverse() -> void:
 				hands.turn(Cabin.FULL_LOCK*actual,dt)
 				var rate:=absf(hands.phase-before)/dt
 				max_rate=maxf(max_rate,rate)
+				for j in 2:
+					var arm:=hands.arms[j]
+					var v:Vector3=(arm.wrist-previous[j])/dt
+					peak_accel=maxf(peak_accel,v.distance_to(velocity[j])/dt)
+					peak_wrist=maxf(peak_wrist,v.length())
+					peak_elbow=maxf(peak_elbow,arm.elbow.distance_to(joints[j])/dt)
+					velocity[j]=v
+					previous[j]=arm.wrist
+					joints[j]=arm.elbow
 				check(rate<Hands.MAX_RATE+.0001,"Instant wrist acceleration on reversal")
 				check(minf(hands.arms[0].open,hands.arms[1].open)<.00001,"Both hands loose in motion")
+		print("%d Hz, peak wrist %.2f m/s, elbow %.2f m/s, wrist acceleration %.2f m/s²"%[hz,peak_wrist,peak_elbow,peak_accel])
+		check(peak_wrist<2.17 and peak_elbow<1.6 and peak_accel<90.,"Discontinuous motion on a quick steering reversal")
 		check(absf(hands.phase)<.001,"Hands have not returned to centre")
 		for arm in hands.arms:
 			check(absf(arm.angle+arm.side*Hands.REST+.026)<.00001,"Nine and three")
@@ -80,6 +123,7 @@ func reverse() -> void:
 # pressure and radius compensation. Include the raised rests at the spokes.
 func section(arm:Hands.Arm,points:PackedVector3Array,weights:PackedVector2Array) -> void:
 	var control:Vector4=arm.material.get_shader_parameter("grip")
+	var contact:Vector4=arm.material.get_shader_parameter("contact")
 	var front:=Vector4(1.,1.,1.,1.)
 	var pad:=1.
 	var grip_frame:=hands.transform*arm.model.transform
@@ -92,36 +136,40 @@ func section(arm:Hands.Arm,points:PackedVector3Array,weights:PackedVector2Array)
 		if p.z>.043:continue
 		var finger:=maxf(.0,weights[i].y)
 		var thumb:=maxf(.0,-weights[i].y)
-		var q:=Vector2(p.x,p.z).rotated(finger*(control.z*.382+.023*control.w))
-		var spoke_y:=cos(control.x*1.275+control.y)
+		var spoke_y:=cos(control.x*1.335+control.y)
 		var lift:=maxf(1.-smoothstep(.082,.295,absf(spoke_y)),1.-smoothstep(-.969,-.902,spoke_y))
-		p.y+=thumb*(.0028*control.z+.00061*control.w+control.x*.00167)
-		q.y+=thumb*(.0028*control.z+.00021*control.w+.025*lift)
-		q.x+=thumb*(.00032*control.x+.003*lift)
+		lift*=(1.-contact.y)*(1.-contact.z)
+		var flex:=finger*(control.z*.344+.021*control.w+.56*contact.z)-thumb*(.56*lift+.155*contact.x)
+		var q:=Vector2(p.x,p.z).rotated(flex-contact.w)
+		p.y+=thumb*(.0011*control.z-.0004*control.w+control.x*.0012+.006*contact.x-.008*contact.y)
+		q.y+=thumb*(.012*lift+.003*contact.x)
+		q.x+=thumb*.002*contact.y
 		var arc:=asin(clampf(p.y/(.172+q.x),-.82,.82))
 		var theta:=control.x*(PI*.5-arc)+control.y
 		var y:=cos(theta)
 		var centring:=(y-.24)/.208
 		var bump:=sin(theta*12.)
-		var radius:=.0182+.0054*exp(-centring*centring)+.0015*bump*bump
+		var radius:=lerpf(.0182+.0054*exp(-centring*centring)+.0015*bump*bump,.018,contact.y)
 		var section_r:=q.length()
 		var curve:=1.-smoothstep(.030,.059,section_r)
 		var swell:=(radius-.020)*curve
-		var press:=maxf(radius-.00072,section_r+swell+.0029*control.z*finger)
+		var press:=maxf(radius-.00072,section_r+swell+(.0031*control.z+.011*contact.z)*finger)
 		q*=press/maxf(.0001,section_r)
 		var spoke:=maxf(1.-smoothstep(.10,.266,absf(y)),1.-smoothstep(-.973,-.916,y))
-		var inner:=smoothstep(.002,.021,-q.x)*spoke*(1.-thumb)
+		var inner:=smoothstep(.002,.021,-q.x)*spoke*(1.-.55*thumb)*(1.-contact.y)*(1.-contact.z)
 		if q.y>.0:q.y+=maxf(.0,.0286-q.y)*inner
 		else:q.y-=maxf(.0,.0238+q.y)*inner
 		# The x displacement accounts for the side arc on the real rim.
-		var radial:=sqrt(maxf(.0,(.172+q.x)*(.172+q.x)-p.y*p.y))
+		var along:=(1.-smoothstep(.042,.093,q.y))*(1.-maxf(contact.y,contact.z))
+		var radial:=lerpf(.172+q.x,sqrt(maxf(.0,(.172+q.x)*(.172+q.x)-p.y*p.y)),along)
 		var ring:=Vector2(Vector2(radial,p.y).length()-.172,q.y)
 		var distance:=ring.length()-radius
 		crush=maxf(crush,-distance)
 		if thumb>.65:pad=minf(pad,distance)
 		# Project the moving digits into the actual cluster's local plane.
 		# The wheel's own spokes occasionally pass the speed display.
-		var digit:=grip_frame*Vector3(radial-.172,p.y,q.y)
+		var patch:=Vector2(radial-.172,q.y).rotated(contact.w)
+		var digit:=grip_frame*Vector3(patch.x,p.y,patch.y)
 		var local:=face*(digit-middle)
 		if local.z<eye.z:
 			var projected:=eye+(local-eye)*(eye.z/(eye.z-local.z))
@@ -130,7 +178,7 @@ func section(arm:Hands.Arm,points:PackedVector3Array,weights:PackedVector2Array)
 		for j in 4:
 			if absf(p.y-(.030-.021*j))<.007 and p.z<-.004:
 				front[j]=minf(front[j],distance)
-	var spoke_y:=cos(control.x*1.275+control.y)
+	var spoke_y:=cos(control.x*1.335+control.y)
 	# Oppose the thumb on open rim sections. It must lift for a passing spoke.
 	if control.z<.02 and absf(spoke_y)>.295 and spoke_y>-.902:
 		pad_gap=maxf(pad_gap,pad)
@@ -177,8 +225,34 @@ func arm_reach(arm:Hands.Arm,points:PackedVector3Array,weights:PackedVector2Arra
 		var radial:=crown.distance_to(palm+arm_axis*along)
 		check(radial>.031 and radial<.037,"Watch floats above the wrist")
 
+func coat_profile(points:PackedVector3Array,weights:PackedVector2Array)->void:
+	# Conservative cross sections of the actual winter jacket, including
+	# the shader's maximum quilting height, in 10 mm bands.
+	jacket.resize(27)
+	for i in points.size():
+		var p:=points[i]
+		var layer:=roundi(weights[i].x)
+		if layer not in [2,3,4,8] or p.z>hands.lower+.01:continue
+		var bin:=clampi(floori(p.z*100.),0,26)
+		var radius:=Vector2(p.x,p.y).length()*(1.108 if layer==3 else 1.)
+		jacket[bin]=maxf(jacket[bin],radius)
+
+func knee_room(arm:Hands.Arm)->void:
+	var wrist:=hands.transform*arm.wrist
+	var axis:=(hands.transform*arm.elbow-wrist).normalized()
+	for p in denim:
+		var delta:=p-wrist
+		var along:=clampf(delta.dot(axis),.0,hands.lower)
+		var slot:=floori(along*100.)
+		var volume:=maxf(jacket[slot],maxf(jacket[maxi(0,slot-1)],jacket[slot+1]))
+		leg_gap=minf(leg_gap,(delta-axis*along).length()-volume)
+
 func footwell() -> void:
-	var vertices:PackedVector3Array=hands.lap.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var arrays:=hands.lap.mesh.surface_get_arrays(0)
+	var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+	var weights:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV2]
+	for i in vertices.size():
+		if roundi(weights[i].x)==5 and vertices[i].y>.61:denim.append(vertices[i])
 	var closest:=10.
 	var cushion:=.0
 	for p in vertices:
@@ -250,14 +324,19 @@ func run() -> void:
 	check(Hands.LOCK==Cabin.FULL_LOCK,"Steering units")
 	footwell()
 	survey()
+	passing()
 	reverse()
 	var arrays:=hands.arms[0].model.mesh.surface_get_arrays(0)
+	coat_profile(arrays[Mesh.ARRAY_VERTEX],arrays[Mesh.ARRAY_TEX_UV2])
 	for i in 25:
 		var wheel:=lerpf(-Cabin.FULL_LOCK,Cabin.FULL_LOCK,float(i)/24.)
 		hands.turn(wheel,.0)
 		for arm in hands.arms:
 			section(arm,arrays[Mesh.ARRAY_VERTEX],arrays[Mesh.ARRAY_TEX_UV2])
 			arm_reach(arm,arrays[Mesh.ARRAY_VERTEX],arrays[Mesh.ARRAY_TEX_UV2])
+			knee_room(arm)
+	check(not denim.is_empty() and jacket[22]>.05 and leg_gap>.001,"Winter coat reaches a knee during a lower grip")
+	print("Winter coat to knee %.1f mm"%(1000.*leg_gap))
 	check(neck_gap>.102 and hand_clearance>.004,"Sleeves cross the eye plane or cabin wall")
 	print("Camera clearance %.1f mm, door %.1f mm, thumb %.2f mm"%[1000.*neck_gap,1000.*hand_clearance,1000.*pad_gap])
 	check(crush<.00076 and gap<.0019,"Skin to rim tolerance")

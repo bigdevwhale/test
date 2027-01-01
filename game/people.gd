@@ -541,9 +541,27 @@ func accompany(a:Resident,dt:float,nearby:Array[Resident],pos:Vector2,high:bool)
 	a.phase=fposmod(a.phase+moved/(models.stride(a.kind,a.run)*a.size),1.)
 	a.s=next
 	a.lane=path.lane_at(next,lane)
-	a.xz=p
 	a.facing=path.heading(next)*a.going
-	a.look=lerp_angle(a.look,atan2(a.facing.x,a.facing.y),minf(1.,dt*6.96))
+	face_step(a,p-a.xz,dt)
+	a.xz=p
+
+# Leave the route tangent in place for avoidance and choose the visible
+# heading from the step that actually cleared the obstacle. A companion
+# holding hands can turn only as far as the two wrists can follow.
+static func face_step(a:Resident,travel:Vector2,dt:float)->void:
+	var yaw:=atan2(a.facing.x,a.facing.y)
+	if a.role in ["bike","stroller"]:
+		a.look=lerp_angle(a.look,yaw,minf(1.,dt*6.96))
+		return
+	if travel.length_squared()>dt*dt*.0064:
+		var speed:=travel.length()/maxf(dt,.001)
+		var side:=travel.cross(a.facing)
+		var forward:=maxf(travel.dot(a.facing),.096*dt)
+		var limit:=lerpf(.901,.282,a.joint_hold)
+		var steer:=clampf(atan2(side,forward),-limit,limit)
+		yaw+=steer*.904*smoothstep(.087,.54,speed)
+	var smooth:=lerp_angle(a.look,yaw,1.-exp(-dt*8.34))
+	a.look=rotate_toward(a.look,smooth,dt*3.86)
 
 func turn(a:Resident) -> void:
 	## Nobody squeezes past the other: whoever walked behind now leads.
@@ -883,14 +901,14 @@ func advance(a:Resident,dt:float,pos:Vector2,nearby:Array[Resident],high:bool) -
 	var moved:=a.xz.distance_to(p)
 	a.distance+=moved
 	a.phase=fposmod(a.phase+moved/(models.stride(a.kind,a.run)*a.size),1.)
+	var travel:=p-a.xz
 	a.xz=p
 	if a.wait<=.0 and a.turning<=.0:
 		a.facing=a.path.heading(a.s)*a.going
 		if a.role=="stroller" and remaining>1.13:
 			var toward:=p.direction_to(a.path.point(next+a.going*a.size*1.05,lane))
 			if toward.dot(a.facing)>.42:a.facing=toward
-		var yaw:=atan2(a.facing.x,a.facing.y)
-		a.look=lerp_angle(a.look,yaw,minf(1.,dt*6.96))
+		face_step(a,travel,dt)
 		if absf(next-end)<.003:
 			a.wait=1.93+2.36*a.priority
 			a.s=end
@@ -1330,6 +1348,7 @@ func tick(dt:float,cam:Vector3,night:float) -> void:
 	market.finish()
 	chess.finish()
 	transit.draw(self,dt,cam)
+	if player.get_parent().get("cinema"):player.get_parent().cinema.audience(self)
 	instances=near.size()
 	models.show()
 	keepers.finish()

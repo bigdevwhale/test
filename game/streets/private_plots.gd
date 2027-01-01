@@ -55,12 +55,35 @@ func count(title: String, before: int) -> int:
 	if now:tally[title]=int(tally.get(title,0))+now-before
 	return now
 
-func plots(sets: Array) -> void:
+## The old cross-street divider lay on the carriageway. Apply corrections
+## by the two original ends, without changing dictionaries shared by the town.
+func edited(r: Array, changes: Dictionary) -> Array:
+	var p: Array=r[5]
+	var id:=Vector4(p[0],p[1],p[-2],p[-1])
+	if not changes.has(id):return r
+	var start: Array=changes[id]
+	if start.is_empty():return []
+	var fixed:=r.duplicate(true)
+	fixed[5][0]=start[0]
+	fixed[5][1]=start[1]
+	return fixed
+
+func plots(sets: Array, complete := false) -> void:
 	start()
+	var extra: Dictionary={}
+	var changes: Dictionary={}
+	if complete:
+		extra=t.world.plot_plan
+		for edit: Array in extra.adjust:
+			changes[Vector4(edit[0],edit[1],edit[2],edit[3])]=edit[4]
 	dice.seed=6107
 	for s: Dictionary in sets:
 		var n := size()
-		for r: Array in s.fences:
+		for row: Array in s.fences:
+			var r := edited(row,changes) if not changes.is_empty() else row
+			if r.is_empty():
+				dice.randf()
+				continue
 			t.nearby(r[5][0],r[5][1])
 			run(r)
 		t.nearby()
@@ -92,6 +115,16 @@ func plots(sets: Array) -> void:
 		n=count("pipes",n)
 		wires(s)
 		n=count("wires",n)
+	if complete:
+		# Use the very same panels for the baked meshes and the live collision pass.
+		dice.seed=30347
+		for r: Array in extra.fences:
+			t.nearby(r[5][0],r[5][1])
+			run(r)
+		for g: Dictionary in extra.gates:
+			t.nearby(g.x,g.z)
+			leaves(g)
+		t.nearby()
 
 # ------------------------------------------------------------------- faces
 
@@ -706,36 +739,38 @@ func run(r: Array) -> void:
 		t.rail(a,b)
 		if t.restoring:continue
 		var n := maxi(1,ceili(long_/(4. if front else 5.5)))
-		var l := long_/n
+		var p := frontage(a.x,a.y)
 		for j in n:
-			var u := a.lerp(b,float(j)/n)
-			var v := a.lerp(b,float(j+1)/n)
-			var p: Vector3=t.gy(u.x,u.y)
-			var q: Vector3=t.gy(v.x,v.y)
-			if kind=="block":
-				var side := (q-p).cross(U).normalized()*.13
-				t.quad("home_brick",p+side-U*.5,q+side-U*.5,q+side+U*h,p+side+U*h,col,Rect2(along,-h,l,h+.5))
-				t.quad("home_brick",q-side-U*.5,p-side-U*.5,p-side+U*h,q-side+U*h,col,Rect2(along,-h,l,h+.5))
-				t.quad("plaster",p+side*1.3+U*h,q+side*1.3+U*h,q-side*1.3+U*h,p-side*1.3+U*h,Color("a8a297"),Rect2(0,0,l,.34))
-			else:
-				t.quad("yard_fence",p-U*.25,q-U*.25,q+U*h,p+U*h,tone,Rect2(along,-h,l,h+.25))
-				if tones.size()>1:
-					var wide := (q-p).cross(U).normalized()*.11
-					var low := Color(tones[1])
-					t.quad("home_brick",p+wide-U*.5,q+wide-U*.5,q+wide+U*.36,p+wide+U*.36,low,Rect2(along,-.5,l,.86))
-					t.quad("home_brick",q-wide-U*.5,p-wide-U*.5,p-wide+U*.36,q-wide+U*.36,low,Rect2(along,-.5,l,.86))
-					t.quad("plaster",p+wide+U*.36,q+wide+U*.36,q-wide+U*.36,p-wide+U*.36,low.lightened(.1),Rect2(0,0,l,.22))
-			along+=l
+			var end := a.lerp(b,float(j+1)/n)
+			var points := panel_line_(p,frontage(end.x,end.y),.137)
+			for k in range(1,points.size()):
+				var q := points[k]
+				var l := Town.v2(p).distance_to(Town.v2(q))
+				if kind=="block":
+					var side := (q-p).cross(U).normalized()*.13
+					t.quad("home_brick",p+side-U*.5,q+side-U*.5,q+side+U*h,p+side+U*h,col,Rect2(along,-h,l,h+.5))
+					t.quad("home_brick",q-side-U*.5,p-side-U*.5,p-side+U*h,q-side+U*h,col,Rect2(along,-h,l,h+.5))
+					t.quad("plaster",p+side*1.3+U*h,q+side*1.3+U*h,q-side*1.3+U*h,p-side*1.3+U*h,Color("a8a297"),Rect2(0,0,l,.34))
+				else:
+					t.quad("yard_fence",p-U*.25,q-U*.25,q+U*h,p+U*h,tone,Rect2(along,-h,l,h+.25))
+					if tones.size()>1:
+						var wide := (q-p).cross(U).normalized()*.11
+						var low := Color(tones[1])
+						t.quad("home_brick",p+wide-U*.5,q+wide-U*.5,q+wide+U*.36,p+wide+U*.36,low,Rect2(along,-.5,l,.86))
+						t.quad("home_brick",q-wide-U*.5,p-wide-U*.5,p-wide+U*.36,q-wide+U*.36,low,Rect2(along,-.5,l,.86))
+						t.quad("plaster",p+wide+U*.36,q+wide+U*.36,q-wide+U*.36,p-wide+U*.36,low.lightened(.1),Rect2(0,0,l,.22))
+				along+=l
+				p=q
 		if not front:continue
 		var axis := Basis(U,-(b-a).angle())
 		var from := along-long_
 		while next<=along+.01:
 			var c := a.lerp(b,clampf((next-from)/long_,0.,1.))
-			var f := Transform3D(axis,t.gy(c.x,c.y))
+			var f := Transform3D(axis,frontage(c.x,c.y))
 			if stout:
 				shell_(f,Vector3(0,-.4,0),.38,h+.55,.38,post if kind!="block" else col.lerp(Color("a5583c"),.35),"home_brick")
 				shell_(f,Vector3(0,h+.15,0),.48,.07 if tones.size()<2 else .2,.48,Color("a8a297") if tones.size()<2 else Color(tones[1]),"plaster",true,true)
-			else:shell_(f,Vector3(0,-.1,0),.07,h+.16,.07,post.darkened(.1),"enamel",true,true)
+			else:shell_(f,Vector3(0,-.27,0),.07,h+.33,.07,post.darkened(.1),"enamel",true,true)
 			next+=3.2 if stout else 2.5
 
 func pairs(line: Array) -> Array:
@@ -749,17 +784,40 @@ func leaves(g: Dictionary) -> void:
 	var f := Transform3D(Basis(U,-float(g.a)),Vector3(g.x,0,g.z))
 	var l := f*Vector3(-w*.5,0,0)
 	var r := f*Vector3(w*.5,0,0)
-	l.y=ground(l)
-	r.y=ground(r)
 	t.rail(Town.v2(l),Town.v2(r))
 	if t.restoring:return
-	f.origin.y=maxf(l.y,r.y)
+	var single := w<=1.65
+	var seats := gate_seat(l,r,single)
+	gate_sill(f,seats,w)
 	var kind := "wrought" if g.kind=="wrought" else "gate"
 	var post := Color(g.post)
 	var stout := masonry(post)
-	t.quad("yard_fence",f*Vector3(-w*.5,-.1,0),f*Vector3(w*.5,-.1,0),f*Vector3(w*.5,h,0),f*Vector3(-w*.5,h,0),code(kind,h,Color(g.c)),Rect2(-w*.5,-h,w,h+.1))
 	var q := .36 if stout else .1
-	for s: int in [-1,1]:shell_(f,Vector3(s*(w*.5+q*.5),-.5,0),q,h+.65,q,post,"home_brick" if stout else "enamel")
+	if single:
+		wicket_frame(f,seats,w,h,post)
+		var a := seats[0]
+		var b := seats[2]
+		var tint := code("picket" if g.kind=="picket" else "sheet",h,Color(g.c))
+		t.quad("yard_fence",a+U*.068,b+U*.068,b+U*h,a+U*h,tint,Rect2(0,-h,w,h-.068))
+	else:
+		var panel := code(kind,h,Color(g.c))
+		var head := (seats[0]+seats[2])*.5+U*h
+		for s: int in [-1,1]:
+			var leaf := gate_plane(f,seats,s,w)
+			var a := leaf*Vector3((s-1)*w*.25,0,0)
+			var b := leaf*Vector3((s+1)*w*.25,0,0)
+			var left := a+U*h if s<0 else head
+			var right := head if s<0 else b+U*h
+			t.quad("yard_fence",a-U*.1,b-U*.1,right,left,panel,Rect2((s-1)*w*.25,-h,w*.5,h+.1))
+			if kind=="gate":
+				# The folded crown of each leaf catches light from above.
+				var z := f.basis.z*.032
+				fine("enamel",left+z,right+z,right-z,left-z,post.lightened(.13),Rect2(0,0,w*.5,.064))
+	for s: int in [-1,1]:
+		var pier := f.translated_local(Vector3(s*(w+q)*.5,0,0))
+		pier.origin.y=seats[1+s].y
+		var footing := maxf(.5,pier.origin.y-frontage_y(pier.origin)+.26)
+		shell_(pier,-U*footing,q,h+.15+footing,q,post,"home_brick" if stout else "enamel")
 
 func lock_box(g: Dictionary) -> void:
 	var r: Array=g.rect
@@ -767,7 +825,7 @@ func lock_box(g: Dictionary) -> void:
 	var d: float=r[3]
 	var h: float=g.h
 	var f := frame_of(r,0.)
-	f.origin.y=ground(f*Vector3(0,0,d*.5+.4))+.03
+	f.origin.y=frontage_y(f*Vector3(0,0,d*.5+.4))+.03
 	rect(f,w,d)
 	var wall := brick_(Color(g.wall))
 	var top := Color(g.top)
@@ -775,29 +833,60 @@ func lock_box(g: Dictionary) -> void:
 	var skin := cover(g.fabric)
 	var edge := Color(g.get("trim","33302e"))
 	var kind: String=g.kind
+	var bays := int(g.bays)
+	var one := w/maxi(1,bays)
+	var dw := minf(3.1,one-.7)
+	var openings: Array[Transform3D]=[]
+	for i in bays:
+		var frame := pos(f,(i+.5)*one-w*.5,0,d*.5)
+		frame.origin.y=bay_level(frame,dw)
+		openings.append(frame)
+		f.origin.y=maxf(f.origin.y,frame.origin.y-.1)
+	if kind=="flat" and bays>=3:
+		# Each bay is horizontal, with a step in the parapet and the
+		# footing at the party wall. The plan stays a single rectangle.
+		for i in bays:
+			var opening := openings[i]
+			var home := opening.translated_local(-B*d*.5)
+			var footing := maxf(1.3,home.origin.y-frontage_y(home*Vector3(0,0,-d*.5))+.65)
+			shell_(home,-U*footing,one,h+footing,d,wall,skin,false)
+			var lip := .12 if i==0 or i==bays-1 else .0
+			part(home,Vector3(-lip*.5 if i==0 else lip*.5,h,0),one+lip,.18,d+.36,top,"steel_wall")
+			bay_apron(opening,dw,door,edge)
+			door_(opening,0,0,dw,minf(2.35,h-.3),door,edge)
+		return
 	if kind=="port":
 		# Closed bay on the left, open drive with a pier on the right.
 		var cut := w*.42
 		shell_(f,Vector3((cut-w)*.5,-1.,0),cut,h+1.,d,wall,skin)
 		shell_(f,Vector3(cut*.5,-1.,-d*.5+.15),w-cut,h+1.,.3,wall.darkened(.1),skin)
 		shell_(f,Vector3(w*.5-.2,-1.,0),.4,h+1.,d,wall.lerp(Color("a5583c"),.3),skin)
-		door_(f,(cut-w)*.5,d*.5,minf(2.7,cut-.4),2.2,door,edge)
+		var opening := pos(f,(cut-w)*.5,0,d*.5)
+		dw=minf(2.7,cut-.4)
+		opening.origin.y=bay_level(opening,dw)
+		bay_apron(opening,dw,door,edge)
+		door_(opening,0,0,dw,2.2,door,edge)
 		door_(f,cut*.5-.2,-d*.5+.32,w-cut-1.4,2.2,door,edge)
 		shell_(f,Vector3(0,h,.2),w+.5,.3,d+.7,top,"steel_wall")
 		if not t.restoring:t.quad("enamel",f*Vector3(-w*.5,h-.01,-d*.5),f*Vector3(w*.5,h-.01,-d*.5),f*Vector3(w*.5,h-.01,d*.5+.5),f*Vector3(-w*.5,h-.01,d*.5+.5),Color("c9cac6"),Rect2(0,0,w,d))
 		return
-	shell_(f,Vector3(0,-1.2,0),w,h+1.2,d,wall,skin,false)
+	var foot := maxf(1.35,f.origin.y-frontage_y(f*Vector3(0,0,-d*.5))+.7)
+	shell_(f,-U*foot,w,h+foot,d,wall,skin,false)
 	if kind=="wicket":
-		door_(f,w*.14,d*.5,w*.46,h-.5,door,edge)
+		var opening := pos(f,w*.14,0,d*.5)
+		opening.origin.y=bay_level(opening,w*.46)
+		bay_apron(opening,w*.46,door,edge)
+		door_(opening,0,0,w*.46,h-.5,door,edge)
 		door_(f,-w*.34,d*.5,.95,1.95,door,edge)
 		light(pos(f,-w*.34,2.1,d*.5),.95,.55,Color("8f8a80"))
 	else:
-		var bays := int(g.bays)
-		for i in bays:door_(f,w*((i+.5)/bays-.5),d*.5,minf(3.1,w/bays-.7),minf(2.35,h-.3),door,edge)
+		for opening in openings:
+			bay_apron(opening,dw,door,edge)
+			door_(opening,0,0,dw,minf(2.35,h-.3),door,edge)
 	if kind=="pediment":
 		gable_roof(pos(f,0,0,0,-PI*.5),d,w,h,[Vector2(1,0),Vector2(0,w*.36)],top,Color("dfe1df"),Color(g.get("gable",g.wall)),"siding_wall" if g.has("gable") else skin,.3)
 	else:
-		shell_(f,Vector3(0,h,0),w+.24,.18,d+.36,edge if g.has("trim") and skin!="home_brick" else top,"steel_wall")
+		part(f,Vector3(0,h,0),w+.24,.18,d+.36,edge if g.has("trim") and skin!="home_brick" else top,"steel_wall")
 	if g.has("flake") and not t.restoring:
 		# Whitewash fallen off under the roof and at the foot.
 		for i in 4:

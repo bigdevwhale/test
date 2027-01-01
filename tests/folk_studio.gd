@@ -6,10 +6,12 @@ extends SceneTree
 ## or point. Optional columns 10 to 12 control jaw opening, lip width and
 ## smile for close-ups, e.g. 25,face,-43,0,3,0,-1,0,talk,.9,-.08,.14
 ## The wardrobe shot shows four palettes of the same model.
-## Set the second argument to distance to compare two adjacent levels at 29.5 and 9.5 m.
+## Use distance to compare LODs at 29.5 and 9.5 m. Winter shows pack straps from behind.
+## Use 'stroll' or 'linger' for the free arms of residents close to the player.
 ## Append @sun, @shade, @snow or @dusk as the last comma-separated field
 ## for a street-lighting test with the in-game reconstruction scale.
 ## Use 'talking' and 'street' for a 68 degree lens at 1.15 and 2.85 metres.
+## To inspect live expressions see tests/face_studio.gd and the perform option.
 ## Files go under build/folk/.
 
 var figures:=preload("res://game/citizens.gd").new()
@@ -77,7 +79,14 @@ func test()->void:
 	var spent:=Time.get_ticks_msec()-start
 	for i in 6:await process_frame
 	print("Models ",figures.variants,", ",spent," ms, textures %.1f MB, buffers %.1f MB"%range(2).map(func(i):return (RenderingServer.get_rendering_info(kinds[i])-before[i])/1048576.))
+	if args[1].begins_with("perform,"):
+		await preload("res://tests/face_studio.gd").new().take(self,dir,args[0],args[1])
+		quit()
+		return
 	if args[1]=="distance":
+		if not check_straps():
+			quit(1)
+			return
 		await distance_test(dir,args[0])
 		return
 	var seq:=0
@@ -101,6 +110,10 @@ func test()->void:
 		var action:={}
 		if fields.size()>8 and not fields[8].is_empty():
 			action={"mode":fields[8],"amount":1.,"time":1.04,"gaze":.0,"pitch":.0}
+			if fields[8] in ["stroll","linger"]:
+				# The free arms and weight shifts a resident has near the player.
+				action.merge({"mode":"walk" if fields[8]=="stroll" else "idle","freedom":1.,"clock":2.3+phase,
+					"speed":1.24 if fields[8]=="stroll" else .0,"dt":1./30.},true)
 		if fields.size()>9:
 			action.mouth=Vector2(float(fields[9]),float(fields[10]) if fields.size()>10 else .0)
 			action.smile=float(fields[11]) if fields.size()>11 else .57
@@ -148,6 +161,31 @@ func test()->void:
 	quit()
 
 
+# The two winter packs used to lose their lower attachments in the
+# medium mesh. Compare the drawn triangles, excluding unused PED4 points.
+func strap_positions(kind:int,level:int)->PackedVector3Array:
+	var set_id:=(2*figures.variants+kind)*5+level
+	var surface:=figures.sets[set_id].mesh.surface_get_arrays(0)
+	var positions:PackedVector3Array=surface[Mesh.ARRAY_VERTEX]
+	var materials:PackedVector2Array=surface[Mesh.ARRAY_TEX_UV2]
+	var indices:PackedInt32Array=surface[Mesh.ARRAY_INDEX]
+	var result:=PackedVector3Array()
+	var h:float=figures.heights[kind]
+	for i in indices:
+		if materials[i]!=Vector2(-1.,8.):continue
+		if positions[i].z<-.035*h and positions[i].y>.54*h:result.append(positions[i])
+	return result
+
+func check_straps()->bool:
+	for kind:int in [24,26]:
+		var points:=strap_positions(kind,0)
+		if points.is_empty() or points!=strap_positions(kind,1):
+			push_error("Missing winter backpack webbing on model %d"%kind)
+			return false
+		print("Backpack ",kind," matching strap corners ",points.size())
+	return true
+
+
 ## Compare successive mesh levels at a fixed player distance and eye height,
 ## using default in-game antialiasing and the two on-foot fields of view.
 func distance_test(folder:String,label:String) -> void:
@@ -161,6 +199,7 @@ func distance_test(folder:String,label:String) -> void:
 	lens.far=14000.
 	lens.position=Vector3(0.,1.66,0.)
 	var people:=[22,3,11,17,7,0,24]
+	var packs:=[24,26,23,25,27,6,18]
 	var palettes:=[13,4,14,14,3,5,7]
 	for distance in [29.5,9.5]:
 		var high:=figures.level_at(distance*distance)
@@ -168,20 +207,21 @@ func distance_test(folder:String,label:String) -> void:
 			lens.fov=fov
 			var pitch:=.96 if distance>20. else .672
 			var pairs:=4 if fov==30. and distance<20. else people.size()
-			for season in 2:
-				figures.cool=float(season)
-				figures.winter=.0
+			for season in 3:
+				figures.cool=1. if season>0 else .0
+				figures.winter=1. if season==2 else .0
 				figures.reset()
 				for j in pairs:
 					for lod in 2:
-						var kind:int=people[j]
+						var kind:int=packs[j] if season==2 else people[j]
 						var x:float=(float(2*j+lod)-float(pairs)+.5)*pitch
 						var z:float=-sqrt(distance*distance-x*x)
 						var pos:=Vector3(x,.006,z)
-						var heading:=atan2(-x,-z)+(0. if j<4 else .61)
+						var heading:=atan2(-x,-z)+(PI-.287 if season==2 else (0. if j<4 else .61))
 						figures.draw(pos,heading,.12,kind,palettes[j],1.,.0,.0,high-1+lod,false,2*j+lod)
 				figures.show()
-				for frame in 11:await process_frame
+				# Let temporal reconstruction settle after swapping the entire cast.
+				for frame in 28:await process_frame
 				await RenderingServer.frame_post_draw
 				var image:=root.get_texture().get_image()
 				var f:=.5*image.get_height()/tan(deg_to_rad(fov*.5))

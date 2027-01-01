@@ -7,7 +7,12 @@ const FRIENDS:=[10,16,6,17,21,11,8,18,22]
 const PASSENGERS:=[
 	[9,-.967,1],[16,.961,5],[21,.965,2],[8,-.964,8],
 	[23,.54,4],[17,-.511,6],[24,-.523,1]]
-const RISE:=[.0,.04,.0,.102,-.017]
+const Vehicles=preload("res://game/vehicles.gd")
+const Boarding=preload("res://game/residents/driver_boarding.gd")
+const Departure=preload("res://game/residents/driver_departure.gd")
+var boarding:=Boarding.new()
+var departures:={}
+var arrival:Departure
 const SIZE:=16
 const MAX_SEATS:=156
 var count:=0
@@ -122,23 +127,25 @@ func add_strap(mesh:ArrayMesh,id:int)->void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	mesh.surface_set_material(mesh.get_surface_count()-1,belt)
 
-func layer(id:int,detail:int,bus:bool)->Batch:
-	var key:=id*8+detail+(4 if bus and detail<2 else 0)
+func layer(id:int,detail:int,bus:bool,entering:=false,on_bus:=false)->Batch:
+	var key:=id*8+detail+(7 if on_bus else 6 if entering else 4 if bus and detail<2 else 0)
 	if layers.has(key):return layers[key]
 	var result:=Batch.new()
 	var m:ArrayMesh=figures.sets[id*5+detail].mesh.duplicate()
 	# The final material of a nearby walker is a contact shadow projected
 	# under the feet. It would produce a black square on the carpet.
 	if detail<2:m.surface_remove(m.get_surface_count()-1)
-	for i in m.get_surface_count():m.surface_set_material(i,palettes[i])
-	if not bus and detail<2:add_strap(m,id)
+	if not on_bus:
+		var materials:=boarding.palettes if entering else palettes
+		for i in m.get_surface_count():m.surface_set_material(i,materials[i])
+	if not bus and not entering and detail<2:add_strap(m,id)
 	result.mesh.transform_format=MultiMesh.TRANSFORM_3D
 	result.mesh.use_custom_data=true
 	result.mesh.mesh=m
 	result.mesh.instance_count=SIZE
 	result.mesh.visible_instance_count=0
 	result.model.name="Сиденье_%d"%key
-	result.model.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not entering:result.model.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	result.model.multimesh=result.mesh
 	result.model.hide()
 	root.add_child(result.model)
@@ -155,11 +162,14 @@ func begin(dt:float)->void:
 	bus_riders=0
 	actual.clear()
 
+func wardrobe(id:int)->int:
+	var bias:=fposmod(id*.8873+.157,1.)
+	return 2 if figures.winter>.16+bias*.65 else 1 if figures.cool>.115+bias*.728 else 0
+
 func sit(at:Transform3D,detail:int,kind:int,dye:int,who:int,bus:bool,phase:float,expression:Color)->void:
 	if count>=MAX_SEATS or palettes.is_empty():return
 	var id:=kind*16+dye
-	var bias:=fposmod(id*.8873+.157,1.)
-	var clothing:=2 if figures.winter>.16+bias*.65 else 1 if figures.cool>.115+bias*.728 else 0
+	var clothing:=wardrobe(id)
 	var item:Batch=layer(kind+clothing*figures.variants,detail,bus)
 	count+=1
 	actual.append(kind)
@@ -186,14 +196,33 @@ func finish()->void:
 			used.remove_at(i)
 
 static func seat(at:Transform3D,group:int,front:=true)->Transform3D:
-	var centre:=Vector3(.598,.62,4.864) if group==2 else Vector3(.378 if front else -.378,RISE[group]*.78,.023)
+	var centre:=Vector3(.598,.62,4.864) if group==2 else Vector3(.378 if front else -.378,Vehicles.seat_lift(group),.023)
 	return Transform3D(at.basis,at*centre)
 
 func player(body,steer:float,look:float,kick:=Vector3.ZERO)->void:
 	inertia=kick
 	if body.inside or not body.visible:return
 	var at:Transform3D=body.global_transform*Transform3D(Basis(Vector3.UP,PI),Vector3.ZERO)
-	sit(seat(at,0),0,0,4,0,false,.5,Color(clampf(steer*.36+look*.53,-.78,.78),-.024,.0,.048))
+	sit(seat(at,body.group),0,0,4,0,false,.5,Color(clampf(steer*.36+look*.53,-.78,.78),-.024,.0,.048))
+
+func board(body,progress:float,room:float,kind:=0,dye:=4)->void:
+	if body.inside or not body.visible or count>=MAX_SEATS or palettes.is_empty():return
+	var id:=kind*16+dye
+	var clothing:=wardrobe(id)
+	if not boarding.select(body.group,palettes,figures,kind,clothing,room):return
+	var item:=layer(kind+clothing*figures.variants,0,false,true)
+	if not item.size and not item.model.visible:used.append(item)
+	count+=1
+	actual.append(kind)
+	var row:=poses.base+count
+	state.set_pixel(0,row,boarding.pose(progress))
+	state.set_pixel(1,row,Color(.0,-.024*smoothstep(.51,.62,progress),.0,.048))
+	state.set_pixel(2,row,Boarding.fingers(progress))
+	var phase:=clampf(progress/Boarding.TO_SEAT,.0001,.9999)
+	var outfit:=512.*clothing+id+(4096. if progress>.456 else .0)
+	var at:Transform3D=body.global_transform
+	item.place(at,Color(row+phase,outfit,1.,.0))
+	item.bounds=item.bounds.expand(at*Vector3(-1.,1.,.3))
 
 static func concern(pulse)->Vector3:
 	# A startled occupant first ducks, then checks the other car or a
@@ -207,17 +236,35 @@ static func concern(pulse)->Vector3:
 	if direction.z<-.031 and absf(direction.x)<.018:turn=-.59
 	return Vector3(turn*smoothstep(.106,.56,t)*alert,-.36*jolt-.072*alert,alert)
 
+static func driver_kind(car)->int:
+	return 13 if car.group==2 else CARS[((car.index+1)*7+car.group*5)%CARS.size()]
+
+static func driver_dye(car)->int:
+	return ((car.index+1)*11+car.group*3)%16
+
+static func has_passenger(car)->bool:
+	return car.group!=2 and ((car.index+1)*13+car.group*19)%7<=1
+
+func companion(car,at:Transform3D,detail:int,speed:float,shock:=Vector3.ZERO)->void:
+	var serial:int=car.index+1
+	var own:=clock+.871*serial
+	var type:int=FRIENDS[(serial*5+car.group)%FRIENDS.size()]
+	var speaking:=smoothstep(.532,.85,sin(own*1.49))*(1.-shock.z) if speed<5.64 else .0
+	var answer:=smoothstep(.469,.856,-sin(own*1.49))*(1.-shock.z) if speed<5.64 else .0
+	sit(seat(at,car.group,false),detail,type,(driver_dye(car)+7)%16,serial+751,false,.32+.43*answer,
+		Color(lerpf(.54*speaking-.21*sin(own*.438),shock.x,shock.z),-.115+.082*answer+shock.y,.49*answer,lerpf(.28,-.42,shock.z)))
+
 func vehicle(car,at:Transform3D,detail:int,eye:Vector3,dt:float,kick:=Vector3.ZERO,shock:=Vector3.ZERO)->void:
 	inertia=kick
 	var bus:bool=car.group==2
 	var serial:int=car.index+1
-	var kind:int=13 if bus else CARS[(serial*7+car.group*5)%CARS.size()]
-	var dye:int=(serial*11+car.group*3)%16
+	var kind:=driver_kind(car)
+	var dye:=driver_dye(car)
 	var driver:=seat(at,car.group)
 	var relative:=driver.basis.transposed()*(eye-(driver.origin+Vector3.UP*1.219))
 	var target:float=car.steer*.769
 	var own:=clock+.871*serial
-	var carries:bool=not bus and (serial*13+car.group*19)%7<=1
+	var carries:=has_passenger(car)
 	var speaking:=smoothstep(.532,.85,sin(own*1.49)) if carries and car.v<5.64 else .0
 	speaking*=1.-shock.z
 	var tilt:=-.022+.015*sin(own*1.78)
@@ -245,24 +292,77 @@ func vehicle(car,at:Transform3D,detail:int,eye:Vector3,dt:float,kick:=Vector3.ZE
 			sit(pose,detail,person[0],(3*j+serial)%16,serial*17+j,true,
 				.48+.38*sin(t*.736),Color(lerpf(face,shock.x*.8,shock.z),-.09+.13*sin(t*.83)+shock.y,talk*.62*(1.-shock.z),lerpf(.28,-.35,shock.z)))
 			bus_riders+=1
-	elif carries:
-		var type:int=FRIENDS[(serial*5+car.group)%FRIENDS.size()]
-		var answer:=smoothstep(.469,.856,-sin(own*1.49)) if car.v<5.64 else .0
-		answer*=1.-shock.z
-		sit(seat(at,car.group,false),detail,type,(dye+7)%16,serial+751,false,.32+.43*answer,
-			Color(lerpf(.54*speaking-.21*sin(own*.438),shock.x,shock.z),-.115+.082*answer+shock.y,.49*answer,lerpf(.28,-.42,shock.z)))
+	elif carries:companion(car,at,detail,car.v,shock)
+
+func transfer(body,entry,car,streets)->void:
+	if not arrival:
+		arrival=Departure.new()
+		arrival.spawn(root,figures,body.global_transform,body.group,0,4,wardrobe(4),streets,true)
+	arrival.approach(entry.progress,entry.pause)
+	var kind:=driver_kind(car)
+	var dye:=driver_dye(car)
+	if entry.progress>.0 or entry.pause<=.0:
+		board(body,entry.progress,entry.room,kind,dye)
+	elif not departures.has(car):
+		var actor:=Departure.new()
+		actor.spawn(root,figures,body.global_transform,body.group,kind,dye,wardrobe(kind*16+dye),streets)
+		departures[car]=actor
+
+func bus_player(body,car,at:Transform3D)->void:
+	if not body or not "walker" in body or not body.walker or not body.walker.outing:return
+	var outing=body.walker.outing
+	if outing.mode!="bus" or not outing.bus:return
+	var trip=outing.bus
+	if trip.line!=car or trip.view==0 or trip.boarding<1. or count>=MAX_SEATS:return
+	# Use the ordinary seated resident here. The steering pose replaces
+	# this character's arms with the separate physical steering rig.
+	var clothing:=wardrobe(4)
+	var item:=layer(clothing*figures.variants,0,true,false,true)
+	if not item.size and not item.model.visible:used.append(item)
+	count+=1
+	bus_riders+=1
+	actual.append(0)
+	item.place(Transform3D(at.basis,at*Vector3(-.919,.915,3.588)),Color(.0,4096.+512.*clothing+4.,.0,.0))
 
 func tick(dt:float,camera:Camera3D,streets,drive)->void:
 	begin(dt)
-	if drive.active and drive.body:
-		var kick:Vector3=drive.feedback.passenger() if drive.feedback else Vector3.ZERO
-		player(drive.body,drive.wheel_angle,drive.look,kick)
+	var entry=drive.entry if "entry" in drive else null
+	var changing:bool=entry!=null and entry.active
+	var previous=drive.garage.previous if "garage" in drive and drive.garage and "previous" in drive.garage else null
+	var handoff:bool=changing and previous!=null and "handoff" in entry and entry.handoff
+	var body=drive.body if "body" in drive else null
 	var lens:=camera.global_position
+	# Parking restores the exterior mesh before the first-person camera
+	# has left the cabin. Test the actual eye point throughout this cut.
+	var at_eye:bool=changing and body and lens.distance_squared_to(body.global_transform*body.eye())<.2025
+	var kick:Vector3=drive.feedback.passenger() if drive.active and "feedback" in drive and drive.feedback else Vector3.ZERO
+	if body and body.visible:
+		# On exit the controller is already parked, while the same animation
+		# continues backwards to the point where walking takes over.
+		if handoff:
+			transfer(body,entry,previous,streets)
+		elif (drive.active or changing) and not at_eye:
+			if changing and entry.room>=Boarding.SPACE and entry.progress<Boarding.TO_SEAT:
+				board(body,entry.progress,entry.room)
+			elif not "seated" in drive or drive.seated:player(body,drive.wheel_angle,drive.look,kick)
+		if previous and has_passenger(previous) and lens.distance_squared_to(body.global_position)<82.*82.:
+			inertia=kick
+			var seats:Transform3D=body.global_transform*Transform3D(Basis(Vector3.UP,PI),Vector3.ZERO)
+			var speed:float=absf(drive.speed) if drive.active and "speed" in drive else .0
+			companion(previous,seats,0,speed)
+	if arrival and not handoff:
+		arrival.model.hide()
+		arrival.model.queue_free()
+		arrival=null
+	for prior in departures.keys():
+		if not departures[prior].advance(dt,camera):departures.erase(prior)
 	for car in streets.fleet:
 		if not car.online or car.level>=4:continue
 		if car.position.distance_squared_to(Vector2(lens.x,lens.z))>82.*82.:continue
 		var detail:=0 if car.level<=1 else 1 if car.level==2 else 2
-		var kick:Vector3=streets.seat_kick(car) if streets.has_method("seat_kick") else Vector3.ZERO
+		var jolt:Vector3=streets.seat_kick(car) if streets.has_method("seat_kick") else Vector3.ZERO
 		var shock:=concern(streets.shocks.get(car)) if "shocks" in streets else Vector3.ZERO
-		vehicle(car,streets.aligned(car.position,car.ahead),detail,lens,dt,kick,shock)
+		var road:Transform3D=streets.aligned(car.position,car.ahead)
+		vehicle(car,road,detail,lens,dt,jolt,shock)
+		if car.group==2:bus_player(body,car,road)
 	finish()

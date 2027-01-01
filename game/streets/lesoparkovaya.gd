@@ -301,7 +301,13 @@ func cellar(r: Array) -> void:
 func stairway(r: Array) -> void:
 	var w: float=r[2]
 	var d: float=r[3]
-	var f := on_ground(r,d*.5+.2)
+	var f := frame_of(r,0.)
+	# Follow the downhill edge of the first tread. The landing stays at the
+	# fixed gate height even where the approach slopes across the stairs.
+	var base := INF
+	for k in range(-4,5):
+		base=minf(base,ground(f*Vector3(w*k/8.,0,d*.5)))
+	f.origin.y=base
 	var h: float=float(r[5])-f.origin.y
 	var n := ceili(h/.18)
 	var step_ := (d-1.6)/n
@@ -316,6 +322,10 @@ func stairway(r: Array) -> void:
 		var a := f*Vector3(s*(w*.5+.12),0,d*.5)
 		var b := f*Vector3(s*(w*.5+.12),0,-d*.5)
 		t.rail(Town.v2(a),Town.v2(b))
+	# The closed black gate spans the two parapets on the upper landing.
+	var gate_ := pos(f,0,h,-d*.5+.2)
+	var half_gate := w*.5+.12
+	t.rail(Town.v2(gate_*Vector3(-half_gate,0,0)),Town.v2(gate_*Vector3(half_gate,0,0)))
 	if t.restoring:return
 	for i in n:
 		# Side walls grow with the stair.
@@ -328,7 +338,6 @@ func stairway(r: Array) -> void:
 		var p := lo.lerp(hi,i/4.)
 		rod(p-U*.1,p+U*.95,.022,ZINC,"steel",6)
 	# Black gate under a green canopy.
-	var gate_ := pos(f,0,h,-d*.5+.2)
 	part(gate_,Vector3(0,0,0),w,2.1,.06,BLACK,"steel_wall")
 	for s: int in [-1,1]:part(gate_,Vector3(s*w*.5,-.4,0),.1,2.9,.1,BLACK,"enamel")
 	var last := Vector2.ZERO

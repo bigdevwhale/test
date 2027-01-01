@@ -293,7 +293,7 @@ func lockup(g: Dictionary) -> void:
 	var r: Array=g.rect
 	super(plain)
 	var f := frame_of(r,0.)
-	f.origin.y=ground(f*Vector3(0,0,float(r[3])*.5+.4))+.03
+	f.origin.y=lockup_level(g,f,bay_layout(g,f))
 	hipped(f,r[2],r[3],g.h,1.25,Color(g.top),Color("e4e2da"),.45)
 	if t.restoring:return
 	for s: int in [-1,0,1]:
@@ -348,19 +348,21 @@ func garage_row(r: Array) -> void:
 	var w: float=r[2]
 	var d: float=r[3]
 	var n := int(r[5])
-	f.origin.y=ground(f*Vector3(0,0,d*.5+.4))+.02
 	rect(f,w,d)
-	if t.restoring:return
 	var one := w/n
-	part(f,Vector3(0,-2.4,0),w+.06,2.5,d+.06,AGED,"stone")
 	for i in n:
 		var c := pos(f,(i+.5)*one-w*.5,0,0)
+		var face := pos(c,0,0,d*.5)
+		face.origin.y=bay_level(face,2.54)
+		c.origin.y=face.origin.y
+		bay_apron(face,2.54)
+		if t.restoring:continue
+		part(c,Vector3(0,-2.4,0),one,2.5,d+.06,AGED,"stone")
 		var h: float=r[6]+dice.randf_range(-.12,.22)
 		var wall: Color=[Color("aaa397"),Color("b4ab9b"),Color("a8745a"),Color("9f9a90")][mini(3,floori(dice.randf()*4.))]
 		part(c,Vector3(0,.05,0),one,h,d,wall,"brickw" if wall.s>.12 else "stone")
 		part(c,Vector3(0,h+.04,0),one+.02,.16,d+.36,Color("57534f").lerp(Color("7d8a8c"),float(dice.randf()<.35)),"slate")
 		var door: Color=[Color("8d9291"),Color("5f6d72"),Color("7a4a3a"),Color("4e6257"),Color("a3a19a"),Color("6d5d52")][mini(5,floori(dice.randf()*6.))]
-		var face := pos(c,0,0,d*.5)
 		part(face,Vector3(0,.03,.0),2.72,2.16,.09,IRON_POST,"enamel")
 		part(face,Vector3(0,.06,.04),2.54,2.05,.06,door,"steel_wall")
 		part(face,Vector3(0,.06,.08),.03,2.05,.02,door.darkened(.35),"enamel")

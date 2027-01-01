@@ -212,14 +212,21 @@ func outing(a,p,dt:float,hostile_weather:bool,close:bool)->void:
 	var partner=a.lead if a.lead else a.mate
 	var beat:float=fposmod(a.age+11.*a.beat,22.)
 	if partner!=null:
-		var pair_time:float=fposmod(p.local_seconds+(a.uid+a.partner_side)*.564,16.3)
+		# Share the conversational turn, not the timing of every glance.
+		# A listener lingers after the last word while the other walker
+		# is already checking the path ahead.
+		var pair_time:float=fposmod(p.local_seconds+mini(a.uid,partner.uid)*.564,16.3)
 		var speaking_now:bool=(pair_time<3.27 if a.partner_side==0 else pair_time>4. and pair_time<7.8)
+		var notice:float=.0 if a.partner_side==0 else .19+.24*a.beat
+		var release:float=(8.49 if a.partner_side==0 else 7.96)+.41*a.energy
 		if a.young and a.yielding>.0:
 			a.job="walk"
-		elif rest or (pair_time<8.5 and a.pace>.5 and a.turning<=.0):
+		elif rest or (pair_time>=notice and pair_time<release and a.pace>.5 and a.turning<=.0):
 			a.job="talk" if speaking_now else "listen"
-			if a.heard<=.0:
-				a.observation=.32
+			var period:float=(3.13 if a.lead else 2.67)+1.08*a.beat
+			var forward:bool=a.pace>.3 and fposmod(a.age+1.17*a.beat,period)<1.17+.39*a.energy
+			if a.heard<=.0 and not forward:
+				a.observation=.22+.13*a.beat
 				a.look_at=partner.xz
 				a.look_pitch=partner.eyes_high-a.eyes_high
 		else:a.job="walk"

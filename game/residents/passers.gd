@@ -44,10 +44,17 @@ func speaking(p)->void:
 	var social=p.social
 	var a:Person=social.speaker
 	if not a or social.priority>.0 or a.greet_left>.0 or a.speak_for<=.0:return
-	if social.sounded not in EXCHANGES or a.role not in ["talk","family","couple","play"]:return
+	if social.sounded not in EXCHANGES and not social.sounded.begins_with("duet_"):return
+	if a.role not in ["talk","family","couple","play"]:return
 	var b:Person=social.other(a)
-	if not b or not attentive(b) or a.xz.distance_squared_to(b.xz)>6.31:return
+	if not b or b.off or a.xz.distance_squared_to(b.xz)>6.5:return
 	if a.job not in ["talk","listen","walk"] or b.job not in ["talk","listen","walk"]:return
+	# They may have just noticed a passer-by before speaking. Let the
+	# conversation reclaim attention unless there's a real interruption.
+	if a.heard>.0 or b.heard>.0 or b.greet_left>.0:return
+	a.aware=.0
+	b.aware=.0
+	if not attentive(b):return
 	a.job="talk"
 	b.job="listen"
 	watch(a,b.xz,social.head(b).y,.23)

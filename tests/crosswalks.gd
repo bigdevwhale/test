@@ -65,12 +65,7 @@ func terrain()->void:
 		line.batches.append(batch)
 	for row:Dictionary in line.network.routes:
 		var trip:=Traffic.Trip.new()
-		trip.curve.bake_interval=.967
-		for point in row.path:trip.curve.add_point(Vector2(point[0],point[1]))
-		trip.length=trip.curve.get_baked_length()
-		trip.stops=row.stops
-		trip.station=trip.curve.get_closest_offset(Vector2(68,3890))
-		trip.signals=row.lights
+		trip.load_lane(row)
 		for i in (1 if trip.stops else int(row.count)):
 			var car:=bus if trip.stops else Traffic.Driver.new()
 			car.group=2 if trip.stops else 0

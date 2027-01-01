@@ -49,9 +49,14 @@ func performance(index:int)->void:
 	test(a.greet_mode=="nod" and a.greet_left>.0 and p.social.last_from==a.uid,"artist acknowledges applause")
 	test(m.applause>.0 and p.social.sounded in ["encore","thanks"] and m.blend>.74,"voice and claps")
 	if index in [0,1,3]:await show("thanks_"+str(index))
+	# "Encore" can last more than three seconds. Confirm X waits for
+	# the artist's actual recording, including this speaker's pitch.
+	var pending:float=p.social.speaking_now
+	var before:int=p.social.interactions
 	key(KEY_X)
-	step(34,.077)
-	test(a.recommendation!="" or p.social.tips.active!="","musician can suggest a place")
+	test(p.social.question==a and not p.social.queued_chat,"directions queued for this musician")
+	step(ceili(pending/.077)+2,.077)
+	test(p.social.interactions==before+1 and p.social.asking and p.social.speaker==a and not p.social.tips.active.is_empty(),"musician can suggest a place")
 	test(m.playing and a.anim.mode=="guitar","keeps holding instrument")
 	var time:float=m.offset
 	g.pause(true)

@@ -5,6 +5,10 @@ global uniform float night;
 uniform vec4 motion;
 // water film, snow, dust, stop lights
 uniform vec4 contact;
+// Rear lateral velocity in m/s and dry rubber scrub.
+uniform vec2 shear;
+// Half track, axle, rear valance and pipe height for this body.
+uniform vec4 frame = vec4(.768,1.323,2.168,.218);
 varying vec4 tint;
 varying vec2 tile;
 
@@ -35,7 +39,7 @@ void vertex() {
 	vec3 colour = vec3(.69,.743,.79);
 	if (abs(kind)<.5) {
 		// Exhaust vapour dissipates as the car picks up speed.
-		origin = vec3(.557,.218,2.184);
+		origin = vec3(frame.x*.725,frame.w,frame.z+.016);
 		origin += vec3(.073*sin(t+id)+.16*(a-.5),.136+.17*b,.719+speed*.32)*age;
 		origin.y += age*age*.24;
 		size = .052+(.216+.114*b)*age;
@@ -46,15 +50,19 @@ void vertex() {
 		float extent = (1.57+min(5.14,speed*.221))*age;
 		float trail = sign(motion.y);
 		float curve = .5*motion.z*motion.y*age*age*life*life;
-		origin = vec3(side*(.754+.133*(a-.5)),.045,(1.47+.112*b)*trail);
-		origin.x += side*(.318+.395*b)*age+curve;
+		origin = vec3(side*(frame.x-.014+.133*(a-.5)),.045,(frame.y+.147+.112*b)*trail);
+		origin.x += side*(.318+.395*b)*age+curve-shear.x*age*life;
 		origin.z += (.66+.34*c)*extent*trail;
 		colour = mix(vec3(.497,.554,.611),vec3(.923,.97,.99),snow);
 		colour = mix(colour,vec3(.519,.37,.229),contact.z);
 		if (abs(kind)<1.5) {
 			origin.y += (.227+.318*b)*age;
 			size = .046+age*(.232+.467*a);
-			fade = .118*road*activity;
+			float rubber = smoothstep(.08,.98,shear.y);
+			origin.y += rubber*.21*age;
+			size += rubber*.216*age;
+			colour = mix(colour,vec3(.69,.697,.71),rubber);
+			fade = (.118*road+.092*rubber)*activity;
 		} else {
 			origin.y += (.148+.342*b)*4.*age*(1.-age);
 			origin.z -= .311*age*trail;

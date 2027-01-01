@@ -1,14 +1,31 @@
 extends Node3D
-## Reuse the full-resolution road saloon and all of its weather materials.
+## The player claims the same full-resolution body, colour and number shown on the street.
 ## Body, driver and glass use the road models' +Z convention. The chassis
 ## and the detailed interior face -Z in the camera's coordinate system.
+const Vehicles = preload("res://game/vehicles.gd")
+const Damage = preload("res://game/leisure/vehicle_damage.gd")
 const Cabin = preload("res://game/leisure/car_interior.gd")
+const Door = preload("res://game/leisure/car_door.gd")
 const TONE := Color("254966")
 const PLATE := 12
+var damage:Dictionary = {}
+var group := -1
+var plate := PLATE
+var door_amount := .0
+var panel := Door.new()
+var hinge:Vector3:
+	get:return panel.hinge
+var rail:Vector3:
+	get:return panel.transform*panel.rail
+var door_angle:float:
+	get:return panel.angle
+var size := Vehicles.measure(0)
 var complete:ArrayMesh
 var shell:ArrayMesh
 var paint := TONE.srgb_to_linear()
 var exterior := MultiMeshInstance3D.new()
+var tyres := preload("res://game/leisure/car_tyres.gd").new()
+var walker:Walker
 var rear := MeshInstance3D.new()
 var indicators := MeshInstance3D.new()
 var tail := SpotLight3D.new()
@@ -19,58 +36,85 @@ var spray := MeshInstance3D.new()
 var mist := ShaderMaterial.new()
 
 func setup(w:Walker) -> void:
+	walker = w
 	name = "Автомобиль"
 	exterior.name = "Кузов"
 	add_child(exterior)
 	exterior.rotation.y = PI
 	build_lights()
 	build_spray()
-	var fleet = w.town.streets
-	if fleet.models.has(0):
-		complete = fleet.models[0]
-		# The detailed cabin has its own trim and outward-facing glass.
-		# Keep the bonnet, wipers, lamps and shadow in both views.
-		shell = ArrayMesh.new()
-		for i in complete.get_surface_count():
-			if i in [1,2]:continue
-			shell.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,complete.surface_get_arrays(i))
-			shell.surface_set_material(shell.get_surface_count()-1,complete.surface_get_material(i))
-		var group := MultiMesh.new()
-		group.transform_format = MultiMesh.TRANSFORM_3D
-		group.use_custom_data = true
-		group.mesh = complete
-		group.instance_count = 1
-		group.set_instance_transform(0,Transform3D.IDENTITY)
-		exterior.multimesh = group
 	add_child(cabin)
+	add_child(panel)
 	cabin.setup()
-	if complete and cabin.share_driver(self):
-		# One steering wheel follows both sets of hands. Leave the wheel
-		# in place in the empty car when the driver goes for a walk.
-		complete = without_wheel(complete)
-		exterior.multimesh.mesh = complete
+	cabin.share_driver(self)
+	select_model(0,Color(TONE.srgb_to_linear(),float(PLATE)))
 	var scene := w.get_parent()
+	if scene and "people" in scene and scene.people and "snow_contact" in scene.people and "level" in scene.people:
+		tyres.crowd = scene.people
 	if scene and "mirrors" in scene:cabin.bind_mirrors(w.world,scene.mirrors)
 	hide()
 
-func without_wheel(source:ArrayMesh) -> ArrayMesh:
+func set_damage(state:Dictionary) -> void:
+	damage = state
+	cabin.fractures(state.get("glass",Vector4.ZERO),state.get("focus",Vector4.ZERO))
+
+func finish_data() -> Color:
+	return Damage.draw(paint,damage,true)
+
+func select_model(index:int,finish:Color) -> void:
+	if index not in Vehicles.BODY:return
+	set_damage({})
+	door_amount = .0
+	panel.swing(.0)
+	paint=finish
+	plate = posmod(floori(finish.a),64)
+	paint.a = plate+.0625
+	cabin.configure(index,plate)
+	size = Vehicles.measure(index)
+	tyres.configure(size)
+	if group!=index or not complete:
+		group = index
+		mist.set_shader_parameter("frame",Vector4(tyres.track,size.z,size.x,.218+Vehicles.seat_lift(group)*.58))
+		var fleet = walker.town.streets
+		if not fleet.models.has(index):return
+		if cabin.shared:panel.select(index,fleet.models[index],cabin)
+		fit_lamps()
+		complete = driving_mesh(fleet.models[index]) if cabin.shared else fleet.models[index]
+		if not cabin.shared:shell=complete
+		var batch := MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.use_custom_data = true
+		batch.mesh = shell if inside else complete
+		batch.instance_count = 1
+		batch.set_instance_transform(0,Transform3D.IDENTITY)
+		exterior.multimesh = batch
+	if exterior.multimesh:exterior.multimesh.set_instance_custom_data(0,paint)
+	panel.display(inside,paint)
+
+func door_handle() -> Vector3:
+	if panel.ready_to_open:return panel.transform*panel.handle
+	return Vector3(-size.y-.02,.76+Vehicles.seat_lift(group),.135)
+
+func door(amount:float,progress:=1.) -> void:
+	door_amount=clampf(amount,.0,1.)
+	panel.swing(door_amount)
+	if cabin.driver:
+		cabin.driver.visible=progress>=.62
+		if panel.ready_to_open and progress>=.62 and progress<1.:
+			cabin.driver.pull(rail,panel.basis,progress)
+
+func driving_mesh(source:ArrayMesh) -> ArrayMesh:
 	var result:=ArrayMesh.new()
+	shell=ArrayMesh.new()
 	for i in source.get_surface_count():
 		var arrays:=source.surface_get_arrays(i)
-		if i==1:
-			var joints:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV2]
-			var indices:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
-			var write:=0
-			for k in range(0,indices.size(),3):
-				if joints[indices[k]].y>.25:continue
-				indices[write]=indices[k]
-				indices[write+1]=indices[k+1]
-				indices[write+2]=indices[k+2]
-				write+=3
-			indices.resize(write)
-			arrays[Mesh.ARRAY_INDEX]=indices
-		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-		result.surface_set_material(i,source.surface_get_material(i))
+		panel.opening(arrays,i)
+		var material:=source.surface_get_material(i)
+		Door.layer(result,arrays,material)
+		# The detailed cabin has its own trim and outward-facing glass.
+		# Reuse the same CPU arrays for its bonnet, lamps and shadow,
+		# avoiding a second GPU readback when changing cars.
+		if i not in [1,2]:Door.layer(shell,arrays,material)
 	return result
 
 func build_spray() -> void:
@@ -127,62 +171,27 @@ func build_lights() -> void:
 	tail.spot_attenuation = 1.11
 	tail.hide()
 	add_child(tail)
-	# Individual reverse lamp prisms follow the curve of the boot lid.
-	var vertices := PackedVector3Array()
-	var indices := PackedInt32Array()
-	for side in [-1.,1.]:
-		for i in 11:
-			var start := vertices.size()
-			for j in 2:
-				var u := .527+.0214*(i+j*.836)
-				var spot := Vector3(side*.797*u,.651,2.221-.207*pow(u,3.57))
-				vertices.append(spot)
-				vertices.append(spot+Vector3.UP*.021)
-			for k in [0,1,2,1,3,2]:indices.append(start+k)
-	var data := []
-	data.resize(Mesh.ARRAY_MAX)
-	data[Mesh.ARRAY_VERTEX] = vertices
-	data[Mesh.ARRAY_INDEX] = indices
-	var lens := ArrayMesh.new()
-	lens.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.albedo_color = Color(2.84,2.76,2.493)
-	lens.surface_set_material(0,m)
-	rear.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rear.mesh = lens
-	rear.hide()
-	add_child(rear)
-	# Four separate corners share an amber material. Parking uses the
-	# unoccupied fleet shader state, so the regular blinkers are off.
-	vertices.clear()
-	indices.clear()
-	for side in [-1.,1.]:
-		for front in [true,false]:
-			for i in 6:
-				var start := vertices.size()
-				for j in 2:
-					var f := (i+j*.91)/6.
-					var u := lerpf(.842,.917,f) if front else lerpf(.777,.933,f)
-					var place := Vector3(side*(.786 if front else .793)*u,.637 if front else .648,.0)
-					place.z = (2.219-.207*pow(u,3.57))*(-1. if front else 1.)
-					vertices.append(place)
-					vertices.append(place+Vector3.UP*.032)
-				for k in [0,1,2,1,3,2]:indices.append(start+k)
-	data[Mesh.ARRAY_VERTEX] = vertices
-	data[Mesh.ARRAY_INDEX] = indices
-	var strips := ArrayMesh.new()
-	strips.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
-	var amber := StandardMaterial3D.new()
-	amber.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	amber.cull_mode = BaseMaterial3D.CULL_DISABLED
-	amber.albedo_color = Color(1.51,.558,.045)
-	strips.surface_set_material(0,amber)
-	indicators.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	indicators.mesh = strips
-	indicators.hide()
-	add_child(indicators)
+	for lens in [rear,indicators]:
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.albedo_color = Color(2.84,2.76,2.493) if lens==rear else Color(1.51,.558,.045)
+		lens.material_override = material
+		lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		lens.rotation.y = PI
+		lens.hide()
+		add_child(lens)
+
+func fit_lamps() -> void:
+	var shape := group-30 if group>=35 else group
+	var face_y:float = [.628,.668,.0,.73,.611,.641,.727,.580,.744,.712][shape]
+	var rear_y:float = [.651,.691,.0,.753,.634,.68,.815,.743,.851,.860][shape]
+	for i in 2:
+		var ratio:float = [.581,.581,.0,.6,.581,.70,.69,.73,.705,.69][shape]
+		headlights[i].position = Vector3(size.y*ratio*(2.*i-1.),face_y,-size.x-.085)
+	tail.position = Vector3(.0,rear_y+.022,size.x+.089)
+	rear.mesh = panel.reverse
+	indicators.mesh = panel.blinkers
 
 func park(at:Transform3D,spin:float,night:float) -> void:
 	global_transform = at
@@ -193,15 +202,28 @@ func park(at:Transform3D,spin:float,night:float) -> void:
 	for beam in headlights:beam.hide()
 	if exterior.multimesh:
 		exterior.multimesh.mesh = complete
+		tyres.park(exterior,at)
 		# A state below .12 switches off dashboard
 		# lighting and wipers, while retaining plate and tyre rotation.
-		paint.a = PLATE+(32.+spin*.998)/512.
-		exterior.multimesh.set_instance_custom_data(0,paint)
+		paint.a = plate+(32.+spin*.998)/512.
+		var colour := finish_data()
+		exterior.multimesh.set_instance_custom_data(0,colour)
+		panel.display(inside,colour)
 	tail.spot_range = 3.28
 	tail.spot_attenuation = 1.116
 	tail.light_color = Color("ff9c25")
 	hazards(true,night)
 	show()
+
+# The chassis is already parked during an exit. Keep the detailed
+# interior until the camera crosses the sill without restarting the car.
+func exit_view(enabled:bool) -> void:
+	if inside==enabled:return
+	inside=enabled
+	if exterior.multimesh:exterior.multimesh.mesh=shell if inside else complete
+	panel.display(inside,finish_data())
+	if inside:cabin.update_cabin(true,.0,.0,.0,false)
+	else:cabin.park_driver()
 
 func hazards(on:bool,night:float) -> void:
 	indicators.visible = on
@@ -220,23 +242,32 @@ func pose(at:Transform3D,car,view:bool,night:float) -> void:
 	if view!=inside:
 		inside = view
 		if exterior.multimesh:exterior.multimesh.mesh = shell if inside else complete
-	cabin.update_cabin(inside,car.speed,car.wheel_angle/.558,car.rpm,light>.14,car.gear,car.travelled,car.road.vehicles,car.throttle,braking)
+	cabin.update_cabin(inside,car.speed,car.wheel_angle/.558,car.rpm,light>.14,car.gear,car.travelled,car.road.vehicles,car.throttle,braking,car.road.reactions)
 	if exterior.multimesh:
+		if "hubs" in car.road and "rear_spin" in car:
+			tyres.update(exterior,at,car,walker.position)
 		var angle := clampi(roundi(-car.wheel_angle*63.),-31,31)
 		var state := 2 if braking else 1
-		paint.a = PLATE+(state*64+32+angle+car.spin*.998)/512.
-		exterior.multimesh.set_instance_custom_data(0,paint)
-	for beam in headlights:
+		paint.a = plate+(state*64+32+angle+car.spin*.998)/512.
+		var colour := finish_data()
+		exterior.multimesh.set_instance_custom_data(0,colour)
+		panel.display(inside,colour)
+	var lamps:Vector4 = damage.get("lamps",Vector4.ZERO)
+	for i in headlights.size():
+		var beam := headlights[i]
 		beam.visible = light>.016
-		beam.light_energy = light*11.83
+		beam.light_energy = light*11.83*(1.-.86*lamps[i])
 	var dust:float = (1.-car.wet)*(1.-car.snow_cover) if car.texture=="dirt" else .0
-	spray.visible = not inside and (car.snow_cover>.047 or absf(car.speed)>2.17 and (car.wet>.184 or dust>.0))
+	var scrub:float = car.skid if "skid" in car and car.texture in ["asphalt","stone"] else .0
+	scrub *= 1.-smoothstep(.0,.32,car.wet+car.snow_cover*3.)
+	spray.visible = not inside and (car.snow_cover>.047 or absf(car.speed)>2.17 and (car.wet>.184 or dust>.0 or scrub>.08))
 	if spray.visible:
 		mist.set_shader_parameter("motion",Vector4(car.ride_time,car.speed,car.yaw_rate,car.throttle))
+		mist.set_shader_parameter("shear",Vector2(car.slip if "slip" in car else .0,scrub))
 		mist.set_shader_parameter("contact",Vector4(car.wet,car.snow_cover,dust,float(braking)))
 	rear.visible = reverse
 	tail.visible = reverse or braking or light>.06
 	tail.spot_range = 8.76 if reverse else 3.114
 	tail.spot_attenuation = .87 if reverse else 1.11
 	tail.light_color = Color("fff8e6" if reverse else "ff2721")
-	tail.light_energy = (4.637 if reverse else 1.73 if braking else .284)*(.32+.68*light)
+	tail.light_energy = (4.637 if reverse else 1.73 if braking else .284)*(.32+.68*light)*(1.-.43*(lamps.z+lamps.w))

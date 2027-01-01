@@ -7,6 +7,11 @@ global uniform vec4 weather_state;
 uniform vec4 engine = vec4(0.,900.,0.,0.);
 uniform float trip = 0.;
 uniform int gear = 0;
+uniform vec3 leather = vec3(1.);
+uniform vec3 inlay = vec3(1.);
+uniform vec3 phosphor = vec3(1.);
+uniform float serial = 12.;
+uniform float minutes = 720.;
 varying vec3 local;
 varying flat float material_kind;
 varying flat float on;
@@ -31,9 +36,22 @@ void vertex() {
 	on=1.;
 	int mark=int(UV2.x+.5);
 	if (mark!=0) {
-		if (mark<5 || mark>=11) {
+		if (mark==36) {
+			// The off-road console's spirit level rises towards the high
+			// corner. Project gravity onto the tilted dashboard display.
+			vec2 slope=vec2(MODEL_MATRIX[0].y,-MODEL_MATRIX[2].y);
+			vec2 shift=.066*slope/max(1.,2.*length(slope));
+			VERTEX+=vec3(.987,0.,.159)*shift.x+vec3(.031,.981,-.191)*shift.y;
+		} else if (mark>=20) {
+			// Engine speed bar and shift lights, 350 rpm per segment.
+			on=step(350.*float(mark-19),engine.y);
+		} else if (mark<5 || mark>=11) {
 			float number=mark==4?float(max(gear,0)):mark<4?floor(engine.x+.5):floor(trip*10.);
 			float scale=mark<4?pow(10.,float(3-mark)):mark==4?1.:pow(10.,float(14-mark));
+			if (mark>=15) {
+				number=floor(minutes/60.)*100.+mod(floor(minutes),60.);
+				scale=pow(10.,float(18-mark));
+			}
 			int digit=int(mod(floor(number/scale),10.));
 			bool blank=mark==4?gear<=0:(mark<3 && number<scale);
 			int bit=1<<int(UV2.y+.5);
@@ -47,9 +65,9 @@ void vertex() {
 		} else if (mark==10) {
 			on=engine.w;
 		} else {
-			// Same phase as the saloon's exterior indicators, serial 12.
+			// Match the exterior indicators of this plate.
 			float side=mark==8?-1.:1.;
-			on=step(2.5/35.154,side*engine.z)*step(0.,sin(7.7*TIME+12.*1.337));
+			on=step(2.5/35.154,side*engine.z)*step(0.,sin(7.7*TIME+serial*1.337));
 		}
 	}
 }
@@ -73,6 +91,10 @@ void fragment() {
 	float type=material_kind;
 	if (on<.5) discard;
 	vec3 c=pow(max(COLOR.rgb,vec3(.0)),vec3(2.2));
+	if (type==1. || type==2. || type==3.) c*=mix(vec3(1.),leather*1.32,.72);
+	if (type==4.) c*=inlay;
+	if (type==10. || type==12.) c*=phosphor;
+	if (type==14.) c*=mix(vec3(1.),phosphor,.79);
 	float edge=1.-clamp(dot(n,VIEW),0.,1.);
 	float metal=0.;
 	float rough=.784;
@@ -135,6 +157,18 @@ void fragment() {
 		c*=on*.31+.045;
 		rough=.508;
 		spec=.088;
+	} else if (type==16.) {
+		float warp=sin(86.*p.x+sin(25.*p.x))*.53+noise_at(p*vec2(11.,33.))*1.74;
+		float grain=.5+.5*sin(p.y*1340.+warp);
+		c*=.77+.18*grain+.26*noise_at(p*vec2(68.,380.));
+		rough=.327;
+		spec=.32;
+	} else if (type==17.) {
+		vec2 strand=fract(vec2(p.x+p.y,p.x-p.y)*198.);
+		float tow=sin(strand.x*6.283)*sin(strand.y*6.283);
+		c*=1.+.416*tow*close;
+		rough=.34+.071*tow*close;
+		spec=.29;
 	} else if (type==14.) {
 		rough=.809;
 		spec=.147;

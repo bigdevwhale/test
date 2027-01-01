@@ -259,6 +259,34 @@ func _init(spots: Array) -> void:
 	for item in places:
 		if item not in suggested:suggested.append(item)
 
+static func outline(h:Dictionary)->PackedVector2Array:
+	var poly:=PackedVector2Array()
+	if not h.get("poly",[]).is_empty():
+		for q in h.poly:poly.append(Vector2(q[0],q[1]))
+		return poly
+	var r:Array=h.rect
+	for c in [Vector2(-.5,-.5),Vector2(.5,-.5),Vector2(.5,.5),Vector2(-.5,.5)]:
+		poly.append(Vector2(r[0],r[1])+(c*Vector2(r[2],r[3])).rotated(r[4]))
+	return poly
+
+## The address of the roof under a point. Empty over open ground, and for the
+## sheds and garages that have no number.
+func house_at(p:Vector2,houses:Array)->Dictionary:
+	for h:Dictionary in houses:
+		var r:Array=h.rect
+		if p.distance_squared_to(Vector2(r[0],r[1]))>40000.:continue
+		var poly:=outline(h)
+		if not Geometry2D.is_point_in_polygon(p,poly):continue
+		var best:=INF
+		var found:={}
+		for entry:Dictionary in index:
+			var d:float=p.distance_squared_to(entry.address)
+			if d<best and Geometry2D.is_point_in_polygon(entry.address,poly):
+				best=d
+				found=entry
+		if not found.is_empty():return found
+	return {}
+
 static func coords(p: Vector2) -> String:
 	return "%.5f, %.5f"%[LAT-p.y/KY,LON+p.x/KX]
 

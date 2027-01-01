@@ -7,6 +7,12 @@ const AXLE := 1.323
 const TRACK := .774
 const LIMITS := Rect2(-3069.9,-1819.9,8339.8,6939.8)
 const CACHE := 14.
+const SKIN := .014
+const Vehicles = preload("res://game/vehicles.gd")
+var half_length := LENGTH
+var half_width := WIDTH
+var axle := AXLE
+var track := TRACK
 var origin := Vector2.INF
 var edges := PackedVector4Array()
 var rails := []
@@ -14,9 +20,11 @@ var lamps := PackedVector2Array()
 var trunks := PackedVector3Array()
 var vehicles := []
 var people := PackedVector3Array()
+var bystanders:Dictionary={} # Active residents who just gave up the wheel.
 var crossings:Array=[]
 var enclosed := false
 var elevation := .0
+var hubs := Vector4.INF # Ground levels at left front, right front, left rear, right rear.
 var pitch := .0
 var camber := .0
 var crowded := false
@@ -26,7 +34,18 @@ var hit_a := Vector2.ZERO
 var hit_b := Vector2.ZERO
 var hit_car
 var hit_stall := -1
-var displaced := []
+var hit_size := Vector2.ZERO
+var hit_group := 0
+var hit_paint := Color.WHITE
+var reactions := {}
+var parking_revision := -1
+
+func configure(size:Vector4) -> void:
+	half_length = size.x+.05
+	half_width = size.y+.029
+	axle = size.z
+	track = size.y-.113
+	origin = Vector2.INF
 
 static func forward(yaw:float) -> Vector2:
 	return Vector2(-sin(yaw),-cos(yaw))
@@ -42,25 +61,27 @@ static func solid_distance(v:Vector2,d:Vector2,length:float,width:float) -> floa
 	var b := maxf(.0,absf(v.cross(d))-width)
 	return a*a+b*b
 
-static func intersects_segment(a:Vector2,b:Vector2,d:Vector2) -> bool:
+static func intersects_segment(a:Vector2,b:Vector2,d:Vector2,own_l:=LENGTH,own_w:=WIDTH) -> bool:
 	# Separating axes of the two box sides and the segment's normal.
 	var m := (a+b)*.5
 	var e := (b-a)*.5
 	var x := absf(e.dot(d))
 	var y := absf(e.cross(d))
-	if absf(m.dot(d))>LENGTH+x or absf(m.cross(d))>WIDTH+y:return false
-	return absf(m.cross(e))<=LENGTH*y+WIDTH*x
+	if absf(m.dot(d))>own_l+x or absf(m.cross(d))>own_w+y:return false
+	return absf(m.cross(e))<=own_l*y+own_w*x
 
-static func overlap(v:Vector2,d:Vector2,other:Vector2,length:float,width:float,margin:=.0) -> bool:
+static func overlap(v:Vector2,d:Vector2,other:Vector2,length:float,width:float,margin:=.0,own_l:=LENGTH,own_w:=WIDTH) -> bool:
 	var a := absf(d.dot(other))
 	var b := absf(d.cross(other))
-	return absf(v.dot(d))<LENGTH+margin+length*a+width*b and absf(v.cross(d))<WIDTH+margin+length*b+width*a \
-		and absf(v.dot(other))<length+margin+LENGTH*a+WIDTH*b and absf(v.cross(other))<width+margin+LENGTH*b+WIDTH*a
+	return absf(v.dot(d))<own_l+margin+length*a+width*b and absf(v.cross(d))<own_w+margin+length*b+width*a \
+		and absf(v.dot(other))<length+margin+own_l*a+own_w*b and absf(v.cross(other))<width+margin+own_l*b+own_w*a
 
 func refresh(w:Walker,p:Vector2) -> void:
 	# Reuse a small group of nearby edges across all substeps and camera
 	# rays. Parked cars are polygons in Town.solid, like houses and kiosks.
-	if origin.distance_squared_to(p)<10.24:return
+	var street = w.town.streets
+	if origin.distance_squared_to(p)<10.24 and (parking_revision<0 or parking_revision==street.parking_revision):return
+	parking_revision = street.parking_revision if "parking_revision" in street else -1
 	origin = p
 	enclosed = false
 	edges.clear()
@@ -111,9 +132,11 @@ func parked_index(w:Walker,a:Vector2,b:Vector2) -> int:
 		for j in range(-1,2):
 			for index:int in street.stall_grid.get(cell+Vector2i(i,j),[]):
 				var tr:Transform3D = street.stalls[index]
-				if mid.distance_squared_to(Town.v2(tr.origin))>5.1:continue
-				var x := Town.v2(tr.basis.x)*.88
-				var z := Town.v2(tr.basis.z)*2.13
+				if mid.distance_squared_to(Town.v2(tr.origin))>6.5:continue
+				var half := Vector2(.88,2.13)
+				if index<street.stall_model.size():half = street.stall_footprint(street.stall_model[index])
+				var x := Town.v2(tr.basis.x)*half.x
+				var z := Town.v2(tr.basis.z)*half.y
 				var q := mid-Town.v2(tr.origin)
 				var h := (a-b)*.5
 				if minf((q-x).length_squared(),(q+x).length_squared())<.00001 and minf((h-z).length_squared(),(h+z).length_squared())<.00001:return index
@@ -130,7 +153,7 @@ func fixed(w:Walker,p:Vector2,d:Vector2,y:float,placing:=false) -> bool:
 	refresh(w,p)
 	hit_kind = "terrain"
 	if enclosed:return false
-	var extent := d.abs()*LENGTH+right(d).abs()*WIDTH
+	var extent := d.abs()*half_length+right(d).abs()*half_width
 	if not LIMITS.has_point(p-extent) or not LIMITS.has_point(p+extent):return false
 	if placing:
 		var cell := Vector2i((p/20.).floor())
@@ -139,72 +162,84 @@ func fixed(w:Walker,p:Vector2,d:Vector2,y:float,placing:=false) -> bool:
 	for edge in edges:
 		var a := Vector2(edge.x,edge.y)
 		var b := Vector2(edge.z,edge.w)
-		if intersects_segment(a-p,b-p,d):
+		if intersects_segment(a-p,b-p,d,half_length,half_width):
 			hit_stall = parked_index(w,a,b)
-			return barrier("parked" if hit_stall>=0 else "wall",a,b)
-	for body in displaced:
-		if body.stall<0:continue
-		if overlap(body.position-p,d,body.direction,body.length,body.width):
-			hit_stall = body.stall
-			var edge:Vector2 = body.direction*body.length
-			var side:Vector2 = right(body.direction)*body.width
-			var near:Vector2 = p-body.position
-			if absf(near.dot(body.direction))>body.length and absf(near.dot(body.direction))>absf(near.dot(right(body.direction))):
-				var centre:Vector2 = body.position+edge*signf(near.dot(body.direction))
-				return barrier("parked",centre-side,centre+side)
-			var middle:Vector2 = body.position+side*signf(near.dot(right(body.direction)))
-			return barrier("parked",middle-edge,middle+edge)
+			if hit_stall<0:return barrier("wall",a,b)
+			var street = w.town.streets
+			var pose:Transform3D = street.stalls[hit_stall]
+			hit_group = street.stall_model[hit_stall] if hit_stall<street.stall_model.size() else 0
+			var radius:Vector2 = street.stall_footprint(hit_group)
+			hit_size = Vector2(radius.y,radius.x)
+			hit_paint = street.stall_paint[hit_stall] if hit_stall<street.stall_paint.size() else Color.WHITE
+			return barrier("parked",Town.v2(pose.origin),Town.v2(pose.basis.z).normalized())
 	for pole in lamps:
-		if solid_distance(pole-p,d,LENGTH,WIDTH)<.119*.119:return barrier("lamp",pole,pole)
+		if solid_distance(pole-p,d,half_length,half_width)<.119*.119:return barrier("lamp",pole,pole)
 	for line in rails:
 		if y+.85<line[2] or y>line[3]:continue
-		if intersects_segment(line[0]-p,line[1]-p,d):return barrier("fence",line[0],line[1])
+		if intersects_segment(line[0]-p,line[1]-p,d,half_length,half_width):return barrier("fence",line[0],line[1])
 	for t in trunks:
 		var radius := t.z+.042
 		var tree := Vector2(t.x,t.y)
-		if solid_distance(tree-p,d,LENGTH,WIDTH)<radius*radius:return barrier("tree",tree,tree)
+		if solid_distance(tree-p,d,half_length,half_width)<radius*radius:return barrier("tree",tree,tree)
 	if w.town.festive and w.town.festive.active:
 		for disc:Vector3 in w.town.festive.discs:
 			var radius := disc.z+.041
 			var post := Vector2(disc.x,disc.y)
-			if solid_distance(post-p,d,LENGTH,WIDTH)<radius*radius:return barrier("fence",post,post)
+			if solid_distance(post-p,d,half_length,half_width)<radius*radius:return barrier("fence",post,post)
 	return true
 
-func paved_grade(w:Walker,p:Vector2,f:Vector2,r:Vector2,ref_y:float,fl:float,fr:float,rl:float,rr:float) -> bool:
-	# The road down to the ponds crosses a hillside at a bend. Its slope
-	# moves from the wheelbase to the track as the car steers. Limit the
-	# gradient of that plane independently of the car's heading.
-	var grade := Vector2((fl+fr-rl-rr)/(4.*AXLE),(fr+rr-fl-rl)/(4.*TRACK))
+func _continuous(w:Walker,a:Vector2,b:Vector2,ya:float,yb:float,ref_y:float)->bool:
+	# Split into even sections so a step at the centre cannot hide between
+	# the wheels. Test the final interval against the measured wheel height.
+	var run:=a.distance_to(b)
+	var count:=2*maxi(1,ceili(run/.42))
+	var rise:=run*.65/count
+	var prev:=ya
+	for i in range(1,count):
+		var y:=ground(w,a.lerp(b,float(i)/count),ref_y)
+		if absf(y-prev)>rise:return false
+		prev=y
+	return absf(yb-prev)<=rise
+
+func continuous_grade(w:Walker,p:Vector2,f:Vector2,r:Vector2,ref_y:float,fl:float,fr:float,rl:float,rr:float) -> bool:
+	# A sloping junction can put the rear axle on a bank while the nose
+	# has already reached the flat. Tyre grip depends on the surface, but
+	# a paint or paving boundary is never a step in the height field.
+	var grade:=Vector2((fl+fr-rl-rr)/(4.*axle),(fr+rr-fl-rl)/(4.*track))
 	if grade.length_squared()>.46*.46:return false
-	for q:Vector2 in [p,p+f-r,p+f+r,p-f-r,p-f+r]:
-		if w.world.on(q.x,q.y).r<.36:return false
-	# A raised deck, wall or kerb is not a continuous ramp. Check each
-	# axle and both wheel tracks at their midpoints before accepting it.
-	return absf(ground(w,p+f,ref_y)-(fl+fr)*.5)<.088 \
-		and absf(ground(w,p-f,ref_y)-(rl+rr)*.5)<.088 \
-		and absf(ground(w,p-r,ref_y)-(fl+rl)*.5)<.124 \
-		and absf(ground(w,p+r,ref_y)-(fr+rr)*.5)<.124
+	var a:=p+f-r
+	var b:=p+f+r
+	var c:=p-f-r
+	var e:=p-f+r
+	return _continuous(w,a,b,fl,fr,ref_y) and _continuous(w,c,e,rl,rr,ref_y) \
+		and _continuous(w,a,c,fl,rl,ref_y) and _continuous(w,b,e,fr,rr,ref_y) \
+		and _continuous(w,a,e,fl,rr,ref_y) and _continuous(w,b,c,fr,rl,ref_y)
 
 func terrain(w:Walker,p:Vector2,d:Vector2,ref_y:float,placing:=false) -> bool:
 	# Read both wheels on each axle. A submerged verge, a kerb, an overhead
 	# deck and a steep cross slope must not be confused with ordinary hills.
-	var f := d*AXLE
-	var r := right(d)*TRACK
+	var f := d*axle
+	var r := right(d)*track
 	var fl := ground(w,p+f-r,ref_y)
 	var fr := ground(w,p+f+r,ref_y)
 	var rl := ground(w,p-f-r,ref_y)
 	var rr := ground(w,p-f+r,ref_y)
 	var h := (fl+fr+rl+rr)*.25
 	if not placing and absf(h-ref_y)>.199:return false
-	if absf(fr-fl)>.426 or absf(rr-rl)>.426 or absf(fl-rl)>.78 or absf(fr-rr)>.78:
-		if not paved_grade(w,p,f,r,ref_y,fl,fr,rl,rr):return false
-	if absf(fl+rr-fr-rl)>.292 or absf(ground(w,p,ref_y)-h)>.196:return false
-	for q:Vector2 in [p,p+d*2.08,p-d*2.08,p+d*2.08-r,p+d*2.08+r,p-d*2.08-r,p-d*2.08+r]:
+	var twist:=absf(fl+rr-fr-rl)
+	# One wheel needs a quarter of the diagonal difference in suspension travel.
+	var centre:=ground(w,p,ref_y)-h
+	if twist>.56 or centre>.22 or centre<-.29:return false
+	if twist>.292 or absf(centre)>.196 or absf(fr-fl)>.426 or absf(rr-rl)>.426 or absf(fl-rl)>.78 or absf(fr-rr)>.78:
+		if not continuous_grade(w,p,f,r,ref_y,fl,fr,rl,rr):return false
+	var end := d*(half_length-.138)
+	for q:Vector2 in [p,p+end,p-end,p+end-r,p+end+r,p-end-r,p-end+r]:
 		var water := w.town.water_at(q.x,q.y)
 		if water> -900. and water>ground(w,q,ref_y)+.022:return barrier("water",q,q)
 	elevation = h
-	pitch = atan2(fl+fr-rl-rr,4.*AXLE)
-	camber = atan2(fr+rr-fl-rl,4.*TRACK)
+	hubs = Vector4(fl,fr,rl,rr)
+	pitch = atan2(fl+fr-rl-rr,4.*axle)
+	camber = atan2(fr+rr-fl-rl,4.*track)
 	return true
 
 func person_shape(actor,radius:float) -> void:
@@ -240,17 +275,22 @@ func destination(w:Walker,population,p:Vector2,y:float) -> void:
 			if rider.stage in ["leave","return","approach","down","up"]:reserve(w,rider.actor,p,y)
 
 func nearby(w:Walker,p:Vector2,y:float,placing:=false) -> void:
-	people.clear()
 	vehicles.clear()
-	displaced.clear()
+	var street = w.town.streets
+	reactions = street.shocks if "shocks" in street else {}
+	for car in street.fleet:
+		if not car.online:continue
+		var pos:Vector2 = reactions[car].position if reactions.has(car) else car.position
+		if p.distance_squared_to(pos)<40.*40.:vehicles.append(car)
+	pedestrians(w,p,y,placing)
+
+func pedestrians(w:Walker,p:Vector2,y:float,placing:=false) -> void:
+	people.clear()
 	crossings=[]
-	for car in w.town.streets.fleet:
-		if car.online and p.distance_squared_to(car.position)<40.*40.:vehicles.append(car)
-	if w.town.streets.has_method("seat_kick") and not w.town.streets.shocks.is_empty():
-		for body in w.town.streets.shocks.values():
-			if body.actor and not vehicles.has(body.actor):continue
-			if body.stall>=w.town.streets.stalls.size() or not body.fresh:continue
-			if body.position.distance_squared_to(p)<400.:displaced.append(body)
+	for driver in bystanders:
+		var feet:Vector3=bystanders[driver].model.global_position
+		if absf(feet.y-y)<1.36 and p.distance_squared_to(Town.v2(feet))<22.*22.:
+			people.append(Vector3(feet.x,feet.z,.432))
 	if not w.outing or not "host" in w.outing:return
 	var host = w.outing.host
 	if not host or not "people" in host or not host.people:return
@@ -275,49 +315,78 @@ func nearby(w:Walker,p:Vector2,y:float,placing:=false) -> void:
 					var nose:Vector2 = pet.pos+f*(.878*pet.model.scale)
 					people.append(Vector3(nose.x,nose.y,.262))
 
+static func body_width(car) -> float:
+	if car.group==2:return 1.273
+	return (car.width if "width" in car else Vehicles.measure(car.group).y)+.016
+
+func separating(v:Vector2,d:Vector2,old:Vector2,was:Vector2,axis:Vector2,length:float,width:float) -> bool:
+	# Two vehicles can already be closer than the prediction margin. The
+	# next pose must retain a real separating axis without losing clearance
+	# along it. This also lets parallel cars drive out of a very tight bay.
+	if not old.is_finite() or was==Vector2.ZERO:return false
+	for i in 4:
+		var n := axis if i==0 else right(axis) if i==1 else was if i==2 else right(was)
+		var other := length*absf(axis.dot(n))+width*absf(axis.cross(n))
+		var gap := absf(old.dot(n))-other-half_length*absf(was.dot(n))-half_width*absf(was.cross(n))
+		# A translated world-space centre can lose up to one float ULP
+		# across a pair of poses. Only relax the body buffers for a true
+		# slide with unchanged heading and a perpendicular separating axis.
+		var step_error := .000004
+		if absf(was.dot(n))<.000001 and absf(d.dot(n))<.000001 and origin.is_finite():
+			step_error=clampf(origin.length()*.00000012,.000004,.00075)
+		var lower := -maxf(.00001,step_error)
+		if gap<lower:continue
+		var next := absf(v.dot(n))-other-half_length*absf(d.dot(n))-half_width*absf(d.cross(n))
+		if next>=gap-step_error and next>=lower and old.dot(n)*v.dot(n)>.0:return true
+	return false
+
 func dynamic(p:Vector2,d:Vector2,placing:=false,from:=Vector2.INF,was:=Vector2.ZERO) -> bool:
 	for person in people:
 		var pos := Vector2(person.x,person.y)
 		var radius := person.z+(.534 if placing else .0)
 		var delta := pos-p
-		if solid_distance(delta,d,LENGTH,WIDTH)>=radius*radius:continue
+		if solid_distance(delta,d,half_length,half_width)>=radius*radius:continue
 		# A walker can step into our safety margin while we stand still.
 		# Always allow the driver to back away from that walker.
 		if from.is_finite() and delta.length_squared()>(pos-from).length_squared() \
-				and solid_distance(delta,d,LENGTH,WIDTH)>=solid_distance(pos-from,was,LENGTH,WIDTH):continue
+				and solid_distance(delta,d,half_length,half_width)>=solid_distance(pos-from,was,half_length,half_width):continue
 		crowded = true
 		return false
 	for car in vehicles:
-		var width := 1.273 if car.group==2 else .924
-		var rel:Vector2 = car.position-p
-		if overlap(rel,d,car.ahead,car.half,width,.61 if placing else .048):
+		# Once a car has left its lane its visible body replaces the guide
+		# point. Never test both that point and the displaced vehicle.
+		var body = reactions.get(car) if not reactions.is_empty() else null
+		var axis:Vector2 = body.direction if body else car.ahead
+		var centre:Vector2 = body.position if body else car.position
+		var width := body_width(car)
+		var rel:Vector2 = centre-p
+		if overlap(rel,d,axis,car.half,width,.61 if placing else SKIN,half_length,half_width):
+			if not placing and separating(rel,d,centre-from,was,axis,car.half,width):continue
 			hit_car = car
-			return barrier("bus" if car.group==2 else "car",car.position,car.ahead)
+			hit_size = Vector2(car.half,width)
+			hit_group = car.group
+			hit_paint = car.finish if "finish" in car else Color.WHITE
+			return barrier("bus" if car.group==2 else "car",centre,axis)
 		if placing and car.v>0.:
-			var gap := approach(rel,d,car.ahead,car.half,width)
+			var gap := approach(rel,d,axis,car.half,width,half_length,half_width)
 			if gap<car.v*car.v/8.35+car.v*.452+.5:return false
-	for body in displaced:
-		if body.stall>=0:continue
-		if overlap(body.position-p,d,body.direction,body.length,body.width,.61 if placing else .035):
-			hit_car = body.actor
-			return barrier("bus" if body.bus else "car",body.position,body.direction)
 	return true
 
-static func approach(v:Vector2,d:Vector2,axis:Vector2,length:float,width:float) -> float:
+static func approach(v:Vector2,d:Vector2,axis:Vector2,length:float,width:float,own_l:=LENGTH,own_w:=WIDTH) -> float:
 	# Clip the other vehicle's path against the four separating axes of
 	# the two boxes. This also covers a bus crossing our side at a junction.
 	var a := absf(d.dot(axis))
 	var b := absf(d.cross(axis))
-	var side := width+.203+LENGTH*b+WIDTH*a
+	var side := width+.203+own_l*b+own_w*a
 	if absf(v.cross(axis))>=side:return INF
-	var reach := length+.278+LENGTH*a+WIDTH*b
+	var reach := length+.278+own_l*a+own_w*b
 	var lead := -v.dot(axis)
 	if lead< -reach:return INF
 	var t0 := maxf(.0,lead-reach)
 	var t1 := lead+reach
 	for i in 2:
 		var f := d if not i else right(d)
-		var radius := LENGTH+.278+length*a+width*b if not i else WIDTH+.203+length*b+width*a
+		var radius := own_l+.278+length*a+width*b if not i else own_w+.203+length*b+width*a
 		var dist := v.dot(f)
 		var rate := axis.dot(f)
 		if absf(rate)<.00001:
@@ -330,14 +399,28 @@ static func approach(v:Vector2,d:Vector2,axis:Vector2,length:float,width:float) 
 			if t0>t1:return INF
 	return t0
 
+func protect_drivers(street) -> void:
+	for driver in bystanders:
+		var p:=Town.v2(bystanders[driver].model.global_position)
+		for other in street.fleet:
+			if not other.online:continue
+			var delta:Vector2=p-other.position
+			if delta.length_squared()>35.*35. or absf(delta.cross(other.ahead))>other.width+.58:continue
+			var lead:float=delta.dot(other.ahead)
+			if lead>.0:street.yield_to(other,maxf(.0,lead-other.half-.783))
+
 func traffic(w:Walker,d:Vector2,dt:float,p:Vector2) -> void:
 	var street = w.town.streets
+	var moving:Dictionary = street.shocks if "shocks" in street else {}
 	for car in street.fleet:
 		if not car.online:continue
+		# A car in a skid is no longer driving along the lane tangent.
+		# Its actual swept pose is checked by CarReaction.move_body.
+		if moving.has(car) and not moving[car].stopped:continue
 		var v:Vector2 = car.position-p
 		if v.length_squared()>35.*35.:continue
-		var width := 1.273 if car.group==2 else .924
-		var gap := approach(v,d,car.ahead,car.half,width)
+		var width := body_width(car)
+		var gap := approach(v,d,car.ahead,car.half,width,half_length,half_width)
 		# Look beyond a driver's current tangent on a bend. Brake for the
 		# first occupied arc even before the nose lines up with our car.
 		if car.trip and car.v>2.42 and gap>2.8:
@@ -348,12 +431,12 @@ func traffic(w:Walker,d:Vector2,dt:float,p:Vector2) -> void:
 					var step := horizon*k/count
 					var centre:Vector2 = car.trip.point(car.s+step)
 					var axis:Vector2 = car.trip.heading(car.s+step)
-					if overlap(centre-p,d,axis,car.half,width,.185):
+					if overlap(centre-p,d,axis,car.half,width,.185,half_length,half_width):
 						gap = minf(gap,maxf(.0,step-.892))
 						break
 		# Close turns sweep the tail of a long vehicle out of its lane.
 		# Verify the actual next pose on the baked curve before it advances.
-		if gap<.0001 and v.dot(car.ahead)>.0 and not overlap(v,d,car.ahead,car.half,width,.046):
+		if gap<.0001 and v.dot(car.ahead)>.0 and not overlap(v,d,car.ahead,car.half,width,SKIN-.002,half_length,half_width):
 			# A car leaving a junction may already be inside the comfort
 			# margin. Let it clear the crossing instead of trapping both cars.
 			gap = INF
@@ -364,19 +447,18 @@ func traffic(w:Walker,d:Vector2,dt:float,p:Vector2) -> void:
 				var s:float = car.s+ds*(j+1)/count
 				var next:Vector2 = car.trip.point(s)
 				var facing:Vector2 = car.trip.heading(s)
-				if overlap(next-p,d,facing,car.half,width,.061):
-					# After a rear strike the stopped lead car can be 48 mm
-					# away. A first, millimetre-long step away from us cannot
+				if overlap(next-p,d,facing,car.half,width,SKIN+.013,half_length,half_width):
+					# The first millimetres after a rear strike cannot
 					# clear the whole prediction buffer in a single frame.
 					if v.dot(car.ahead)>.0 and next.distance_squared_to(p)>v.length_squared() \
-						and not overlap(next-p,d,facing,car.half,width,.046):continue
+						and not overlap(next-p,d,facing,car.half,width,SKIN-.002,half_length,half_width):continue
 					gap = minf(gap,ds*j/count)
 					break
 		if is_finite(gap):
 			if street.has_method("yield_to"):street.yield_to(car,gap)
 			else:car.gap=minf(car.gap,gap)
 
-func camera_clearance(w:Walker,anchor:Vector3,end:Vector3) -> float:
+func camera_clearance(w:Walker,anchor:Vector3,end:Vector3,padding:=.313) -> float:
 	var start := Town.v2(anchor)
 	var to := Town.v2(end)
 	var path := to-start
@@ -386,18 +468,18 @@ func camera_clearance(w:Walker,anchor:Vector3,end:Vector3) -> float:
 	var result := length
 	for edge in edges:
 		var point = Geometry2D.segment_intersects_segment(start,to,Vector2(edge.x,edge.y),Vector2(edge.z,edge.w))
-		if point!=null:result=minf(result,start.distance_to(point)-.313)
+		if point!=null:result=minf(result,start.distance_to(point)-padding)
 	for line in rails:
 		var point = Geometry2D.segment_intersects_segment(start,to,line[0],line[1])
 		if point==null:continue
 		var dist := start.distance_to(point)
 		var height := lerpf(anchor.y,end.y,dist/length)
-		if height>line[2]-.16 and height<line[3]+.16:result=minf(result,dist-.27)
+		if height>line[2]-.16 and height<line[3]+.16:result=minf(result,dist-minf(.27,padding))
 	for tree in trunks:
 		var v := Vector2(tree.x,tree.y)-start
 		var h := v.dot(path)/length
 		if h<.0 or h>result+.55:continue
-		var r := tree.z+.233
+		var r := tree.z+minf(.233,padding)
 		var delta := r*r-(v.length_squared()-h*h)
 		if delta>.0:result=minf(result,h-sqrt(delta))
 	return clampf(result/length,.0,1.)

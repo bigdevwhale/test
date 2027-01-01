@@ -13,3 +13,13 @@
 /reels/leninogorsk_lakeview.mp4 filter=lfs diff=lfs merge=lfs -text
 /reels/leninogorsk_shore.mp4 filter=lfs diff=lfs merge=lfs -text
 /reels/leninogorsk_starlight.mp4 filter=lfs diff=lfs merge=lfs -text
+/reels/leninogorsk_bicycle.mp4 filter=lfs diff=lfs merge=lfs -text
+/reels/leninogorsk_bicycle_17s.mp4 filter=lfs diff=lfs merge=lfs -text
+/reels/leninogorsk_bicycle_text.mp4 filter=lfs diff=lfs merge=lfs -text
+/reels/leninogorsk_dark_dream.mp4 filter=lfs diff=lfs merge=lfs -text
+/reels/leninogorsk_dark_dream_16s.mp4 filter=lfs diff=lfs merge=lfs -text
+/reels/leninogorsk_fences.mp4 filter=lfs diff=lfs merge=lfs -text
+/reels/leninogorsk_fences_16s.mp4 filter=lfs diff=lfs merge=lfs -text
+/reels/leninogorsk_fences_v3.mp4 filter=lfs diff=lfs merge=lfs -text
+/reels/leninogorsk_fences_v3_16s.mp4 filter=lfs diff=lfs merge=lfs -text
+/reels/leninogorsk_fences_v4_text.mp4 filter=lfs diff=lfs merge=lfs -text

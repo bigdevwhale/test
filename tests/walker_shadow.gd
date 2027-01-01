@@ -205,12 +205,21 @@ func run()->void:
 	check(absf(contacts.left.sample_level-contacts.right.sample_level)>.10,"separate treads")
 	check(absf(body.position.y-.09)<.00001,"snow")
 	field.raised=true
-	w.position.y=4.65
-	for i in 12:frame(Vector3.FORWARD*(2.5*DT))
-	check(absf(body.height(Vector2.ZERO)-4.65)<.00001 and absf(body._motion.lift_y)<.01,"bridge deck")
-	w.position.y=.0
-	frame()
-	check(absf(body.height(Vector2.ZERO))<.00001,"underpass")
+	# Acceleration bends the knees even on level ground. Replay the same
+	# stride on both floors and compare local pose and actual foot samples.
+	var deck_motion:=PackedFloat32Array()
+	for floor_y in [4.65,.0]:
+		w.position=Vector3(.0,floor_y,.0)
+		for i in 12:
+			frame(Vector3.FORWARD*(2.5*DT))
+			check(absf(body.height(Vector2.ZERO)-floor_y)<.00001,"bridge deck" if floor_y else "underpass")
+			if floor_y:deck_motion.append(body._motion.lift_y)
+			else:check(absf(body._motion.lift_y-deck_motion[i])<.00001,"bridge stride")
+			if i==0:continue
+			var track=body._motion.feet.active
+			check(not track.using_clip,"bridge foot contacts")
+			for foot in [track.left,track.right]:
+				check(absf(foot.sample_level-floor_y)<.00001,"foot on correct floor")
 	field.raised=false
 	w.on_tower=true
 	w.position.y=14.

@@ -1,36 +1,39 @@
 extends Control
 ## A navigation cue is only shown when the player chooses a destination.
 ## Directions are relative to the vehicle, even with the camera rotated.
-const UI=preload("res://game/ui/skin.gd")
+const Ink:=preload("res://game/ui/driving_ink.gd")
 const Icon=preload("res://game/ui/glyph.gd")
 var destination:Label
 var direction:Label
 var detail:Label
-var arrow:Control
 var icon:Control
 var turns:=0
 var snapshot:=""
+var near:=.0
+var current:=""
 
 func _ready()->void:
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
-	position=Vector2(36.,35.)
+	get_parent_control().resized.connect(place)
+	place()
 	size=Vector2(485.,130.)
-	var plate:=UI.panel(self,Vector2.ZERO,size,UI.fill(Color("0a1924ed"),19,Color("d9ffff27"),1,9))
-	var pad:=UI.panel(plate,Vector2(16.,19.),Vector2(92.,92.),UI.fill(Color("203e46"),16))
-	icon=Icon.create(pad,"walk",Vector2(46.,46.),57,UI.GOLD)
-	arrow=Control.new()
-	arrow.size=pad.size
-	arrow.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	pad.add_child(arrow)
-	arrow.draw.connect(turn_arrow)
-	destination=UI.text(plate,"",129.,12.,20,UI.SEA,620,331.)
-	direction=UI.text(plate,"",128.,42.,27,UI.INK,680,338.)
-	detail=UI.text(plate,"",129.,87.,17,UI.SECONDARY,500,338.)
+	icon=Icon.create(self,"walk",Vector2(53.,59.),56,Ink.BRASS)
+	destination=Ink.text(self,119.,3.,20,Ink.BRASS,640,365.)
+	direction=Ink.text(self,117.,18.,34,Ink.LIGHT,680,369.)
+	detail=Ink.text(self,119.,69.,22,Ink.SKY,560,362.)
+	# The place is already named under the corner map.
+	destination.hide()
 	hide()
 
+func place()->void:
+	var area:=get_parent_control().size
+	# Sits on the corner map and shares its width.
+	var zoom:=clampf(minf(area.x/1660.,area.y/1020.),.62,1.)
+	scale=Vector2.ONE*zoom*.767
+	position=Vector2(30.*zoom,area.y-(326.+22.+14.)*zoom-118.*scale.y).round()
+
 static func metres(d:float)->String:
-	if d>=1000.:return ("%.1f км"%(d/1000.)).replace(".",",")
-	return "%d м"%maxi(1,roundi(d))
+	return Ink.distance(d)
 
 func display(route,title:String)->void:
 	if title.is_empty() or route.state.is_empty():
@@ -54,27 +57,41 @@ func display(route,title:String)->void:
 				instruction=("Направо" if next==1 else "Налево")+delay
 			else:
 				instruction="Прямо  "+units
-			sub=metres(route.distance)+" за рулём"
-			if route.walk>10.:sub+="    ·    "+metres(route.walk)+" пешком"
+			sub=metres(route.distance)+" по дороге"
+			if route.walk>10.:sub+="   ·   "+metres(route.walk)+" пешком"
 		"park":
 			instruction="Дальше пешком"
-			sub=metres(route.walk)+"    ·    C   Выйти после остановки"
+			sub=metres(route.walk)+"   ·   C   Выйти после остановки"
 		_:
 			instruction=route.reason if not route.reason.is_empty() else "Нет пути по дороге"
 			sub="M   Выбрать другое место"
-	var token:=title+"|"+instruction+"|"+sub
+	var token:=title+"|"+instruction+"|"+sub+"|"+str(next)
 	if token==snapshot:return
 	snapshot=token
 	destination.text=title
 	direction.text=instruction
 	detail.text=sub
-	arrow.visible=route.state=="road"
-	icon.visible=not arrow.visible
-	if icon.visible:icon.set_glyph("walk" if route.state=="park" else "map",UI.GOLD)
+	detail.add_theme_font_size_override("font_size",mini(22,int(22.*350./maxf(1.,Ink.Face.width(sub,22,560)))))
+	current=route.state
+	icon.visible=current!="road"
+	if icon.visible:icon.set_glyph("walk" if current=="park" else "map",Ink.BRASS)
 	turns=next
-	arrow.queue_redraw()
+	near=1.-smoothstep(6.,90.,route.before) if next else .0
+	direction.add_theme_font_size_override("font_size",mini(34,int(34.*360./maxf(1.,Ink.Face.width(instruction,34,680)))))
+	queue_redraw()
 
-func turn_arrow()->void:
+func _draw()->void:
+	var origin:=Vector2(53.,59.)
+	var c:=Ink.BRASS.lerp(Color("c2c5c9"),near)
+	Ink.Face.board(self,Rect2(0.,.0,485.,118.),1.,24.)
+	draw_circle(origin,44.,Color(Ink.DARK,.51),true,-1.,true)
+	draw_arc(origin,45.,.0,TAU,92,Color(c,.54),2.1,true)
+	if near>.004:draw_arc(origin,45.,-PI*.5,-PI*.5+TAU*near,84,c,4.4,true)
+	if icon.visible:return
+	draw_set_transform(origin-Vector2(46.,46.))
+	turn_arrow(c)
+
+func turn_arrow(col:Color)->void:
 	# Round corners and a triangular head read at half resolution as well.
 	var path:=PackedVector2Array()
 	var head:=Vector2.UP
@@ -99,6 +116,6 @@ func turn_arrow()->void:
 		path.append(Vector2(46.+side*19.,48.))
 		end=Vector2(46.+side*19.,66.)
 		head=Vector2.DOWN
-	arrow.draw_polyline(path,UI.GOLD,7.8,true)
-	arrow.draw_circle(path[0],3.9,UI.GOLD,true,-1,true)
-	arrow.draw_colored_polygon(PackedVector2Array([end,end-head*21.+head.orthogonal()*14.,end-head*21.-head.orthogonal()*14.]),UI.GOLD)
+	draw_polyline(path,col,7.8,true)
+	draw_circle(path[0],3.9,col,true,-1,true)
+	draw_colored_polygon(PackedVector2Array([end,end-head*21.+head.orthogonal()*14.,end-head*21.-head.orthogonal()*14.]),col)

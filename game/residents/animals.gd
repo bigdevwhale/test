@@ -38,6 +38,7 @@ class Pet:
 	var sample_at := Vector2.INF
 	var surface_delta := INF
 	var greet_for := .0
+	var checkmate := .0
 	var retreat := .0
 	var blocked := .0
 	var side := 1.
@@ -591,6 +592,7 @@ func cat(h:Home,dt:float,bell:bool) -> void:
 	a.seen = frame
 	a.timer -= dt
 	a.greet_for = maxf(.0,a.greet_for-dt)
+	a.checkmate = maxf(.0,a.checkmate-dt)
 	a.retreat = maxf(.0,a.retreat-dt)
 	a.probe -= dt
 	var threat := Vector2.INF
@@ -642,10 +644,12 @@ func cat(h:Home,dt:float,bell:bool) -> void:
 		pitch = minf(.584,atan2(1.173,range_to_eye)) if responding else .279
 		if not moving and absf(wanted)>.816 and a.model.sit<.213:
 			a.yaw += clampf(wanted,-dt*2.67,dt*2.67)
-	var crouch := 1. if a.action=="perch" or (a.action=="answer" and a.mood<.3) else .0
+	var master:=a.checkmate>.0 and a.action=="answer" and not moving
+	var crouch := 1. if a.action=="perch" or (a.action=="answer" and a.mood<.3) or master else .0
 	var nose := 1. if a.action=="sniff" and not responding else .0
 	var reach := 1. if a.action=="stretch" and not responding and a.timer>.29 else .0
 	var washing := a.action=="perch" and a.model.sit>.96 and not responding and a.timer>1.1 and a.timer<4.2
+	if master and a.model.sit>.92 and a.checkmate<3.23:washing=true
 	a.model.groom = move_toward(a.model.groom,1. if washing else .0,dt*(1.9 if washing else 3.38))
 	look(a,dt,view,pitch,nose,crouch,reach,.78 if a.greet_for>.0 else .0)
 	var quick := 2.721 if a.action=="away" else .485+a.mood*.324

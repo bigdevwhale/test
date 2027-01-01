@@ -144,13 +144,18 @@ static func check(g) -> int:
 	w.world.snowpack.marks.active = false
 	var drivers := {}
 	var street = w.town.streets
+	var parked_before:Array = street.stalls.duplicate()
+	var moved_before:Dictionary = street.returned_stalls.duplicate()
+	var damage:Dictionary = street.damage
+	street.damage = {}
 	var shocks:Dictionary = street.shocks
 	street.shocks = {}
 	for actor in w.town.streets.fleet:
-		drivers[actor] = [actor.v,actor.gap]
+		drivers[actor] = [actor.v,actor.gap,actor.acceleration,actor.brake_hold]
 	var problems := 0
 	for label:String in ["lamp","tree","parked","wall","slide","car","side","rear"]:
 		street.shocks.clear()
+		street.damage.clear()
 		var shot := find(w,label,0,false)
 		if shot.is_empty():
 			push_error("No clear approach to "+label)
@@ -179,10 +184,19 @@ static func check(g) -> int:
 				hit = car.hit
 				ok = hit.kind==shot.kind and hit.other==shot.other and hit.point.is_finite()
 				if label=="slide":ok = ok and hit.slide>hit.closing*3. and car.speed>8.
-				elif label=="rear":ok = ok and hit.strength>.64 and absf(car.speed)<shot.speed*.49
+				elif label in ["car","side","rear","parked"]:
+					var balance:Vector2 = hit.delta*hit.mass+hit.other_delta*hit.other_mass
+					var outgoing:Vector2 = hit.other_velocity+hit.other_delta
+					ok = ok and hit.strength>.64 and hit.loss>1500. and balance.length()<.05
+					ok = ok and hit.other_delta.dot(d)>1. and car.speed<shot.speed-3.
+					if label=="car":
+						ok = ok and hit.other_velocity.dot(d)<-3.7 and outgoing.dot(d)>car.speed
+					if label=="rear":
+						ok = ok and outgoing.dot(d)>car.speed and car.speed>hit.other_velocity.dot(d)
+					if label=="side":
+						ok = ok and hit.door and absf(hit.other_spin)>.35
 				else:ok = ok and hit.strength>.64 and car.speed<-.31
 				if label=="lamp":ok = ok and absf(hit.spin)>.4
-				if label=="car":ok = ok and hit.other_velocity.length()>3.7 and car.speed< -2.
 			for body in street.shocks.values():
 				body.step(1./30.)
 				var base:Transform3D = street.stalls[body.stall] if body.stall>=0 else street.aligned(body.actor.position,body.actor.ahead)
@@ -193,6 +207,12 @@ static func check(g) -> int:
 					ok=false
 			if i>=touch+12:break
 		if label in ["car","side","rear","parked"]:ok = ok and tilt>.007
+		if label in ["car","side","parked"]:ok = ok and shift>.25
+		if label=="parked" and hit.get("stall",-1)>=0:
+			var id:int=hit.stall
+			ok = ok and street.stalls[id].origin.distance_to(parked_before[id].origin)>.25
+			street.relocate(id,parked_before[id])
+			street.returned_stalls = moved_before.duplicate()
 		print("City contact ",label," from ",shot.position," yaw ",shot.heading," at frame ",touch,
 			" speed ",car.speed," closing ",hit.get("closing",.0)," spin ",hit.get("spin",.0),
 			" shift ",shift," tilt ",tilt," ok ",ok and touch>=0)
@@ -202,8 +222,11 @@ static func check(g) -> int:
 		for actor in drivers:
 			actor.v = drivers[actor][0]
 			actor.gap = drivers[actor][1]
+			actor.acceleration = drivers[actor][2]
+			actor.brake_hold = drivers[actor][3]
 	w.position = anchor
 	street.shocks = shocks
+	street.damage = damage
 	w.eye = eyes
 	w.vel = vel
 	w.world.snowpack.marks.active = marks

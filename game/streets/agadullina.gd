@@ -71,7 +71,7 @@ func finish() -> void:
 	for i in set_.get("barns",[]).size():barn(set_.barns[i],i)
 	saplings(set_.get("pines",[]))
 	if t.d.rows.has("korchagina"):corner_post(t.d.rows.korchagina.pole)
-	yards().plots(set_.get("plots",[]))
+	yards().plots(set_.get("plots",[]),true)
 	plots.display()
 
 func base_of(v: Dictionary) -> float:

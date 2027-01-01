@@ -17,6 +17,15 @@ float band(float x,float mid,float half_,float px){
 	return 1.-smoothstep(half_-px*.5,half_+px*.5,abs(x-mid));
 }
 
+// Pixel coverage of equally spaced steel wires. Integrate the pulse
+// across the pixel so an unresolved opening keeps its share of daylight.
+vec2 wire_coverage(vec2 p,vec2 footprint){
+	const float width=.072;
+	vec2 a=p+.5*width-.5*footprint;
+	vec2 b=a+footprint;
+	return clamp(((floor(b)-floor(a))*width+min(fract(b),vec2(width))-min(fract(a),vec2(width)))/footprint,0.,1.);
+}
+
 void fragment(){
 	float code=floor(COLOR.a*255.+.5);
 	float kind=floor(code/32.);
@@ -107,14 +116,27 @@ void fragment(){
 		}
 		if(y>high-.05)c=vec3(.03,.028,.027);
 	}else if(kind>5.5){
-		// Diamond net, two pipes on top and one below.
-		vec2 q=vec2(x+y,x-y)/.075;
-		vec2 e=abs(fract(q)-.5);
-		bool wire=min(.5-e.x,.5-e.y)<.055&&y<high-.1;
-		bool pipe=abs(y-high+.03)<.028||abs(y-high+.24)<.02||abs(y-.12)<.02;
-		if(px<.012)cut=!(wire||pipe);
-		else cut=!pipe&&(y>high-.1||fract(dot(floor(FRAGCOORD.xy),vec2(.5,.25)))>.2);
-		if(pipe)c=vec3(.10,.26,.42);
+		// Negative U belongs to spans with real rails. The lighter distant
+		// runs carry their own folded edges on the double-sided sheet.
+		bool framed=x<0.;
+		vec2 link=vec2(x+y,x-y)/.083;
+		vec2 span=max(fwidth(link),vec2(.0001));
+		float close=1.-smoothstep(.04,.18,max(span.x,span.y));
+		link+=.021*close*sin(link.yx*6.283185);
+		vec2 wire=wire_coverage(link,span);
+		float fill=wire.x+wire.y-wire.x*wire.y;
+		bool pipe=!framed&&(abs(y-high+.03)<.028||abs(y-high+.24)<.02||abs(y-.12)<.02);
+		float grain=fract(52.9829*fract(dot(FRAGCOORD.xy,vec2(.06711,.00584))));
+		fill*=1.-smoothstep(1.05,3.8,max(span.x,span.y));
+		cut=!pipe&&((!framed&&y>high-.1)||grain>=fill);
+		if(pipe)c=mix(paint,vec3(.11,.13,.14),.3);
+		else{
+			vec2 edge=fract(link+.5)-.5;
+			tilt=clamp((wire.x>wire.y?edge.x:edge.y)*23.,-.68,.68)*close;
+			c=mix(paint,vec3(.18,.19,.175),.19);
+		}
+		rough=.46;
+		metal=.31;
 	}else if(kind>4.5){
 		float bar=band(fract(x/.17),.5,.05,px/.17);
 		vec2 q=vec2(fract(x/2.5)-.5,(y-high*.52)/2.5);

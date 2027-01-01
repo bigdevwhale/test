@@ -7,6 +7,9 @@ var last_snow:=-1.
 var hour := 18.4
 var sun := DirectionalLight3D.new()
 var moon := DirectionalLight3D.new()
+var moon_quality:=1
+var mist: FogVolume
+var vapour: ShaderMaterial
 var env := Environment.new()
 var mat := ShaderMaterial.new()
 var night := 0.0
@@ -102,10 +105,24 @@ func _adapt(p:Vector3)->void:
 	_settling=maxi(0,_settling-1)
 	eye.auto_exposure_speed=31. if _settling>0 else 1.35
 
+func ground_mist(terrain:Dictionary)->void:
+	mist=FogVolume.new()
+	mist.shape=RenderingServer.FOG_VOLUME_SHAPE_BOX
+	mist.size=Vector3(152.,24.,152.)
+	vapour=ShaderMaterial.new()
+	vapour.shader=preload("res://game/sh/low_mist.gdshader")
+	vapour.set_shader_parameter("hills",terrain.height_tex)
+	vapour.set_shader_parameter("woods",terrain.splat2)
+	vapour.set_shader_parameter("currents",terrain.noise_tex)
+	mist.material=vapour
+	mist.visible=false
+	add_child(mist)
+
 func follow(p:Vector3) -> void:
 	_adapt(p)
 	_eye=p*.001
 	mat.set_shader_parameter("observer",_eye)
+	if mist:mist.position=p+Vector3.UP*2.7
 
 # Godot's negative Z points north. The hour angle is positive west.
 func _horizon(ha:float,de:float)->Vector3:
@@ -134,6 +151,11 @@ func _night_sky(ha:float,months:Vector4,dark:float,cover:float)->void:
 	moon.look_at_from_position(moon_dir,Vector3.ZERO)
 	moon.light_energy=.314*dark*(1.-.91*cover)*smoothstep(.0,.256,moon_dir.y)
 	moon.visible=moon.light_energy>.003
+	# A faint cool silhouette stays visible out past the last streetlight
+	# on clear nights. Hand the directional atlas back to the sun at dawn.
+	var shade:=smoothstep(.043,.194,moon.light_energy)
+	moon.shadow_enabled=moon_quality>0 and shade>.001 and not sun.shadow_enabled
+	if moon.shadow_enabled:moon.shadow_opacity=.714*shade
 
 func _cloud_shade(dir:Vector3,amount:float,snap:bool)->float:
 	var travel:=_eye.distance_to(_sample_eye)+absf(drift-_sample_wind)
@@ -168,24 +190,6 @@ func _cloud_shade(dir:Vector3,amount:float,snap:bool)->float:
 	return _thickness
 
 # AgX keeps the hue of a highlight but leaves sunlit white paint a dull grey.
-# A gentle paper curve restores the upper tones and does not crush the shade.
-func _print_curve()->GradientTexture1D:
-	var g:=Gradient.new()
-	var x:=PackedFloat32Array()
-	var y:=PackedColorArray()
-	for i in 33:
-		var t:=i/32.
-		var v:=t+.223*t*t*(1.-t)*(1.+1.31*t)-.071*t*(1.-t)*(1.-t)*(1.-t)
-		x.append(t)
-		y.append(Color(v,v,v))
-	g.offsets=x
-	g.colors=y
-	var curve:=GradientTexture1D.new()
-	curve.width=512
-	curve.use_hdr=true
-	curve.gradient=g
-	return curve
-
 func build(noise: Texture2D) -> void:
 	mat.shader = load("res://game/sh/sky.gdshader"); mat.set_shader_parameter("noise_tex", noise)
 	mat.set_shader_parameter("vapor",_volume("res://data/cumulus.bin",true))
@@ -205,7 +209,7 @@ func build(noise: Texture2D) -> void:
 	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_density = 0.00021; env.fog_aerial_perspective = 0.35; env.fog_sky_affect = 0.0; env.fog_sun_scatter = 0.12
 	env.volumetric_fog_enabled = true; env.volumetric_fog_density = 0.0045; env.volumetric_fog_length = 130.0; env.volumetric_fog_anisotropy = 0.72; env.volumetric_fog_ambient_inject = 0.25; env.volumetric_fog_sky_affect = 0.0; env.volumetric_fog_detail_spread = 1.6
 	env.ssr_enabled = true; env.ssr_max_steps = 48; env.ssr_fade_out = 3.0; env.ssr_depth_tolerance = 1.2
-	env.adjustment_color_correction=_print_curve()
+	env.adjustment_color_correction=preload("res://game/nature/city_colour.gd").texture()
 	env.adjustment_enabled = true; env.adjustment_saturation = 1.022; env.adjustment_contrast = 1.039
 	eye.auto_exposure_enabled=true
 	eye.auto_exposure_scale=EYE_BRIGHT
@@ -213,6 +217,14 @@ func build(noise: Texture2D) -> void:
 	var we := WorldEnvironment.new(); we.environment = env; we.camera_attributes=eye; add_child(we)
 	sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 210.0; sun.directional_shadow_split_1 = 0.055; sun.directional_shadow_split_2 = 0.16; sun.directional_shadow_split_3 = 0.42; sun.directional_shadow_blend_splits = true; sun.directional_shadow_fade_start = 0.85
 	sun.light_angular_distance = 0.5; sun.shadow_bias = 0.04; sun.shadow_normal_bias = 1.4; sun.light_volumetric_fog_energy = 1.1; add_child(sun)
+	moon.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	moon.directional_shadow_split_1=.247
+	moon.directional_shadow_blend_splits=true
+	moon.directional_shadow_fade_start=.745
+	moon.shadow_normal_bias=.97
+	moon.shadow_bias=.046
+	moon.shadow_blur=1.86
+	moon.shadow_caster_mask=preload("res://game/nature/local_shadows.gd").ROAD
 	moon.light_color = Color("9fb4e6"); moon.light_energy = 0.0; moon.shadow_enabled = false; moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; moon.light_volumetric_fog_energy = 0.3; add_child(moon)
 	set_hour(hour, true)
 
@@ -266,46 +278,59 @@ func set_hour(h: float, force := false) -> void:
 	sun.light_energy=lerpf(a[5],b[5],t)*(visibility+.122*cloudy_sun)
 	sun.visible=sun.light_energy>.01
 	sun.shadow_enabled=(visibility>.121 or cloudy_sun>.22) and sun.visible
-	sun.light_angular_distance=.69+4.82*thick+.93*air.w+1.27*shade
-	sun.light_volumetric_fog_energy=.98-.31*rain
+	# At low sun the line of sight cuts through a longer column of
+	# warm air. Let the shadow map cut rays into the mist between trees.
+	var gold:=smoothstep(-2.,4.7,elevation)*(1.-smoothstep(8.,28.,elevation))*(1.-humid)
+	var morning:=gold*smoothstep(.03,.34,refracted.x)
+	if mist:
+		var airlight:float=(.79*gold+.34*morning)*(1.-.73*snow)*(1.-.75*rain)
+		mist.visible=env.volumetric_fog_enabled and airlight>.007
+		if mist.visible:
+			vapour.set_shader_parameter("air",Vector3(airlight,morning,.233+.684*climate.ground.w))
+	sun.light_angular_distance=.785+.22*gold+4.23*thick+.84*air.w+1.2*shade
+	sun.light_volumetric_fog_energy=1.19+.57*gold-.48*rain
+	sun.light_color=sun.light_color.lerp(Color("ffbd7c"),.36*gold)
 	sun.light_color=sun.light_color.lerp(Color("eff4ff"),thick*.671)
 	_night_sky(ha,months,dark,thick)
 	# Indirect light bounced by the ground also fills surfaces facing away from the sky.
 	var bounce:=Color("617ca4").lerp(Color("415782"),snow).lerp(Color("acb9ce"),daylight)
 	# At noon the return comes from sunlit lawns and paving, warmer than the sky.
-	env.ambient_light_color=bounce.lerp(Color("bcc0b4").lerp(Color("c3d0de"),snow),smoothstep(8.,45.,elevation))
+	env.ambient_light_color=bounce.lerp(Color("a9bace").lerp(Color("c3d0de"),snow),smoothstep(8.,45.,elevation))
 	env.ambient_light_color=env.ambient_light_color.lerp(mist_color,humid*.733)
-	env.ambient_light_sky_contribution=lerpf(.686+.142*snow,.823+.031*humid,daylight)
+	env.ambient_light_sky_contribution=lerpf(.686+.142*snow,.776+.052*humid,daylight)
 	# The radiance map weights the low red band as strongly as the zenith. A
 	# lawn at sunset mostly faces the cool upper sky.
 	var ember:=smoothstep(-5.,-.6,elevation)*(1.-smoothstep(2.1,11.,elevation))*(1.-thick)
-	env.ambient_light_sky_contribution-=.274*ember
+	env.ambient_light_sky_contribution-=.238*ember+.15*gold
 	env.ambient_light_color=env.ambient_light_color.lerp(Color("a3b2cc"),.61*ember)
 	env.ambient_light_energy=lerpf(a[6],b[6],t)*(1.03+.266*daylight)
 	env.ambient_light_energy*=1.+.182*snow+(.138*thick-.052*rain)*daylight+.12*night*snow
-	env.ambient_light_energy*=1.+.184*daylight*(1.-smoothstep(8.,32.,elevation))*(1.-thick)
+	env.ambient_light_energy*=1.+.18*daylight*(1.-smoothstep(8.,32.,elevation))*(1.-thick)
+	env.ambient_light_energy*=1.-.103*gold-.048*daylight*visibility+.04*night
 	env.fog_light_color=Color(c.call(7)).lerp(mist_color,minf(1.,humid*1.35))
 	env.fog_light_energy=lerpf(1.,.809,humid)
-	env.fog_density=.000496+.00061*thick+.00126*rain+.00102*air.z+.0113*air.w*air.w
+	env.fog_density=.00051+.000241*gold+.00039*morning+.00061*thick+.00126*rain+.00102*air.z+.0113*air.w*air.w
 	env.fog_aerial_perspective=.446+.233*thick
 	env.fog_sky_affect=.68*air.w
-	env.volumetric_fog_albedo=env.fog_light_color.lerp(Color.WHITE,.411)
-	env.volumetric_fog_density=lerpf(.00343,.00137,clampf(elevation/35.,0,1))+.0065*air.w+.00113*rain
-	env.volumetric_fog_ambient_inject=lerpf(.25,.567,humid)
+	env.volumetric_fog_albedo=env.fog_light_color.lerp(Color.WHITE,.414+.229*gold)
+	env.volumetric_fog_density=lerpf(.00343,.00164,clampf(elevation/35.,0,1))+.0065*air.w+.00113*rain
+	env.volumetric_fog_density+=.00135*gold+.00125*morning
+	env.volumetric_fog_ambient_inject=lerpf(.218,.567,humid)
+	env.volumetric_fog_anisotropy=.718+.066*daylight-.068*humid
 	# A daytime reflection only lights its immediate neighbours. Bloom
 	# reappears gradually with the street lamps, without clipping signs.
-	env.glow_hdr_threshold=lerpf(1.026,1.88,daylight)
+	env.glow_hdr_threshold=lerpf(1.026,1.88,daylight)-.375*gold
 	env.glow_hdr_luminance_cap=lerpf(3.21,1.94,daylight)
-	env.glow_intensity=lerpf(.487,.0,smoothstep(.0,.93,daylight))*(1.-.199*humid-.117*snow)
+	env.glow_intensity=(lerpf(.471,.0,smoothstep(.0,.93,daylight))+.119*gold)*(1.-.199*humid-.117*snow)
 	# The sky draws the glare of a high sun itself. Skip the empty pyramid.
 	env.glow_enabled=env.glow_intensity>.004
 	# Maintain midtones on overcast days. The snow itself remains very bright.
-	env.tonemap_exposure=1.108-.127*daylight*(1.-thick)+.183*thick+.069*snow*daylight+.108*ember
+	env.tonemap_exposure=1.11-.156*daylight*(1.-thick)+.183*thick+.069*snow*daylight+.108*ember
 	# At night the lamps set the exposure: the dark sky must not lift it.
 	eye.auto_exposure_min_sensitivity=EYE_BRIGHT*800./lerpf(1.83,1.,night*(1.-ember))
 	if force:_settling=14
-	env.adjustment_contrast=lerpf(1.063-.031*snow+.026*thick,1.016,dark)
-	env.adjustment_saturation=lerpf(1.045-.05*thick,.93,night)
+	env.adjustment_contrast=lerpf(1.071-.041*snow+.026*thick,1.011,dark)
+	env.adjustment_saturation=lerpf(1.068-.059*thick,.955,night)
 	RenderingServer.global_shader_parameter_set("daylight_sun",Vector4(refracted.x,refracted.y,refracted.z,visibility*daylight))
 	RenderingServer.global_shader_parameter_set("night",night)
 

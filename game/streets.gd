@@ -2,9 +2,14 @@ extends RefCounted
 ## Parked and moving vehicles. The motorway geometry and junction approach
 ## data come from one shared offline bake, in project metres.
 const Vehicles = preload("res://game/vehicles.gd")
-const FINISHES := ["e7e5df","a5a9ae","465665","612933","363638","e6e5e3","c3bfbd","23364a","303b37","b5c3cc","75352c","918978","b4b8b9","eff2ee","363b44","131717","d2d5d9","d9d4c3","3e546b","2a272b","c7cccc","ece9df","565959"]
-# Paint of single parked cars after a picture, numbered on from FINISHES.
-const PHOTO_PAINT := ["2c5fa6"]
+const Parking = preload("res://game/leisure/traffic_parking.gd")
+# Keep photo indices in city.json separate from additional paint colours.
+const PHOTO_START:=23
+const PHOTO_PAINT:=["2c5fa6"]
+const FINISHES := ["e7e5df","a5a9ae","465665","612933","363638","e6e5e3","c3bfbd","23364a","303b37","b5c3cc","75352c","918978","b4b8b9","eff2ee","363b44","131717","d2d5d9","d9d4c3","3e546b","2a272b","c7cccc","ece9df","565959",
+	"124d55","3c6b81","27476d","386453","5a6559","66794e","83603d",
+	"8e303b","a43d31","c5572d","ca8a3c","dcc597","abbac7","8c919d",
+	"65546c","473348","4e3734","5b7275","8d998f","243039","282337"]
 const WHITE := Color("dedbd0")
 const BLUE := Color("15427b")
 # Published departures from Lyzhnaia. The station return leg is estimated.
@@ -21,12 +26,34 @@ class Trip:
 	var signals := []
 	var stops := []
 	var station := 0.
+
+	func load_lane(row:Dictionary)->void:
+		var raw:=Curve2D.new()
+		raw.bake_interval=.967
+		for p in row.path:raw.add_point(Vector2(p[0],p[1]))
+		curve.clear_points()
+		signals.clear()
+		stops.clear()
+		station=.0
+		curve.bake_interval=.967
+		preload("res://game/leisure/traffic_lane.gd").build(curve,raw,not row.stops.is_empty())
+		length=curve.get_baked_length()
+		# Distances in transport.json refer to the untrimmed polyline.
+		# Keep signals, bus stops and terminal timing at their actual sites.
+		for light in row.lights:
+			signals.append([curve.get_closest_offset(raw.sample_baked(light[0])),light[1]])
+		for s in row.stops:
+			stops.append(curve.get_closest_offset(raw.sample_baked(s)) if s>0. else .0)
+		if not stops.is_empty():station=curve.get_closest_offset(Vector2(68,3890))
+
 	func point(s:float) -> Vector2:
 		return curve.sample_baked(fposmod(s,length))
 	func heading(s:float) -> Vector2:
-		return point(s-1.6).direction_to(point(s+1.6))
+		return point(s-1.07).direction_to(point(s+1.07))
 
 class Driver:
+	const BRAKE:=3.2
+	const MAX_BRAKE:=5.36
 	var trip:Trip
 	var group:int
 	var online:=true
@@ -35,6 +62,9 @@ class Driver:
 	var position:=Vector2.ZERO
 	var ahead:=Vector2.RIGHT
 	var half:=2.17
+	var width:=.887
+	var draw_slot:=-1
+	var shadow_slot:=-1
 	var s:=0.
 	var v:=0.
 	var cruise:=8.
@@ -46,6 +76,44 @@ class Driver:
 	var wait:=0.
 	var doors:=.0
 	var level:=4
+	var following:=false
+	var acceleration:=.0
+	var brake_hold:=.0
+
+	# Speed that leaves room for both the reaction delay and a complete
+	# stop. A delay of one frame also bounds the next discrete step.
+	static func approach(distance:float,delay:float,decel:=BRAKE)->float:
+		var reserve:=decel*delay
+		return sqrt(reserve*reserve+2.*decel*maxf(.0,distance))-reserve
+
+	func follow(dt:float,room:float)->float:
+		# Decisions are staggered at about 10 Hz. Ease into the requested
+		# speed at render rate instead of toggling brake/coast every time
+		# the leader or the next stop line is sampled.
+		if dt<=.0:return .0
+		var waiting:=wait>.0 or doors>.001
+		var desired:=.0 if waiting else target
+		# A fixed stop can be tracked continuously. For a moving
+		# leader its last sensed gap already includes relative speed.
+		if not following and room<23.:
+			desired=minf(desired,approach(room-.152,.25))
+		var demand:=clampf(4.62*(desired-v),-MAX_BRAKE,1.93 if group==2 else 2.71)
+		acceleration=move_toward(acceleration,demand,dt*(9.53 if group==2 else 13.2))
+		var next:=v+dt*acceleration
+		# Even when a nearby obstacle has only just come into view, retain
+		# enough room *after this step* to stop without snapping a bumper
+		# back to the line. An occupied door always holds the service brake.
+		var floor_speed:=maxf(.0,v-MAX_BRAKE*dt)
+		var cap:=.0 if waiting else approach(room-.035,dt,4.14)
+		next=maxf(floor_speed,minf(next,cap))
+		if next<.0018 and (room<.2 or waiting):next=floor_speed
+		acceleration=(next-v)/dt
+		v=next
+		if v<.001:acceleration=.0
+		if acceleration<-.54 or waiting or (v<.43 and room<1.6):brake_hold=.214
+		elif acceleration>.32:brake_hold=.0
+		else:brake_hold=maxf(.0,brake_hold-dt)
+		return minf(room,v*dt)
 
 var host:Node3D
 var fleet:Array[Driver]=[]
@@ -70,6 +138,8 @@ var stall_level:PackedInt32Array=[]
 var stall_tile:Array[MultiMesh]=[]
 var stall_slot:PackedInt32Array=[]
 var stall_grid:={}
+# Only cars parked by a player can be new obstacles in a traffic lane.
+var returned_stalls:Dictionary={}
 var close_up:=PackedInt32Array()
 var parked:Array[MultiMesh]=[]
 var parked_eye:=Vector3.INF
@@ -98,26 +168,29 @@ func build(t: Town) -> void:
 	lights=preload("res://game/transit.gd").new(t,217).build(network)
 	road(t)
 	park(t)
+	spawn_fleet(t)
+	move(0.,Vector2(296,303))
+
+func spawn_fleet(t:Town)->void:
+	var choices:=Parking.new(73409,FINISHES.size())
 	# Reserve positions for longer vehicles before filling the shorter circuits.
 	for k in network.routes.size():
 		var i:=posmod(k-1,network.routes.size())
 		var row:Dictionary=network.routes[i]
 		var trip:=Trip.new()
-		trip.curve.bake_interval=.967
-		for point in row.path:trip.curve.add_point(Vector2(point[0],point[1]))
-		trip.length=trip.curve.get_baked_length()
-		trip.signals=row.lights
-		trip.stops=row.stops
+		trip.load_lane(row)
 		var bus:=not trip.stops.is_empty()
-		if bus:
-			trip.station=trip.curve.get_closest_offset(Vector2(68,3890))
 		var count:=1 if bus else int(row.count)
 		for j in count:
 			var driver:=Driver.new()
-			driver.group = 2 if bus else Vehicles.BODY[(j+i*3)%Vehicles.BODY.size()]
+			driver.group=2 if bus else choices.body()
+			var shape:=Vehicles.measure(driver.group)
+			driver.half=shape.x
+			driver.width=shape.y
 			driver.trip=trip
 			driver.index=fleet.size()
-			driver.finish=Color("f1f0eb" if bus else FINISHES[(driver.index*3+i*5)%FINISHES.size()]).srgb_to_linear()
+			driver.finish=Color("f1f0eb" if bus else FINISHES[choices.paint()]).srgb_to_linear()
+			driver.finish.a=float((driver.index*19+3)%64)
 			driver.s=fposmod((j+.17*cos(j*4.5+i*7.))*(trip.length/count)+13.*i+19.,trip.length)
 			if bus:
 				driver.half=5.943
@@ -132,16 +205,20 @@ func build(t: Town) -> void:
 			driver.target=driver.cruise
 			driver.v=driver.cruise*.66
 			fleet.append(driver)
-	for k in Vehicles.SLOT_COUNT:
+	batches.resize(Vehicles.SLOT_COUNT)
+	for group:int in Vehicles.BODY+[2]:
 		var count:=0
 		for driver in fleet:
-			if driver.group==k%5:count+=1
-		batches.append(batch(t,k,true,count) if count else null)
-	move(0.,Vector2(296,303))
+			if driver.group==group:count+=1
+		if not count:continue
+		for parts in Vehicles.SLOTS:
+			for offset:int in parts:
+				var key:=group+offset
+				if not batches[key]:batches[key]=batch(t,key,true,count)
 
 func occupied(point:Vector2) -> bool:
 	for other in fleet:
-		if other.position.distance_squared_to(point)<98.:return true
+		if other.online and other.position.distance_squared_to(point)<98.:return true
 	return false
 
 func batch(t: Town, key:int, moving:bool, count:int) -> MultiMesh:
@@ -152,8 +229,10 @@ func batch(t: Town, key:int, moving:bool, count:int) -> MultiMesh:
 	mm.instance_count = count
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
-	if key-key%5 in Vehicles.OUTLINES:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	elif key>=10:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Models 35–39 have the same LOD and outline offsets as 0–4.
+	var level:=key%35
+	if level-level%5 in Vehicles.OUTLINES:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	elif level>=10:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not moving:node.visibility_range_end=520.
 	t.add_child(node)
 	return mm
@@ -190,22 +269,28 @@ func park(t: Town) -> void:
 		by_photo[positions.size()]=Vector2i(int(row[4]),int(row[5]))
 		positions.append(aligned(Vector2(row[0],row[1]),Vector2(row[2],row[3]).normalized()))
 	var lots := {}
+	var choices:=Parking.new(51239,FINISHES.size())
 	for i in positions.size():
 		var tr:Transform3D=positions[i]
-		var model:int=by_photo[i].x if by_photo.has(i) else Vehicles.BODY[(i*3+1)%4]
+		var point:=Town.v2(tr.origin)
+		if Parking.BAY.has(point):
+			tr=aligned(Parking.BAY[point],Town.v2(tr.basis.z).normalized())
+			positions[i]=tr
+		var model:int=by_photo[i].x if by_photo.has(i) else choices.body()
 		var key := Vector3i(floori(tr.origin.x/GRID),floori(tr.origin.z/GRID),model)
 		lots.get_or_add(key,[]).append(i)
-		var corners := PackedVector2Array()
-		for q in [Vector3(-0.88, 0, -2.13), Vector3(0.88, 0, -2.13), Vector3(0.88, 0, 2.13), Vector3(-0.88, 0, 2.13)]:
-			corners.append(Town.v2(tr * q))
-		t.block(corners)
+		t.block(Parking.polygon(tr,model))
 	for key: Vector3i in lots:
 		var list:Array=lots[key]
 		var mm:=batch(t,key.z+5,false,list.size())
 		for j in list.size():
 			var index:int=list[j]
-			var tone:int=by_photo[index].y if by_photo.has(index) else (index*5+2)%FINISHES.size()
-			var col:=Color(FINISHES[tone] if tone<FINISHES.size() else PHOTO_PAINT[tone-FINISHES.size()]).srgb_to_linear()
+			var paint:String
+			if by_photo.has(index):
+				var tone:int=by_photo[index].y
+				paint=FINISHES[tone] if tone<PHOTO_START else PHOTO_PAINT[tone-PHOTO_START]
+			else:paint=FINISHES[choices.paint()]
+			var col:=Color(paint).srgb_to_linear()
 			col.a=float((index*23+19)%64)
 			mm.set_instance_transform(j,positions[index])
 			mm.set_instance_custom_data(j,col)
@@ -217,6 +302,41 @@ func park(t: Town) -> void:
 			stall_tile.append(mm)
 			stall_slot.append(j)
 	parked.resize(Vehicles.SLOT_COUNT)
+
+func stall_footprint(group:int)->Vector2:
+	return Parking.footprint(group)
+
+func has_stall(index:int)->bool:
+	return index>=0 and index<stalls.size() and index<stall_level.size() and stall_level[index]>=0
+
+func take_stall(index:int)->bool:
+	return Parking.take(self,index)
+
+func put_stall(index:int,at:Transform3D,group:int,paint:Color)->int:
+	return Parking.put(self,index,at,group,paint)
+
+func take_driver(car:Driver)->bool:
+	if not car or not car.online or car.group==2 or absf(car.v)>.8 or not fleet.has(car):return false
+	car.online=false
+	car.v=.0
+	car.target=.0
+	car.acceleration=.0
+	car.brake_hold=.0
+	car.finish.a=floorf(car.finish.a)
+	# Body and shadow are packed independently. Hide both immediately,
+	# even if the transfer happens after movement for this frame.
+	for offset:int in Vehicles.SLOTS[car.level]:
+		var slot:=car.shadow_slot if offset in Vehicles.OUTLINES else car.draw_slot
+		if slot<0:continue
+		var mm:=batches[car.group+offset]
+		if slot==mm.visible_instance_count-1:mm.visible_instance_count=slot
+		else:mm.set_instance_transform(slot,mm.get_instance_transform(slot).scaled_local(Vector3.ZERO))
+	car.draw_slot=-1
+	car.shadow_slot=-1
+	for i in range(beam_targets.size()-1,-1,-1):
+		if beam_targets[i][1]==car:beam_targets.remove_at(i)
+	point_beams()
+	return true
 
 func detail(t:Node,eye:Vector3,reach:float) -> void:
 	## Distances are measured from the lens to each car. A zoomed lens brings
@@ -244,7 +364,9 @@ func detail(t:Node,eye:Vector3,reach:float) -> void:
 			stall_level[i]=4
 			changed=true
 	close_up=next
-	if not changed:return
+	if changed:repack(t)
+
+func repack(t:Node)->void:
 	var counts:=PackedInt32Array()
 	counts.resize(Vehicles.SLOT_COUNT)
 	var boxes:Array[AABB]=[]
@@ -313,9 +435,9 @@ func service(hour:float,eye:Vector2,force:=false)->void:
 	if not (resync or seek or leg!=last_duty):return
 	if not resync and line.online and not now_far:return
 	for attempt in 12:
-		var free:=true
+		var free:=not Parking.blocks_spawn(self,expected)
 		for other in fleet:
-			if other==line:continue
+			if other==line or not other.online:continue
 			if expected.distance_squared_to(other.position)<109.:
 				free=false
 				break
@@ -327,6 +449,9 @@ func service(hour:float,eye:Vector2,force:=false)->void:
 			line.last_stop=-1.
 			line.v=0. if progress<.006 else line.cruise*.679
 			line.wait=.0
+			line.following=false
+			line.acceleration=.0
+			line.brake_hold=.0
 			line.doors=.0
 			line.gap=12.
 			line.target=line.cruise
@@ -340,12 +465,14 @@ func drive(car:Driver) -> void:
 	if not car.online:return
 	var trip:=car.trip
 	var gap:=48.
+	var moving:=INF
 	var speed:=car.cruise
 	var next_dir:=trip.heading(car.s+8.)
 	var turn:=car.ahead.dot(next_dir)
 	if turn<.888:speed=minf(speed,3.8+3.45*maxf(0.,turn))
 	for light in trip.signals:
 		var to:=fposmod(float(light[0])-car.s,trip.length)
+		if to>trip.length-.001:to=.0
 		if to>32.:continue
 		var phase:=fposmod(cycle+22.*float(light[1]),44.)
 		if phase>=18. and (phase>20.5 or to>car.v*.8):gap=minf(gap,to)
@@ -371,8 +498,14 @@ func drive(car:Driver) -> void:
 			var relative:=other.trip.point(other.s+other_distance)-trip.point(car.s+own_distance)
 			if relative.length_squared()<30.25 and lead>rel.dot(-other.ahead)-.112 and relative.dot(other.ahead)>-1.6:
 				gap=minf(gap,maxf(0.,lead-car.half-other.half-.698))
-		if lead>.13 and offset<2.044 and same>-.51:
-			gap=minf(gap,lead-car.half-other.half-1.33)
+		if lead>.13 and offset<car.width+other.width+.27 and same>-.51:
+			var clearance:=lead-car.half-other.half-1.33
+			gap=minf(gap,clearance)
+			# Match a slower vehicle early. Keep a second of headway at a
+			# crawl as well as a standstill gap between the two bumpers.
+			if same>.956 and offset<car.width+other.width:
+				if other.v>.22:moving=minf(moving,clearance)
+				speed=minf(speed,maxf(.0,other.v+.691*(clearance-.1-car.v)))
 		elif absf(same)<.731 and lead>0.:
 			# Yield to a vehicle already crossing the road. Tied arrival
 			# times are broken by the stable order in the fleet.
@@ -383,6 +516,8 @@ func drive(car:Driver) -> void:
 			var first:=theirs<own-.75 or (absf(theirs-own)<=.75 and other.index<car.index)
 			if first and (other.v>1.0 or theirs<other.half+1.34):
 				gap=minf(gap,own-car.half-2.67)
+	if not returned_stalls.is_empty():gap=minf(gap,Parking.gap(self,car))
+	car.following=moving<=gap
 	car.gap=maxf(0.,gap)
 	car.target=minf(speed,sqrt(7.46*car.gap))
 
@@ -415,6 +550,8 @@ func move(dt: float, eye: Vector2, above_road := false) -> void:
 	detail(host,lens,reach)
 	for car in fleet:
 		if not car.online:continue
+		car.draw_slot=-1
+		car.shadow_slot=-1
 		var delta:=eye-car.position
 		var gap:=car.gap
 		if not above_road and delta.length_squared()<455. and absf(delta.cross(car.ahead))<2.113:
@@ -423,9 +560,7 @@ func move(dt: float, eye: Vector2, above_road := false) -> void:
 		car.wait=maxf(0.,car.wait-dt)
 		if car.group==2:
 			car.doors=move_toward(car.doors,1. if car.wait>1.17 and car.v<.07 else .0,dt*1.214)
-		var aim:=0. if car.wait>0. or car.doors>.001 else minf(car.target,sqrt(9.83*gap))
-		car.v=move_toward(car.v,aim,dt*(5.36 if aim<car.v else 2.71))
-		var advance:=minf(gap,car.v*dt)
+		var advance:=car.follow(dt,gap)
 		car.gap-=advance
 		car.s=fposmod(car.s+advance,car.trip.length)
 		car.position=car.trip.point(car.s)
@@ -444,7 +579,7 @@ func move(dt: float, eye: Vector2, above_road := false) -> void:
 			if masked:continue
 		if after_dark>.04 and delta.length_squared()<72.*72.:
 			beam_targets.append([delta.length_squared(),car])
-		var braking:=aim+.05<car.v or (car.v<.43 and gap<1.6)
+		var braking:=car.brake_hold>.0
 		var state:=2 if braking else 1
 		if car.group==2:
 			state=4 if car.s<car.trip.station else 3
@@ -462,6 +597,8 @@ func move(dt: float, eye: Vector2, above_road := false) -> void:
 			var key:int=car.group+offset
 			var mm:=batches[key]
 			var slot:int=counts[key]
+			if offset in Vehicles.OUTLINES:car.shadow_slot=slot
+			else:car.draw_slot=slot
 			mm.set_instance_custom_data(slot,car.finish)
 			mm.set_instance_transform(slot,at)
 			boxes[key]=boxes[key].expand(at.origin) if slot else AABB(at.origin,Vector3.ZERO)

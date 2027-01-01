@@ -89,14 +89,16 @@ func gate(g: Dictionary) -> void:
 	var f := Transform3D(Basis(U,-float(g.a)),Vector3(g.x,0,g.z))
 	var l := f*Vector3(-w*.5,0,0)
 	var r := f*Vector3(w*.5,0,0)
-	l.y=ground(l)
-	r.y=ground(r)
-	f.origin.y=maxf(l.y,r.y)+.06
 	t.rail(Town.v2(l),Town.v2(r))
 	if t.restoring:return
+	l.y=frontage_y(l)
+	r.y=frontage_y(r)
+	var hinge_axis := f.basis
+	f.origin=(l+r)*.5+U*.05
+	f.basis.x.y=(r.y-l.y)/w
 	var col := Color(g.c)
 	var post := Color(g.post)
-	for p in [l,r]:pillar(p,f.basis,h+.1,post,post.v>.55)
+	for p in [l,r]:pillar(p,hinge_axis,h+.1,post,post.v>.55)
 	var span := w-.5
 	var single := w<1.6
 	# Height over the width: 0 at the posts, 1 in the middle.

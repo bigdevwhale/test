@@ -1,7 +1,8 @@
 extends Control
 ## Painted miniatures in the season selector. All coordinates in logical pixels.
-const INK:=Color("89dbc5")
-const BLUE:=Color("abd0e4")
+const S=preload("res://game/ui/summer.gd")
+const INK:=Color("f3c98e")
+const BLUE:=Color("bcd2d6")
 const SUN:=Color("ffcc72")
 const WHITE:=Color("fff9e8")
 var mode:=0
@@ -83,15 +84,22 @@ func season_stamp()->void:
 			draw_circle(Vector2(4+((19*i)%71),60+((7*i)%10)),.88,leaf.lightened(.39))
 
 func sun(p:Vector2,r:float)->void:
-	draw_circle(p,r,SUN,true,-1,true)
+	S.glow(self,p,Vector2.ONE*r*3.,Color(SUN,.34))
+	draw_circle(p,r,Color("f7ae52"),true,-1,true)
+	draw_circle(p-Vector2(.5,.8)*r*.16,r*.84,Color("ffd77f"),true,-1,true)
 	for j in 8:
 		var v:=Vector2.from_angle(j*PI*.25)
-		line(p+v*(r+2.7),p+v*(r+6.),SUN,2.1)
+		var a:=p+v*(r+2.9)
+		var b:=p+v*(r+(5.6 if j%2 else 4.6))
+		line(a,b,SUN,2.2)
+		for q in [a,b]:draw_circle(q,1.1,SUN,true,-1,true)
 
 func cloud(p:Vector2,cl:Color)->void:
-	for q in [Vector3(-10,1,6.03),Vector3(-2,-2,9.),Vector3(8,.0,7.)]:
-		draw_circle(p+Vector2(q.x,q.y),q.z,cl,true,-1,true)
-	draw_rect(Rect2(p+Vector2(-10,1),Vector2(18,6)),cl)
+	for pass_ in 2:
+		var tone:=cl.darkened(.2) if not pass_ else cl.lightened(.24)
+		for q in [Vector3(-9.6,1.4,5.6),Vector3(-2,-2.,8.6),Vector3(7.6,.6,6.4)]:
+			draw_circle(p+Vector2(q.x,q.y)-Vector2(.7,1.5)*pass_,q.z-1.5*pass_,tone,true,-1,true)
+		if not pass_:draw_rect(Rect2(p+Vector2(-9.6,1),Vector2(17.2,6)),tone)
 
 func weather_icon()->void:
 	var mid:=Vector2(20,20)
@@ -108,10 +116,10 @@ func weather_icon()->void:
 			sun(Vector2(25,14),6.96)
 			cloud(Vector2(17,25),BLUE)
 		3:
-			cloud(Vector2(23,18),Color("99b1b8"))
+			cloud(Vector2(23,18),Color("a39c98"))
 			cloud(Vector2(17,25),BLUE)
 		4,5,8:
-			cloud(Vector2(20,14),Color("7896b3") if item==5 else BLUE)
+			cloud(Vector2(20,14),Color("8296a0") if item==5 else BLUE)
 			for i in 3:
 				var p:=Vector2(11.+i*9.,28.)
 				if item==8:

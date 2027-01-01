@@ -139,6 +139,23 @@ func interact()->void:
 	expect(map.focus==focus_before and map.scale_px==zoom_before and picker.data.point==position_before and picker.data.yaw==yaw_before and picker.search.text=="Осипенко 5","preserved point, angle, search & zoom")
 	if FileAccess.file_exists(dir+"shelf.json"):DirAccess.remove_absolute(ProjectSettings.globalize_path(dir+"shelf.json"))
 	if DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(dir)):DirAccess.remove_absolute(ProjectSettings.globalize_path(dir))
+	# A roof with a number on it answers with its address.
+	var tried:=0
+	for entry:Dictionary in picker.atlas.index:
+		if tried==12:break
+		if not picker.atlas.house_at(entry.address,map.houses).has("address"):continue
+		tried+=1
+		map.set_view(entry.address,6.)
+		map.queue_redraw()
+		await process_frame
+		var roof:Vector2=map.project(entry.address)
+		if map.hit(roof)>=0:continue
+		mouse(map.global_position+roof)
+		expect(picker.data.has("address") and picker.data.title==entry.title,"address of a roof "+entry.title+" / "+picker.data.title)
+	expect(tried==12,"numbered roofs")
+	map.set_view(focus_before,zoom_before)
+	await process_frame
+	await process_frame
 	# Test a fresh arbitrary position at a high zoom where no marker is hit.
 	var free:Vector2=map.size*.5+Vector2(-172.,61.)
 	for i in 12:
@@ -198,6 +215,7 @@ func go()->void:
 			"opening":
 				var start:=preload("res://game/opening.gd").new()
 				hud.black.add_child(start)
+				start.progress(62.,"")
 				await await_page("opening")
 				start.queue_free()
 				continue

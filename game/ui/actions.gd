@@ -13,24 +13,24 @@ static func button(parent:Control,words:String,x:float,y:float,w:float,h:float,a
 	b.focus_mode=Control.FOCUS_ALL
 	b.flat=false
 	var normal:=UI.TILE
-	var hover:=Color("2a4959")
+	var hover:=Color("515253")
 	var edge:=UI.EDGE
 	var ink:=UI.INK
 	var glyph:=UI.SEA
 	match tone:
 		"gold":
-			normal=UI.GOLD;hover=Color("ffdb93");edge=Color.TRANSPARENT;ink=UI.NIGHT;glyph=ink
+			normal=UI.GOLD;hover=Color("d3d6db");edge=Color.TRANSPARENT;ink=UI.NIGHT;glyph=ink
 		"active":
-			normal=UI.SELECTED;hover=Color("325653");edge=Color("558a82");ink=UI.SEA;glyph=UI.SEA
+			normal=UI.SELECTED;hover=Color("4f5052");edge=Color("7b7d7f");ink=UI.SEA;glyph=UI.SEA
 		"ghost":
 			normal=Color.TRANSPARENT;hover=UI.TILE;edge=Color.TRANSPARENT;ink=UI.SECONDARY;glyph=ink
 		"danger":
-			normal=Color("442f31");hover=Color("5f3b3e");edge=Color("7e4c49");ink=Color("ffc1ac");glyph=ink
+			normal=Color("a34d2e");hover=Color("a34d2e");edge=Color("a34d2e");ink=Color("ffbbac");glyph=ink
 		"pale":
-			normal=Color("dac7a237");hover=Color("ccac7542");edge=Color("72573138");ink=Color("54402f");glyph=ink
+			normal=Color("d7dadf37");hover=Color("c0c3c742");edge=Color("65676938");ink=Color("4d4e4f");glyph=ink
 	for item in [["normal",normal],["hover",hover],["pressed",hover.darkened(.1)],["disabled",normal]]:
-		b.add_theme_stylebox_override(item[0],UI.fill(item[1],11,edge))
-	b.add_theme_stylebox_override("focus",UI.fill(Color.TRANSPARENT,11,Color(UI.SEA,.83),2))
+		b.add_theme_stylebox_override(item[0],UI.fill(item[1],14,edge,1,8 if tone=="gold" else 0))
+	b.add_theme_stylebox_override("focus",UI.fill(Color.TRANSPARENT,14,Color(UI.SEA,.83),2))
 	var gap:=11. if symbol!="" and words!="" else 0.
 	var side:=minf(h-12.,pt+5.) if symbol!="" else 0.
 	var tw:=minf(w-18.-gap-side,ceilf(UI.font(600).get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,pt).x)+2.) if words!="" else 0.
@@ -44,8 +44,9 @@ static func button(parent:Control,words:String,x:float,y:float,w:float,h:float,a
 	return b
 
 static func keycap(parent:Control,txt:String,x:float,y:float,col:=UI.INK,w:=34.,h:=32.,pt:=17)->Control:
-	var box:=UI.panel(parent,Vector2(x,y),Vector2(w,h),UI.fill(Color(col,.075),7,Color(col,.26)))
-	var l:=UI.text(box,txt,0,0,pt,col,630,w)
+	var box:=UI.panel(parent,Vector2(x,y),Vector2(w,h),UI.fill(Color("f3f7fc"),8,Color("888a8d"),1))
+	box.get_theme_stylebox("panel").border_width_bottom=4
+	var l:=UI.text(box,txt,0,-1,pt,UI.NIGHT,700,w)
 	l.size.y=h
 	l.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER

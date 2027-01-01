@@ -47,13 +47,7 @@ void fragment() {
 	vec2 r2=vec2(dot(bend,vec2(.751,.66)),dot(bend,vec2(-.66,.751)))*.142+.137;
 	r2=mapped_uv(h_road,r2,vec2(.751,.66),eye,dist,patch,.00286,.627,cavity);
 	vec3 c=mix(texture(t_road,r1).rgb,texture(t_road,r2).rgb,patch);
-	float distress=smoothstep(.267,.661,n1*.241+n2*.581+n3*.178);
-	c=mix(vec3(.104,.103,.101)*(.936+.132*n1),c,.328+.635*distress);
-	c*=(.94+.61*(n2-.5))*vec3(1.571,1.574,1.593);
-	float lane_age=textureLod(noise_tex,p*.0137+vec2(.31,.77),0.).r;
-	float stain=smoothstep(.57,.79,n1*.52+n3*.27+lane_age*.21);
-	c=mix(c,vec3(.196,.186,.167),.07+.19*smoothstep(.36,.71,lane_age*.6+n1*.4));
-	c*=mix(.49,.76,smoothstep(.29,.66,lane_age*.71+n2*.29))*(1.-.31*stain);
+	c=weathered_road(c,p,n1,n2,n3);
 	vec3 asphalt_n=texture(n_road,r2).xyz;
 	asphalt_n.xy=mat2(vec2(.751,-.66),vec2(.66,.751))*(asphalt_n.xy-.5)+.5;
 	vec3 dn=mix(texture(n_road,r1).xyz,asphalt_n,patch);
@@ -73,7 +67,7 @@ void fragment() {
 	vec2 flat_normal=(dn.xy*2.-1.)*.823;
 	vec3 plain=c;
 	grit_at(p,dist,1.,0.,wheel,verge,street,0.,c,flat_normal,r);
-	c=mix(c,plain*(.83+.21*n3),mix(.32,.87,smoothstep(.34,.63,n1*.55+n2*.45)));
+	c=road_finish(c,plain,1.,n1,n2,n3)*DRY_DUST;
 	float fall=season_mix.z*(1.-surface_state.y)*clamp(.31+.42*smoothstep(.35,.63,n2)+smoothstep(.02,.36,cover.g),0.,1.);
 	if(fall>.01){
 		vec3 leaf=texture(t_dirt,p*.471).rgb;

@@ -224,7 +224,16 @@ void fragment() {
 	float ring = length(rel);
 	float apron = length(p - vec2(593.0, 66.0));
 	stone = max(stone, 1.0 - smoothstep(7.10, 7.22, apron));
-	vec2 paving_uv=mapped_uv(h_stone,local*.5,vec2(.731,.682),eye,dist,stone*(1.-road),.0176,.595,cavity);
+	// On Lenin Square the large square plates replace the herringbone bed.
+	// Keep their full relief independent of the scanned interlocking bricks.
+	vec2 sq=p-vec2(41.03,768.33);
+	sq=vec2(dot(sq,vec2(.6843,-.72918)),dot(sq,vec2(.72918,.6843)));
+	float plates=(1.-smoothstep(31.,31.5,abs(sq.x)))*smoothstep(49.,50.,sq.y)*(1.-smoothstep(153.,154.,sq.y));
+	vec2 px=dFdx(p);
+	vec2 py=dFdy(p);
+	float before_paving=cavity;
+	vec2 brick_pixel=fwidth(local)*7.9;
+	vec2 paving_uv=mapped_uv(h_stone,local*.5,vec2(.731,.682),eye,dist,stone*(1.-road)*(1.-plates),.0176,.595,cavity);
 	vec2 door = p-vec2(173.,1.);
 	vec2 entry = vec2(door.x+door.y,door.y-door.x)*.7071068;
 	if(stone>.004){
@@ -233,34 +242,37 @@ void fragment() {
 		float radius = min(abs(ring - 12.1), abs(ring - 20.5));
 		band = max(band, 1.0 - smoothstep(0.29, 0.33, radius));
 		vec3 granite = mix(vec3(0.35, 0.325, 0.29), vec3(0.285, 0.118, 0.076), band);
-		// Small, two-colour concrete squares in the precinct of the lighthouse.
-		vec2 quay = p - vec2(593.,66.);
-		vec2 grid = vec2(dot(quay,vec2(.707,.707)),dot(quay,vec2(.707,-.707))) / .411;
-		vec2 seam = abs(fract(grid)-.5);
-		float nearby = 1.-smoothstep(14.,21.,apron);
-		float red = mix(mod(floor(grid.x)+floor(grid.y),2.),.5,smoothstep(.35,1.14,max(fwidth(grid.x),fwidth(grid.y))));
-		vec3 tile = mix(vec3(.435,.419,.379),vec3(.29,.146,.119), red);
-		tile *= 1.-.39*mix(smoothstep(.467,.5,max(seam.x,seam.y)),.08,smoothstep(.15,.83,max(fwidth(grid.x),fwidth(grid.y))));
-		if(apron<8.4){
-			float pit=min(distance(p,vec2(586.4,64.7)),distance(p,vec2(598.5,64.8)));
-			stone*=smoothstep(.85,.91,pit);
-			float edge=1.-smoothstep(.034,.074,abs(pit-.95));
-			tile=mix(tile,vec3(.44,.411,.338)*(.81+.3*n1),edge);
+		// A measured bond replaces both the colour and the relief of the
+		// generic pavers. Axes are expressed in world XZ, sizes in metres.
+		vec2 quay=p-vec2(593.,66.);
+		mat2 axes=mat2(vec2(.707,.707),vec2(.707,-.707));
+		vec2 local_m=transpose(axes)*quay;
+		vec2 pitch=vec2(.411);
+		bool stagger=false;
+		float placed=1.-smoothstep(14.,21.,apron);
+		if(placed>.0){
+			vec2 grid=local_m/pitch;
+			float red=mix(mod(floor(grid.x)+floor(grid.y),2.),.5,smoothstep(.35,1.14,max(fwidth(grid.x),fwidth(grid.y))));
+			vec3 tile=mix(vec3(.435,.419,.379),vec3(.29,.146,.119),red);
+			if(apron<8.4){
+				float pit=min(distance(p,vec2(586.4,64.7)),distance(p,vec2(598.5,64.8)));
+				stone*=smoothstep(.85,.91,pit);
+				float edge=1.-smoothstep(.034,.074,abs(pit-.95));
+				tile=mix(tile,vec3(.44,.411,.338)*(.81+.3*n1),edge);
+			}
+			granite=mix(granite,tile,placed);
 		}
-		granite = mix(granite,tile,nearby);
 		// Lenin Square: broad salmon and graphite stripes continue the lines
 		// of the allees on each side of the statue, down to Leningradskaya.
-		vec2 sq = p - vec2(41.03,768.33);
-		sq = vec2(dot(sq,vec2(.6843,-.72918)),dot(sq,vec2(.72918,.6843)));
-		if(abs(sq.x)<31.5 && sq.y>32. && sq.y<154.) {
-			vec2 slab = sq/.612;
-			vec2 seams = abs(fract(slab)-.5);
-			float cracks = smoothstep(.47,.5,max(seams.x,seams.y));
-			float noise = fract(52.982 * fract(dot(floor(slab), vec2(.06711,.00584))));
-			float strip = 1.0-smoothstep(3.83,3.98,abs(abs(sq.x)-14.59));
-			vec3 slate = mix(vec3(.47,.229,.182),vec3(.18,.166,.156),strip);
-			vec3 edge_col = mix(slate,vec3(.6,.498,.378),smoothstep(27.5,27.7,abs(sq.x)));
-			granite = mix(granite,edge_col*(.89+.23*noise-.26*cracks),smoothstep(49.,50.,sq.y));
+		if(plates>.001) {
+			float strip=1.-smoothstep(3.83,3.98,abs(abs(sq.x)-14.59));
+			vec3 slate=mix(vec3(.47,.229,.182),vec3(.18,.166,.156),strip);
+			slate=mix(slate,vec3(.6,.498,.378),smoothstep(27.5,27.7,abs(sq.x)));
+			granite=mix(granite,slate,plates);
+			axes=mat2(vec2(.6843,-.72918),vec2(.72918,.6843));
+			local_m=sq;
+			pitch=vec2(.612);
+			placed=plates;
 		}
 		if(sq.x > -157. && sq.x<436. && abs(sq.y+133.)<12.) {
 			float local_d = abs(sq.y+133.);
@@ -272,44 +284,44 @@ void fragment() {
 		if(sq.x > -183. && sq.x<419. && abs(sq.y+133.)<26.) {
 			vec2 al = sq+vec2(0.,133.);
 			bool square = al.x<64. || al.x>211.;
-			vec2 slab = al/(square?vec2(.195,.145):vec2(.558,.549));
-			slab.x+=.5*mod(floor(slab.y),2.);
-			float raw=fract(52.982 * fract(dot(floor(slab), vec2(.06711,.00584))));
-			vec2 line=abs(fract(slab)-.5);
-			float joint=smoothstep(.454,.5,max(line.x,line.y))*(1.-smoothstep(.2,.62,fwidth(slab.x)));
+			axes=mat2(vec2(.6843,-.72918),vec2(.72918,.6843));
+			local_m=al;
+			pitch=square?vec2(.195,.145):vec2(.558,.549);
+			stagger=true;
+			placed=1.;
 			if(square){
 				float golden=1.-smoothstep(.355,.424,abs(mod(al.x-al.y*.54,18.)-9.));
 				vec3 belt=mix(vec3(.286,.271,.243),vec3(.529,.401,.234),golden);
 				granite=mix(granite,belt,smoothstep(13.,14.,length(p-vec2(-59.1,680.5))));
 			}
-			granite*=.867+.252*raw-.295*joint;
 		}
 		vec2 victory = vec2(dot(rel,vec2(.72235,.691525)),dot(rel,vec2(.691525,-.72235)));
 		if(victory.x>56. && victory.x<794. && abs(victory.y)<14.6) {
-			vec2 slab=victory/vec2(.238,.117);
-			slab.x+=.5*mod(floor(slab.y),2.);
-			float raw=fract(52.982*fract(dot(floor(slab),vec2(.06711,.00584))));
-			vec2 gridline=abs(fract(slab)-.5);
-			float crease=smoothstep(.455,.5,max(gridline.x,gridline.y))*(1.-smoothstep(.2,.62,fwidth(slab.x)));
 			float red_band=1.-smoothstep(1.38,1.66,abs(mod(victory.x,20.)-10.));
 			float edge_band=smoothstep(.4,.6,abs(victory.y));
 			float sides=smoothstep(4.32,4.52,abs(victory.y));
 			float redlevel= victory.x<295.? max(.42*red_band,smoothstep(6.7,6.9,abs(victory.y))):
 				(victory.x<558.?max(.83*sides,.79*red_band*edge_band):.87);
-			granite=mix(vec3(.421,.386,.319),vec3(.347,.154,.106),redlevel)*(.856+.286*raw-.358*crease);
+			granite=mix(vec3(.421,.386,.319),vec3(.347,.154,.106),redlevel);
+			axes=mat2(vec2(.72235,.691525),vec2(.691525,-.72235));
+			local_m=victory;
+			pitch=vec2(.238,.117);
+			stagger=true;
+			placed=1.;
 		}
 		// Brick-pattern walks and the inset diamonds on the college forecourt.
 		vec2 hall = p-vec2(257.76,40.14);
 		vec2 court_xy = vec2(dot(hall,vec2(.72973,.68373)),dot(hall,vec2(-.68373,.72973)));
 		if(court_xy.y>-.6 && court_xy.y<40. && abs(court_xy.x)<18.76) {
-			vec2 units=court_xy*vec2(4.,8.);
-			units.x+=.5*mod(floor(units.y),2.);
-			vec2 edges=abs(fract(units)-.5);
-			float joint=smoothstep(.43,.495,max(edges.x,edges.y))*(1.-smoothstep(.162,.74,fwidth(units.y)));
 			vec2 cell=abs(mod(court_xy+vec2(3.55,3.98),vec2(7.10))-3.55);
 			float diamond=abs(max(cell.x,cell.y)-1.85);
 			float redstone=max(1.-smoothstep(.27,.29,diamond),1.-smoothstep(.43,.48,max(cell.x,cell.y)));
-			granite=mix(vec3(.402,.37,.325),vec3(.408,.142,.093),redstone)*(.921+.157*n3-.294*joint);
+			granite=mix(vec3(.402,.37,.325),vec3(.408,.142,.093),redstone);
+			axes=mat2(vec2(.72973,.68373),vec2(-.68373,.72973));
+			local_m=court_xy;
+			pitch=vec2(.25,.125);
+			stagger=true;
+			placed=1.;
 		}
 		vec2 gallery = p-vec2(512.83,190.9);
 		vec2 portico=vec2(dot(gallery,vec2(.7372,.6758)),dot(gallery,vec2(-.6758,.7372)));
@@ -320,11 +332,14 @@ void fragment() {
 			 (portico.x>16.6 && portico.x<26.54 && portico.y>-21.84 && portico.y<7.6) || technical) {
 			vec2 q = technical ? entrance : portico;
 			vec2 units=vec2(q.x+q.y,q.y-q.x)*2.34;
-			vec2 edges=abs(fract(units)-.5);
-			float joint=smoothstep(.439,.495,max(edges.x,edges.y))*(1.-smoothstep(.166,.67,fwidth(units.y)));
 			float alt=mod(floor(units.x)+floor(units.y),2.);
 			alt=mix(alt,.5,smoothstep(.28,1.08,fwidth(units.y)));
-			granite=mix(vec3(.56,.506,.422),vec3(.378,.142,.099),alt)*(.91+.17*n3-.352*joint);
+			granite=mix(vec3(.56,.506,.422),vec3(.378,.142,.099),alt);
+			vec2 across_ = technical ? vec2(.9986,-.0525) : vec2(.0434,.9991);
+			axes=mat2(across_,vec2(-across_.y,across_.x));
+			pitch=vec2(.3021824);
+			local_m=units*pitch;
+			placed=1.;
 		}
 		// Two-colour inlay under the white snow leopard. The long beige walk
 		// leads over the stream. The playground has a soft ochre surface.
@@ -334,38 +349,48 @@ void fragment() {
 			vec2 pad=p-vec2(1049.8,-75.12);
 			pad=abs(vec2(dot(pad,vec2(.96457,-.26384)),dot(pad,vec2(.26384,.96457))));
 			float playground=max(pad.x-8.28,pad.y-6.02);
-			vec2 slab=centre/vec2(.291,.154);
-			slab.x+=.5*mod(floor(slab.y),2.);
-			float raw=fract(52.982 * fract(dot(floor(slab), vec2(.06711,.00584))));
-			vec2 line=abs(fract(slab)-.5);
-			float joint=smoothstep(.454,.5,max(line.x,line.y))*(1.-smoothstep(.2,.62,fwidth(slab.x)));
 			vec3 baked=mix(vec3(.551,.484,.379),vec3(.354,.139,.088),smoothstep(4.884,4.92,plaza));
 			granite=mix(vec3(.498,.422,.343),baked,1.-smoothstep(13.45,13.55,plaza));
-			granite*=.884+.219*raw-.295*joint;
 			granite=mix(granite,vec3(.359,.234,.149),1.-smoothstep(.0,.08,playground));
+			axes=mat2(vec2(1.,.0),vec2(.0,1.));
+			local_m=centre;
+			pitch=vec2(.291,.154);
+			stagger=true;
+			placed=1.;
 		}
 		// Pink and grey half-metre slabs in a chequer on the dam and round the
 		// pond, the same as on the walk below the lighthouse.
 		float salmon=by_shore(p) ? texture(shore_surface,shore_uv(p)).b : 0.;
 		if(salmon>.0){
-			vec2 field=vec2(dot(p,vec2(.667,-.745)),dot(p,vec2(.745,.667)))/.5;
+			axes=mat2(vec2(.667,-.745),vec2(.745,.667));
+			local_m=transpose(axes)*p;
+			pitch=vec2(.5);
+			vec2 field=local_m/pitch;
 			float wide=max(fwidth(field.x),fwidth(field.y))*.62;
 			float grey=mix(mod(floor(field.x)+floor(field.y),2.),.5,smoothstep(.28,1.08,wide));
-			float raw=fract(52.982*fract(dot(floor(field),vec2(.06711,.00584))));
-			vec2 gap=abs(fract(field)-.5);
-			float joint=smoothstep(.476,.497,max(gap.x,gap.y))*(1.-smoothstep(.1,.5,wide));
 			vec3 blocks=mix(vec3(.386,.242,.189),vec3(.3,.273,.235),grey);
-			blocks*=.96+.17*(raw-.5)*(1.-smoothstep(.3,1.,wide))+.17*(n2-.5)-.42*joint;
 			granite=mix(granite,blocks,salmon);
-			ts=mix(ts,vec3(.2),.93*salmon);
-			cavity=mix(cavity,1.,.85*salmon*stone);
+			placed=max(placed,salmon);
 		}
-		granite *= 0.48 + 2.6 * dot(ts, vec3(0.28, 0.53, 0.19));
-		c = mix(c, granite * (0.87 + 0.26 * n2), stone);
+		float brick=paver_tone(paving_uv)*(1.-smoothstep(.18,.88,max(brick_pixel.x,brick_pixel.y)));
+		float surface=(.48+2.6*neutral_paver(ts))*(1.+.194*brick+.114*(n1-.5));
 		vec3 masonry_n=world_normal(texture(n_stone,paving_uv).xyz,vec2(.731,.682));
-		masonry_n=mix(masonry_n,vec3(.5,.5,1.),.9*salmon);
+		float finish=.779+2.32*(texture(r_stone,paving_uv).r-.935)+.116*brick;
+		if(placed>.001){
+			vec2 footprint=.79*(abs(transpose(axes)*px)+abs(transpose(axes)*py));
+			vec2 units=local_m/pitch;
+			if(stagger)units.x+=.5*mod(floor(units.y),2.);
+			vec4 flecks=textureGrad(aggregate,p*.797,px*.797,py*.797);
+			vec3 relief=laid_surface(units,pitch,footprint,flecks,vec3(n1,n2,n3),placed,granite);
+			masonry_n=mix(masonry_n,vec3(.5+(axes*relief.xy)*vec2(1.,-1.)+(flecks.rg-.5)*.216,1.),placed);
+			finish=mix(finish,.855+.131*(n1-.5)+.086*relief.z,placed);
+			cavity=mix(cavity,before_paving*(1.-.171*relief.z*stone),placed);
+			surface=mix(surface,.813+.151*salmon,placed);
+		}
+		granite*=surface*(1.+vec3(.065,.012,-.079)*(n2-.5));
+		c = mix(c, granite * (0.87 + 0.26 * n2), stone);
 		dn=mix(dn,masonry_n,stone);
-		r=mix(r,.779+2.32*(texture(r_stone,paving_uv).r-.935),stone);
+		r=mix(r,finish,stone);
 		// Even pale pavers before the gates of Osipenko 2 and 4. The shared
 		// scan repeats broad dark courses every two metres, so leave it out.
 		if(p.x>-163.6 && p.x<-146. && p.y>-21.9 && p.y<-7.4){
@@ -395,15 +420,7 @@ void fragment() {
 	if(tarmac>.004){
 	tr = mix(texture(t_road, r1).rgb, texture(t_road, r2).rgb, patch);
 	road_n=texture(n_road,r1).xyz;
-	// A second, sub-metre aggregate field is independent of the large cracks.
-	float distress=smoothstep(.267,.661,n1*.241+n2*.581+n3*.178);
-	tr=mix(vec3(.104,.103,.101)*(.936+.132*n1),tr,.22+.46*distress);
-	tr *= (.94+.3*(n2-.5))*vec3(1.571,1.574,1.593);
-	// Bitumen ages unevenly: old bleached lanes, darker overlays, oil and dust.
-	float lane_age=textureLod(noise_tex,p*.0137+vec2(.31,.77),0.).r;
-	float stain=smoothstep(.57,.79,n1*.52+n3*.27+lane_age*.21);
-	tr=mix(tr,vec3(.196,.186,.167),.07+.19*smoothstep(.36,.71,lane_age*.6+n1*.4));
-	tr*=mix(.585,.735,smoothstep(.29,.66,lane_age*.71+n2*.29))*(1.-.15*stain);
+	tr=weathered_road(tr,p,n1,n2,n3);
 	// Yard west of the sports hall: bleached slabs to the south, greyer asphalt north.
 	if(p.x>390. && p.x<448. && p.y>-207. && p.y<-144.)
 		tr=mix(tr,vec3(.243,.229,.212)*(.76+.46*n3),.34+.33*smoothstep(-1.5,1.5,p.y+188.-.22*(p.x-396.)));
@@ -547,6 +564,21 @@ void fragment() {
 		sand_n=texture(n_sand,sand_uv).xyz;
 	}
 	vec3 sand_color = (grains * vec3(1.38, 1.48, 1.67)+vec3(.135,.119,.091)) * (0.83 + n2 * 0.36);
+	// Late waves wash fine sand from the upper bank. Break up repeated
+	// pockets of dark grains and keep a damp, irregular high-water mark.
+	if(sand*beach>.01) {
+		vec2 comb=vec2(dot(p,vec2(.731,-.682)),dot(p,vec2(.682,.731)))*.227;
+		vec3 bed=texture(t_sand,comb).rgb;
+		float exposed=smoothstep(.24,.76,n2*.68+n1*.32);
+		float drift=.224+.417*exposed;
+		sand_color=mix(sand_color,(bed*vec3(1.43,1.52,1.67)+vec3(.156,.136,.092))*(.79+.427*n2),drift);
+		float rise=wp.y+21.32+.076*(n3-.5)+.154*(n1-.5)+.105*(bed.g-.175);
+		float wash=1.-smoothstep(.024,.121,rise);
+		float line=1.-smoothstep(.006,.034,abs(rise-.096));
+		float silt=smoothstep(.138,.304,grains.r+.17*(n3-.5));
+		sand_color*=1.-.196*wash-.213*line*(1.-silt);
+		sand_n.xy=mix(sand_n.xy,vec2(.5),.41*wash);
+	}
 	vec3 edge_color=td*.85;
 	if(commons>.0){
 		float play_sand=texture(park_family,family_uv(p)).b;
@@ -627,12 +659,12 @@ void fragment() {
 	vec3 plain=c;
 	if(max(road,max(stone,dirt))>.004)grit_at(p,dist,road,stone,wheel,verge,street,dirt,c,flat_normal,r);
 	// Exposed stone comes and goes, so its tile never repeats legibly.
-	c=mix(c,plain*(.83+.21*n3),road*mix(.32,.87,smoothstep(.34,.63,n1*.55+n2*.45)));
+	c=road_finish(c,plain,road,n1,n2,n3);
 	// Sun-bleached dusty asphalt: panoramas of May 2025 show it 2.6-4 times
 	// lighter and warmer; the white wall in the same frames matches the game.
 	// The hill playground and the sports hall yard have their own pale paving.
 	float bleach=1.-max(float(p.x>105. && p.x<256. && p.y>-540. && p.y<-375.),float(p.x>390. && p.x<448. && p.y>-207. && p.y<-144.));
-	c*=mix(vec3(1.),vec3(2.32,2.16,1.9),road*(1.-renewed)*bleach);
+	c*=mix(vec3(1.),DRY_DUST,road*(1.-renewed)*bleach);
 	// Suvorova between the kindergarten and its west end is paler still.
 	float suv=smoothstep(-927.,-919.,p.x)*(1.-smoothstep(-751.,-743.,p.x))*smoothstep(1181.,1184.,p.y)*(1.-smoothstep(1194.,1197.,p.y));
 	c*=mix(vec3(1.),vec3(1.46,1.41,1.32),road*suv);

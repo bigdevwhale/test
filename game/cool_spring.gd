@@ -235,20 +235,7 @@ func source(tr:Transform3D) -> void:
 		part(sink,Vector3(.667*side,.384,0),.127,.024,.826,Color("bfb4a0"),"stone")
 		part(sink,Vector3(0,.384,.36*side),1.215,.024,.103,Color("bfb4a0"),"stone")
 	rect(tr.translated_local(B*.617),1.477,1.239)
-	var mat:=ShaderMaterial.new()
-	mat.shader=preload("res://game/sh/spring.gdshader")
-	mat.set_shader_parameter("ripples",t.world.tex.noise_n)
-	var pool:=PlaneMesh.new()
-	pool.size=Vector2(1.259,.663)
-	var liquid:=t.put(pool,sink.translated_local(U*.312),mat)
-	liquid.visibility_range_end=108.
-	liquid.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for i in 2:
-		preload("res://game/jet.gd").add(t,tap+axis*.328,sink.origin+U*.307,.022,Color("c4d2dd"),false,.025 if i==0 else .031,83)
-	for i in 5:
-		var spot:=sink.origin+U*.321
-		var splash:=Vector3(.076*cos(i*TAU/5.),0,.077*sin(i*TAU/5.))
-		preload("res://game/jet.gd").add(t,spot,spot+splash,.022,CHALK,false,.031,11)
+	preload("res://game/nature/spring_water.gd").trough(t,tr)
 
 func stream() -> void:
 	var mat:=ShaderMaterial.new()

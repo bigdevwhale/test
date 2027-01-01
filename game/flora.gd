@@ -321,10 +321,37 @@ func far_trees(progress:=Callable()) -> void:
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = x; mi.visibility_range_end=3200.; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 
 # ------------------------------------------------------------------ placing
+# Lilac and hazel have no trunk collision. Keep their foliage out of the
+# doorway as well. Validate the entire sparse table before moving any roots.
+static func transplant(f:PackedFloat32Array,ground:Callable,beds:Array)->bool:
+	var seen:={}
+	for row:Array in beds:
+		if row.size()!=6:return false
+		var i:=int(row[0])*6
+		if i<0 or i+5>=f.size() or seen.has(i):return false
+		if f[i+3]!=row[3] or (f[i+3]!=7. and f[i+3]!=9.):return false
+		var old:=Vector2(f[i],f[i+2])
+		var target:=Vector2(row[4],row[5])
+		if old.distance_squared_to(Vector2(row[1],row[2]))>.000001:return false
+		if not target.is_finite() or target.distance_squared_to(old)>225.:return false
+		seen[i]=target
+	for i:int in seen:
+		var pos:Vector2=seen[i]
+		f[i+1]+=float(ground.call(pos.x,pos.y))-float(ground.call(f[i],f[i+2]))
+		f[i]=pos.x
+		f[i+2]=pos.y
+	return true
+
 func plant(progress:=Callable()) -> void:
 	var f := FileAccess.get_file_as_bytes("res://data/trees.bin").to_float32_array()
 	f.append_array(FileAccess.get_file_as_bytes("res://data/city_trees.bin").to_float32_array())
 	f.append_array(FileAccess.get_file_as_bytes("res://data/avenue_trees.bin").to_float32_array())
+	if world.revise_plots and not preload("res://game/streets/plot_plan.gd").plant(f,world.ground):
+		push_error("Verge planting changed. Check the original tree positions in the plot plan.")
+	if world.revise_plots:
+		var beds=JSON.parse_string(FileAccess.get_file_as_string("res://data/plot_shrubs.json"))
+		if not beds is Array or not transplant(f,world.ground,beds):
+			push_error("Courtyard planting has changed. Run tools/plot_shrubs.py.")
 	var lime := FileAccess.get_file_as_bytes("res://data/painted_trunks.bin")
 	if f.size() != lime.size() * 6:
 		push_warning("Положение деревьев изменилось. Обновите разметку через tools/district_mesh.py")

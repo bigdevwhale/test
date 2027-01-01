@@ -30,7 +30,9 @@ func _ready() -> void:
 	cam.fov = fov; cam.near = 0.06; cam.far = 14000.0; add_child(cam); cam.make_current()
 
 func put(x: float, z: float, y_: float, p := 0.0) -> void:
-	if outing:outing.reset()
+	if outing:
+		outing.reset()
+		outing.drive.clear_park()
 	on_tower = false
 	if town.wheel: town.wheel.embarked = -1
 	seat = {}
@@ -47,8 +49,18 @@ func put(x: float, z: float, y_: float, p := 0.0) -> void:
 	cam.global_transform = Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0)), position + Vector3.UP * 1.66)
 
 func _unhandled_input(e: InputEvent) -> void:
-	if active and outing and outing.mode in ["bike","fish"] and e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
+	if active and outing and e is InputEventJoypadButton and e.pressed:
+		if e.button_index==JOY_BUTTON_Y and outing.mode in ["","car","bus"]:
+			outing.choose("car")
+			get_viewport().set_input_as_handled()
+			return
+		if e.button_index==JOY_BUTTON_BACK and outing.mode in ["car","bus"]:
+			outing.key(KEY_TAB)
+			get_viewport().set_input_as_handled()
+			return
+	if active and outing and outing.mode in ["bike","fish","car"] and e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
 		if outing.mode=="bike":outing.fx.ring()
+		elif outing.mode=="car":outing.fx.horn()
 		else:outing.use_action()
 		get_viewport().set_input_as_handled()
 		return
@@ -117,6 +129,12 @@ func _process(dt: float) -> void:
 		q = Town.v2(town.lookout)+offset.normalized()*clampf(offset.length(),1.66,2.99)
 	else:
 		q = town.push(flora_push(q),position.y)
+		if outing and active:
+			if outing.drive.parked:
+				var outside:Vector2=outing.drive.constrain(p,q,.34)
+				if q!=outside:
+					q=outside if town.push(flora_push(outside),position.y).distance_squared_to(outside)<.00001 else p
+			q=outing.host.people.constrain(p,q,position.y)
 	var gone := q.distance_to(p)
 	position.x = clampf(q.x, -3070, 5270); position.z = clampf(q.y, -1820, 5120); var g := world.ground(position.x, position.z) + town.lift(position.x, position.z, position.y)
 	var deep := town.water_at(position.x, position.z); if deep > -900 and g < deep - 0.35: position.x = p.x; position.z = p.y; vel = Vector2.ZERO; g = world.ground(p.x, p.y) + town.lift(p.x, p.y, position.y)
@@ -124,6 +142,29 @@ func _process(dt: float) -> void:
 	position.y = g; eye = lerpf(eye, g, 1.0 - exp(-dt * 11.0)); var was := walked; walked += gone; var stride := 1.55 if run else 0.82
 	if int(walked / stride) != int(was / stride) and vel.length() > 0.5: step.emit(town.surface(position.x, position.z, position.y), run)
 	var bob := clampf(vel.length() / 2.5, 0, 1.4); var ph := walked / stride * PI; cam.global_transform = Transform3D(Basis.from_euler(Vector3(pitch, yaw, cos(ph) * 0.0022 * bob)), Vector3(position.x, eye + 1.66 - absf(sin(ph)) * 0.028 * bob + sin(breath * 1.3) * 0.004, position.z) + Basis(Vector3.UP, yaw).x * cos(ph) * 0.014 * bob)
+
+# Interaction targets and album subjects share an exact sight line. A
+# trunk only hides what it covers, without the walker's collision padding.
+func trunk_between(eye:Vector3,target:Vector3,margin:=.0)->bool:
+	if not flora or flora.trunks.is_empty():return false
+	var a:=Vector2(eye.x,eye.z)
+	var b:=Vector2(target.x,target.z)
+	var d:=b-a
+	var length2:=d.length_squared()
+	if length2<.0001:return false
+	var surround:=Vector2.ONE*(.64+margin)
+	var low:=Vector2i(((a.min(b)-surround)*.25).floor())
+	var high:=Vector2i(((a.max(b)+surround)*.25).floor())
+	for x in range(low.x,high.x+1):
+		for z in range(low.y,high.y+1):
+			for stem:Vector3 in flora.trunks.get(Vector2i(x,z),[]):
+				var radius:=maxf(.018,stem.z-.12)
+				var delta:=Vector2(stem.x,stem.y)-a
+				var t:=clampf(delta.dot(d)/length2,.0,1.)
+				if (delta-d*t).length_squared()>(radius+margin)*(radius+margin):continue
+				var y:=lerpf(eye.y,target.y,t)-world.ground(stem.x,stem.y)
+				if y>=-.03 and y<=clampf(radius*69.,1.93,8.):return true
+	return false
 
 func flora_push(p: Vector2) -> Vector2:
 	var c := Vector2i(floori(p.x / 4), floori(p.y / 4))

@@ -27,11 +27,12 @@ static func signature() -> Dictionary:
 			source[path]=FileAccess.get_md5("res://game/"+path)
 			street_source+="\n"+FileAccess.get_file_as_string("res://game/"+path)
 			check_more=true
-	for name in ["world.json","city.json","height.bin","city_h.bin","transport.json","splat1.bin","splat2.bin","streetpark.bin","yashlek.bin","bronze.bin"]:
+	for name in ["world.json","city.json","plot_boundaries.json","plot_lamps.json","height.bin","city_h.bin","transport.json","splat1.bin","splat2.bin","streetpark.bin","yashlek.bin","bronze.bin"]:
 		source[name]=FileAccess.get_md5("res://data/"+name)
 	if FileAccess.file_exists("res://data/yards.json"):
 		source.yards=FileAccess.get_md5("res://data/yards.json")
 	source.horizon=FileAccess.get_md5("res://game/nature/city_lod.gd")
+	source.craft=FileAccess.get_md5("res://game/nature/rescue_craft.gd")
 	source.font=FileAccess.get_md5("res://tex/PTSans-Bold.ttf")
 	return source
 

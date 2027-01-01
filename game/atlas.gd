@@ -184,7 +184,10 @@ static func normalized(value: String) -> String:
 static func as_place(title: String,p: Vector2,angle: float,tilt: float,alt: String="",album := false) -> Dictionary:
 	return {title=title,point=p,yaw=angle,pitch=tilt,key=normalized(title),alias=normalized(alt),album=album}
 
-func _init(spots: Array) -> void:
+# The map and personal directions must agree on the exact point where
+# a visitor can stand, even if a named bench is further along the path.
+static func landmarks(spots: Array) -> Array[Dictionary]:
+	var items: Array[Dictionary] = []
 	for s in spots:
 		var v := Vector2(s.dx,s.dz)
 		var p := Vector2(s.x,s.z)+v*1.15
@@ -207,9 +210,13 @@ func _init(spots: Array) -> void:
 				p=Vector2(-70,693)
 				view=deg_to_rad(-43.)
 				tilt=.052
-		places.append(as_place(s.name,p,view,tilt,ALIASES.get(s.name,""),true))
+		items.append(as_place(s.name,p,view,tilt,ALIASES.get(s.name,""),true))
 	for row in PLACES:
-		places.append(as_place(row[0],Vector2(row[1],row[2]),deg_to_rad(row[3]),deg_to_rad(row[4]),row[5]))
+		items.append(as_place(row[0],Vector2(row[1],row[2]),deg_to_rad(row[3]),deg_to_rad(row[4]),row[5]))
+	return items
+
+func _init(spots: Array) -> void:
+	places=landmarks(spots)
 	addresses=JSON.parse_string(FileAccess.get_file_as_string("res://data/addresses.json"))
 	for title: String in addresses:
 		var values: Array=addresses[title]
@@ -251,6 +258,34 @@ func _init(spots: Array) -> void:
 		suggested.append(places[j])
 	for item in places:
 		if item not in suggested:suggested.append(item)
+
+static func outline(h:Dictionary)->PackedVector2Array:
+	var poly:=PackedVector2Array()
+	if not h.get("poly",[]).is_empty():
+		for q in h.poly:poly.append(Vector2(q[0],q[1]))
+		return poly
+	var r:Array=h.rect
+	for c in [Vector2(-.5,-.5),Vector2(.5,-.5),Vector2(.5,.5),Vector2(-.5,.5)]:
+		poly.append(Vector2(r[0],r[1])+(c*Vector2(r[2],r[3])).rotated(r[4]))
+	return poly
+
+## The address of the roof under a point. Empty over open ground, and for the
+## sheds and garages that have no number.
+func house_at(p:Vector2,houses:Array)->Dictionary:
+	for h:Dictionary in houses:
+		var r:Array=h.rect
+		if p.distance_squared_to(Vector2(r[0],r[1]))>40000.:continue
+		var poly:=outline(h)
+		if not Geometry2D.is_point_in_polygon(p,poly):continue
+		var best:=INF
+		var found:={}
+		for entry:Dictionary in index:
+			var d:float=p.distance_squared_to(entry.address)
+			if d<best and Geometry2D.is_point_in_polygon(entry.address,poly):
+				best=d
+				found=entry
+		if not found.is_empty():return found
+	return {}
 
 static func coords(p: Vector2) -> String:
 	return "%.5f, %.5f"%[LAT-p.y/KY,LON+p.x/KX]

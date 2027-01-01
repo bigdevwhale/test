@@ -1155,6 +1155,9 @@ lamps=[q for q in lamps if not photo_sovetskaya.clear_sight(complex(q[0],q[1]))
 lamps=dobrolyubova.lamps(photo_gorky_street.gorky_carriageway.lamps(lamps))
 lamps=[s for s in lamps if lower_lake.free(*s[:2]) and south_shore.free(*s[:2]) and vremya_square.free(*s[:2])]
 bench=[s for s in bench if lower_lake.free(s['x'],s['z']) and south_shore.free(s['x'],s['z'])]
+# Keep the grassy crest above the north bend empty. The seat below is
+# placed with the lower promenade lamps in game/lower_shore.gd.
+bench=[s for s in bench if math.hypot(s['x']-598.78,s['z']+68.38)>1.5]
 bench=[s for s in bench if lyzhnaya_homes.edge_free(s['x'],s['z'])]
 lamps=stadionny.lamps(stadionnaya.lamps([s for s in lamps if not lyzhnaya_homes.path_lamp(s)]))
 for s_ in spots + bench:

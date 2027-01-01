@@ -235,32 +235,38 @@ func row(q: Array) -> void:
 		var b := Vector2(line[i+2],line[i+3])
 		t.rail(a,b)
 		if t.restoring:continue
-		var p: Vector3 = t.gy(a.x,a.y)
-		var e: Vector3 = t.gy(b.x,b.y)
-		if i==0:hull(Transform3D(Basis(U,-(b-a).angle()),p),Vector3(0,-.4,0),.08,h+.5,.08,post,"enamel")
-		hull(Transform3D(Basis(U,-(b-a).angle()),e),Vector3(0,-.4,0),.08,h+.5,.08,post,"enamel")
-		var long_ := p.distance_to(e)
-		var axis := p.direction_to(e)
-		var f := Transform3D(Basis(axis,U,axis.cross(U).normalized()),(p+e)*.5)
-		if kind=="picket":
-			for y: float in [.28,h-.3]:
-				face("planks",f,0,y,.012,long_,.07,col.darkened(.15))
-				face("planks",f.rotated_local(U,PI),0,y,.035,long_,.07,col.darkened(.15))
-			var n := maxi(3,roundi(long_/.17))
-			for j in n:
-				var tone := col.lerp(col.lightened(.16),dice.randf())
-				var x := long_*((j+.5)/n-.5)
-				var up := h-.05+.035*sin(j*4.3+i)
-				face("planks",f,x,.04,.03,.095,up,tone)
-				face("planks",f.rotated_local(U,PI),-x,.04,-.02,.095,up,tone)
-		elif kind=="wire":
-			for y: float in [.12,.42,.72,h]:part(f,Vector3(0,y,0),long_,.018,.018,col,"enamel")
-			for j in maxi(2,roundi(long_/.42)):part(f,Vector3(long_*((j+.5)/maxf(2.,roundf(long_/.42))-.5),.12,0),.012,h-.12,.012,col,"enamel")
-		else:
-			var tone := col.lerp(col.lightened(.1),dice.randf())
-			hull(f,Vector3(0,.07,0),long_,h-.07,.045,tone,"steel_wall")
-			for y: float in [.34,h-.24]:face("enamel",f.rotated_local(U,PI),0,y,.045,long_,.05,col.darkened(.22))
-			hull(f,Vector3(0,-.35,0),long_,.42,.12,Color("77736b"),"stone")
+		var p := frontage(a.x,a.y)
+		var end := frontage(b.x,b.y)
+		var axis := Basis(U,-(b-a).angle())
+		if i==0:hull(Transform3D(axis,p),Vector3(0,-.4,0),.08,h+.5,.08,post,"enamel")
+		hull(Transform3D(axis,end),Vector3(0,-.4,0),.08,h+.5,.08,post,"enamel")
+		var points := panel_line_(p,end,.055 if kind=="picket" else .13)
+		var sheet := col if kind in ["picket","wire"] else col.lerp(col.lightened(.1),dice.randf())
+		for j in range(1,points.size()):
+			slat_span(points[j-1],points[j],kind,col,sheet,h,i)
+
+func slat_span(p: Vector3, e: Vector3, kind: String, col: Color, sheet: Color, h: float, i: int) -> void:
+	var long_ := p.distance_to(e)
+	var axis := p.direction_to(e)
+	var f := Transform3D(Basis(axis,U,axis.cross(U).normalized()),(p+e)*.5)
+	if kind=="picket":
+		for y: float in [.28,h-.3]:
+			face("planks",f,0,y,.012,long_,.07,col.darkened(.15))
+			face("planks",f.rotated_local(U,PI),0,y,.035,long_,.07,col.darkened(.15))
+		var n := maxi(3,roundi(long_/.17))
+		for j in n:
+			var tone := col.lerp(col.lightened(.16),dice.randf())
+			var x := long_*((j+.5)/n-.5)
+			var up := h-.05+.035*sin(j*4.3+i)
+			face("planks",f,x,.04,.03,.095,up,tone)
+			face("planks",f.rotated_local(U,PI),-x,.04,-.02,.095,up,tone)
+	elif kind=="wire":
+		for y: float in [.12,.42,.72,h]:part(f,Vector3(0,y,0),long_,.018,.018,col,"enamel")
+		for j in maxi(2,roundi(long_/.42)):part(f,Vector3(long_*((j+.5)/maxf(2.,roundf(long_/.42))-.5),.12,0),.012,h-.12,.012,col,"enamel")
+	else:
+		hull(f,Vector3(0,.07,0),long_,h-.07,.045,sheet,"steel_wall")
+		for y: float in [.34,h-.24]:face("enamel",f.rotated_local(U,PI),0,y,.045,long_,.05,col.darkened(.22))
+		hull(f,Vector3(0,-.35,0),long_,.435,.12,Color("77736b"),"stone")
 
 func leaves(g: Dictionary) -> void:
 	var w: float = g.w
@@ -268,16 +274,17 @@ func leaves(g: Dictionary) -> void:
 	var f := Transform3D(Basis(U,-float(g.a)),Vector3(g.x,0,g.z))
 	var l := f*Vector3(-w*.5,0,0)
 	var r := f*Vector3(w*.5,0,0)
-	l.y = ground(l)
-	r.y = ground(r)
-	f.origin.y = (l.y+r.y)*.5
 	t.rail(Town.v2(l),Town.v2(r))
 	if t.restoring:return
+	var seats := gate_seat(l,r)
+	gate_sill(f,seats,w)
 	var col := Color(g.c)
-	for p: Vector3 in [l,r]:hull(Transform3D(f.basis,p),Vector3(0,-.4,0),.13,h+.62,.13,Color(g.post),"enamel")
+	for p: Vector3 in [seats[0],seats[2]]:
+		hull(Transform3D(f.basis,p),Vector3(0,-.4,0),.13,h+.55,.13,Color(g.post),"enamel")
 	for s: int in [-1,1]:
-		var leaf := f.translated_local(Vector3(s*w*.25,.1,0))
-		var lw := w*.5-.08
+		var half := (w-.14)*.5
+		var leaf := gate_plane(f,seats,s,w).translated_local(Vector3(s*half*.5,.06,0))
+		var lw := half-.014
 		hull(leaf,Vector3.ZERO,lw,h-.1,.045,col,"steel_wall")
 		for side: float in [0.,PI]:
 			var e := leaf.rotated_local(U,side)
@@ -845,7 +852,7 @@ func rhombs(g: Dictionary) -> void:
 	if t.restoring:return
 	var r: Array = g.rect
 	var f := frame_of(r,0.)
-	f.origin.y = ground(f*Vector3(0,0,float(r[3])*.5+.4))+.03
+	f.origin.y = lockup_level(g,f,bay_layout(g,f))
 	for side: int in [0,1]:
 		var e := side_of(f,r[2],r[3],side)
 		for y: float in [.75,1.85]:
@@ -1132,8 +1139,11 @@ func turquoise(q: Array) -> void:
 	var f := frame_of([q[0],q[1],1.,1.,q[4]],0.)
 	var w: float = q[2]
 	var d: float = q[3]
-	f.origin.y = ground(f*Vector3(0,0,d*.5+.5))+.05
+	var entrance := pos(f,.55,0,d*.5)
+	entrance.origin.y=bay_level(entrance,2.8)
+	f.origin.y=entrance.origin.y
 	rect(f,w,d)
+	bay_apron(entrance,2.8)
 	if t.restoring:return
 	hull(f,Vector3(0,-1.4,0),w,4.75,d,Color("17757f"),"steel_wall",false)
 	part(f,Vector3(0,3.35,0),w+.12,.12,d+.12,Color("125e66"),"enamel")
@@ -1384,8 +1394,10 @@ func brick_yard(q: Array) -> void:
 # (0 for a flat roof).
 func front_garage(q: Array) -> void:
 	var f := frame_of([q[0],q[1],1.,1.,q[2]],0.)
-	f.origin.y = ground(f*Vector3(0,0,.6))+.03
 	var w: float = q[3]
+	var lw := minf(w-.9,3.1)
+	f.origin.y=bay_level(f,lw)
+	bay_apron(f,lw)
 	var d: float = q[4]
 	var h: float = q[5]
 	var g := f.translated_local(Vector3(0,0,-d*.5))
@@ -1399,7 +1411,6 @@ func front_garage(q: Array) -> void:
 		face("paint",f,0,h+q[10]*.28,.03,.62,.86,Color("efece2"))
 		face("enamel",f,0,h+q[10]*.28+.09,.045,.42,.66,GLASS)
 	else:part(g,Vector3(0,h,0),w+.24,.14,d+.3,Color(q[9]),"steel_wall")
-	var lw := minf(w-.9,3.1)
 	face("paint",f,0,.0,.02,lw+.2,2.42,door.darkened(.35))
 	face("steel_wall",f,0,.03,.035,lw,2.3,door)
 

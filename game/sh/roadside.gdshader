@@ -1,5 +1,6 @@
 shader_type spatial;
 #include "ground.gdshaderinc"
+#include "pavement.gdshaderinc"
 #include "rain.gdshaderinc"
 #include "snow_banks.gdshaderinc"
 #include "snow_relief.gdshaderinc"
@@ -23,10 +24,25 @@ varying float side;
 float on_triangle(vec2 p,vec2 eye) {
 	bool center=inner_grid(p);
 	vec2 org=center?ORG:OUTER_ORG;
-	vec2 tile=(p-ORG)/100.;
+	vec2 probe=center?min(p,ORG+SIZE-vec2(.001)):p;
+	vec2 tile=(probe-ORG)/100.;
 	vec2 tile_centre=ORG+(floor(tile)+.5)*100.;
-	float step_size=center?(distance(tile_centre,eye)<103.? .5:2.):4.;
-	if(dense_land(p))step_size=center?.25:.5;
+	// The unpaged benchmark keeps the original half-metre centre plates.
+	bool paged=fract(detail_grid.w)<.01;
+	float step_size=center?(distance(tile_centre,eye)<103.?(paged?1.:.5):2.):4.;
+	if(dense_land(probe)){
+		float k=center?1.:2.;
+		float span=25.*k;
+		vec2 mid=org+(floor((probe-org)/span)+.5)*span;
+		vec2 gap=abs(detail_grid.xy-mid);
+		float edge=max(gap.x,gap.y)-span*.5;
+		step_size=k*(!paged||edge<detail_grid.z*.747?.25:(edge<detail_grid.z+9.?.5:1.));
+	}
+	if(!center && detail_grid.z<-.1){
+		vec2 mid=OUTER_ORG+(floor((p-OUTER_ORG)/200.)+.5)*200.;
+		vec2 gap=abs(detail_grid.xy-mid);
+		if(max(gap.x,gap.y)<100.-detail_grid.z+.001)step_size=1.;
+	}
 	vec2 grid=(p-org)/step_size;
 	vec2 d=fract(grid);
 	vec2 a=floor(grid)*step_size+org;
@@ -61,7 +77,8 @@ void vertex() {
 void fragment() {
 	vec2 p=world_pos.xz;
 	vec2 xy=road;
-	float noise=texture(noise_tex,p*.835).r;
+	float noise=texture(noise_tex,p*.9).r;
+	vec3 layout=exposure_at(p);
 	float dist=length(VERTEX);
 	vec3 eye=normalize(CAMERA_POSITION_WORLD-world_pos);
 	vec2 axis=normalize(MODEL_MATRIX[0].xz);
@@ -75,7 +92,6 @@ void fragment() {
 	float grain=textureGrad(cement_r,plane,dx,dy).r-.77;
 	float grains=clamp(.646+dot(raw,vec3(1.37,2.29,.571)),.556,1.472);
 	float wear=texture(noise_tex,p*5.2).r;
-	float d=min(1.,dist*.009);
 	float contact=1.;
 	vec2 tilt=pores*(layer==0?.91:.473);
 	vec3 perturb=vec3(.0);
@@ -110,14 +126,13 @@ void fragment() {
 		tile_area=max(tile_area,1.-smoothstep(-1.,1.,max(square.x-31.,square.y-38.)));
 		vec2 uv=vec2(xy.x-xy.y,xy.x+xy.y)*1.995;
 		vec2 tile=floor(uv);
-		vec2 seam=fract(uv)-.5;
+		vec3 joint=slab_joint(uv,.79*fwidth(uv),vec2(.009+.004*(noise-.5)),vec2(.027));
 		float dd=max(fwidth(uv.x),fwidth(uv.y));
 		float interval=1.-smoothstep(.246,.732,dd);
 		float mark=mod(tile.x+tile.y,2.);
-		vec2 edge=smoothstep(vec2(.464),vec2(.499),abs(seam));
-		float grout=max(edge.x,edge.y)*interval;
+		float grout=joint.z;
 		float rim=smoothstep(.424,.431,abs(side));
-		float stone=fract(52.9829*fract(dot(tile,vec2(.06711,.00584))));
+		float stone=weather_seed(tile);
 		vec3 col=mix(vec3(.348,.306,.273),vec3(.312,.202,.171),mix(.5,mark,interval));
 		col=mix(col,vec3(.241,.201,.166),rim);
 		col*=grains*(.893+.196*noise-.364*grout+(.184*stone-.092)*interval);
@@ -148,15 +163,17 @@ void fragment() {
 		ALBEDO=mix(path,col,tile_area);
 		base_rough=.853+.069*noise-.053*repair;
 		contact*=1.-.222*grout*tile_area-.107*chipped;
-		vec2 bevel=sign(seam)*edge;
+		vec2 bevel=joint.xy;
 		tilt+=((axis-lateral)*bevel.x+(axis+lateral)*bevel.y)*.234*interval*tile_area;
 		tilt+=lateral*chipped*sign(side)*.118;
 	} else if (layer==4) {
 		// Lowered paving and the textured yellow strip before a crossing.
 		vec2 units=vec2(road.x/.18,road.y/.25);
+		vec2 unit_pixel=.79*fwidth(units);
 		units.x+=.5*mod(floor(units.y),2.);
-		float edge=max(abs(fract(units.x)-.5),abs(fract(units.y)-.5));
-		float seam=smoothstep(.462,.499,edge)*(1.-smoothstep(.15,.43,fwidth(units.x)));
+		vec3 profile=slab_joint(units,unit_pixel,vec2(.013),vec2(.036));
+		float seam=profile.z;
+		tilt+=(axis*profile.x+lateral*profile.y)*.141;
 		vec2 dome=fract(road/.071)-.5;
 		float ring=length(dome);
 		float bumps=1.-smoothstep(.179,.298,ring);
@@ -167,16 +184,26 @@ void fragment() {
 		tilt+=(axis*dome.x+lateral*dome.y)*(2.577*lip)*(1.-smoothstep(.012,.065,fwidth(road.x)));
 		contact*=1.-.21*lip;
 	} else {
-		float peel=smoothstep(.78,.93,wear*.82+noise*.18);
-		float paint=.94+(.32*noise-.16)-.43*peel;
-		float dirty=smoothstep(.422,.509,abs(side)+wear*.033);
-		ALBEDO=pigment*mix(1.,grains,.48)*paint*(1.-.275*dirty);
+		// The paint follows the aggregate underneath. Wheel paths dull the
+		// stripes, then chip the exposed stone at the end of each pass.
+		vec4 stone=texture(aggregate,p/ROAD_CHIPS);
+		float tread=layout.g;
+		float age=texture(noise_tex,p*.157+vec2(.53,.19)).r;
+		float dirty=smoothstep(.411,.528,abs(side)+.097*(wear-.412));
+		float stress=.348*noise+.294*wear+.358*age+.133*tread+.157*dirty;
+		float peel=smoothstep(.695,.825,stress+.254*(stone.b-.49));
+		float paint=.969+.293*(noise-.5)+.171*(stone.a-.445)-.149*tread;
+		vec3 line=pigment*mix(1.,grains,.31)*paint*(1.-.281*dirty);
+		vec3 tar=vec3(.179,.171,.153)*(.631+.83*stone.a);
+		ALBEDO=mix(line,tar,.883*peel);
+		tilt=tilt*.38+(stone.rg-.5)*vec2(.424,-.424)*(.68+.497*peel);
+		base_rough=.794+.063*peel-.102*tread;
+		contact*=1.-.124*peel;
 	}
 	vec3 cover=shelter(p);
 	AO=ground_light(cover)*contact;
 	AO_LIGHT_AFFECT=.173;
 	ALBEDO*=mix(vec3(1.),vec3(.957,.976,.957),cover.g);
-	vec3 layout=exposure_at(p);
 	float moisture=surface_state.x*(1.-smoothstep(.007,.039,layout.r));
 	float film=smoothstep(.063,.846,moisture)*(.676+.28*noise);
 	ALBEDO*=(1.-.339*film)*mix(1.,contact,.37);
@@ -201,18 +228,18 @@ void fragment() {
 	}
 	if(moisture>.174 && snow<.367 && (layer!=0 || crown>.468)){
 		float pool=standing_water(p,moisture,layout,texture(noise_tex,p*.21).r,
-			texture(noise_tex,p*.047).r,texture(noise_tex,p*.9).r);
+			texture(noise_tex,p*.047).r,noise);
 		pool*=smoothstep(.14,.891,moisture);
 		if(layer==0)pool*=.15;
 		vec4 hit=rain_impacts(p,length(VERTEX),TIME);
-		float weight=mix(.07,.984,pool)*(1.-snow);
+		float weight=mix(.054,.974,pool)*(1.-snow);
 		vec2 pulse=hit.xy*weight;
-		ALBEDO*=(1.-min(.46,.456*hit.w*weight))*(1.-.367*pool);
+		ALBEDO*=(1.-min(.47,.47*hit.w*weight))*(1.-.31*pool);
 		EMISSION=caught_light(hit,weight);
 		tilt=tilt*(1.-.953*pool)+pulse;
-		SPECULAR+=.176*pool;
-		sky=mix(sky,.831,pool);
-		ROUGHNESS=mix(ROUGHNESS,.083+.072*noise,pool);
+		SPECULAR+=.219*pool;
+		sky=mix(sky,.863,pool);
+		ROUGHNESS=mix(ROUGHNESS,.087+.064*noise,pool);
 	}
 	float foot=static_contact(p,CAMERA_POSITION_WORLD.xz);
 	ALBEDO*=1.-.44*foot;

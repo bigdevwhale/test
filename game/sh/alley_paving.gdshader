@@ -2,6 +2,7 @@ shader_type spatial;
 
 #include "res://game/sh/seasons.gdshaderinc"
 #include "res://game/sh/rain.gdshaderinc"
+#include "slab_joints.gdshaderinc"
 
 uniform sampler2D stone : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -24,21 +25,15 @@ void fragment() {
     const float pitch=.5;
     vec2 tile=p/pitch;
     vec2 index=floor(tile);
-    // The game renders at 62 % and FSR restores it, hence the scale.
-    vec2 pixel=.72*fwidth(tile);
-    vec2 q=fract(tile);
-    vec2 joints=min(q,1.-q);
-    vec2 hair=vec2(.011);
-    vec2 aa=clamp(.8*pixel,vec2(.003),vec2(.4));
-    // Each joint keeps its mean darkness as it gets thinner than a pixel.
-    vec2 line=(1.-smoothstep(hair-aa*.5,hair+aa,joints))*(1.-smoothstep(vec2(.1),vec2(.4),aa));
-    float fade=1.-smoothstep(.11,.42,max(aa.x,aa.y));
-    float mortar=max(line.x,line.y);
-    const float hairline=.011;
-    const float pressed=0.;
+    vec2 pixel=.79*fwidth(tile);
+    float fade=1.-smoothstep(.13,.74,max(pixel.x,pixel.y));
     float name=weather_seed(index);
     float cover=texture(chips,wp.xz*.202).r;
     float grains=texture(chips,wp.xz*1.584).r;
+    float chip=(1.-smoothstep(.391,.524,grains*.61+cover*.39))*fade;
+    vec3 profile=slab_joint(tile,pixel,vec2(.0064+.0071*chip),vec2(.021+.006*chip));
+    float mortar=profile.z;
+    vec2 edge=profile.xy;
     vec3 chips_d=texture(stone,wp.xz*.712).rgb;
     float variance=clamp(dot(chips_d,vec3(.39,.42,.19))-.117,-.114,.316);
     // On the walk to the monument the rose field covers one side only.
@@ -53,17 +48,16 @@ void fragment() {
     c*=1.+vec3(.06,.008,-.065)*batch*fade;
     // Larger patches keep a trace of the difference where slabs merge.
     c*=1.+.1*(weather_seed(floor(p/vec2(4.5,2.)))-.5)*fade;
-    c*=1.-.2*mortar;
+    c*=1.-(.381+.192*chip)*mortar-.097*max(abs(edge.x),abs(edge.y));
     float wet=surface_state.x;
     float pool=smoothstep(.625,.831,cover)*wet*wet*(1.-mortar);
     float frost=surface_state.y;
     vec2 v=texture(relief,wp.xz*.841).xy*2.-1.;
     vec2 slope=v*.428;
     // The bevel on either side of the joint rounds over at walking range.
-    vec2 edge=sign(q-.5)*(1.-smoothstep(vec2(hairline),vec2(.03)+aa,joints));
-    slope.x+=dot(edge,vec2(.6843,.72918))*fade*.1;
-    slope.y+=dot(edge,vec2(.72918,-.6843))*fade*.1;
-    float rough=.82+.129*variance+.042*mortar;
+    slope.x+=dot(edge,vec2(.6843,.72918))*.206;
+    slope.y+=dot(edge,vec2(.72918,-.6843))*.206;
+    float rough=.82+.129*variance+.042*mortar+.096*batch*fade;
     float gloss=.163;
     if(wet>.015) {
         c*=1.-wet*.325-.116*pool;

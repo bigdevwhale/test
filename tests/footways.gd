@@ -1,7 +1,46 @@
 extends RefCounted
 
-static func export_static(t:Town) -> int:
-	preload("res://tests/contact_mesh.gd").write(t)
+static func export_floor(t:Town) -> void:
+	# Hand-built paths, plinths and platforms are drawn above the land
+	# texture. Save their horizontal triangles for tools/pedestrian_ground.py.
+	var materials:={}
+	for name:String in preload("res://game/residents/snow_contact_layers.gd").PAVED:
+		if t.mats.has(name):materials[t.mats[name]]=name
+	var file:=FileAccess.open("res://build/walk_floor.bin",FileAccess.WRITE)
+	var total:=0
+	for mi in t.get_children():
+		if not mi is MeshInstance3D or not mi.visible or not materials.has(mi.material_override):continue
+		var mesh:Mesh=mi.mesh
+		for surface in mesh.get_surface_count():
+			var array:=mesh.surface_get_arrays(surface)
+			if array.size()<Mesh.ARRAY_MAX:continue
+			var points:PackedVector3Array=array[Mesh.ARRAY_VERTEX]
+			var indices:PackedInt32Array=array[Mesh.ARRAY_INDEX]
+			var triangles:=PackedVector3Array()
+			for i in range(0,indices.size(),3):
+				var a:Vector3=mi.transform*points[indices[i]]
+				var b:Vector3=mi.transform*points[indices[i+1]]
+				var c:Vector3=mi.transform*points[indices[i+2]]
+				var normal:Vector3=(b-a).cross(c-a)
+				if absf(normal.y)<.00001 or absf(normal.y)<normal.length()*.9:continue
+				triangles.append(a)
+				triangles.append(b)
+				triangles.append(c)
+				total+=1
+			file.store_buffer(triangles.to_byte_array())
+	file.close()
+	print("Paved surfaces ",total," triangles")
+
+static func export_static(t:Town,flora:Flora,with_light:bool) -> int:
+	export_floor(t)
+	if with_light:preload("res://tests/contact_mesh.gd").write(t)
+	var wood:=PackedVector3Array()
+	for cell in flora.trunks.values():
+		for trunk:Vector3 in cell:wood.append(trunk)
+	var logbook:=FileAccess.open("res://build/walk_trees.bin",FileAccess.WRITE)
+	logbook.store_buffer(wood.to_byte_array())
+	logbook.close()
+	print("Actual tree positions ",wood.size())
 	# Use the actual walker's obstacles, including user-placed pavilions and
 	# parked cars. The same item appears in several adjacent hash cells.
 	var solids:={}
@@ -48,7 +87,8 @@ static func export_static(t:Town) -> int:
 			solids[poly]=xy
 	for p in t.lamp_pos:lamps.append([p.x,p.z])
 	for row in t.d.lamps:lamps.append([row[0],row[1]])
-	for spot in t.d.benches+t.d.spots:seats.append([spot.x,spot.z])
+	for spot in t.d.benches+t.d.spots:
+		if not spot.get("photo_only",false):seats.append([spot.x,spot.z])
 	var data:={"solid":solids.values(),"rails":rails.values(),"lamps":lamps,"benches":seats}
 	if t.festive:
 		# The pedestrian routes also need to work when the trees and arches

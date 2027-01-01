@@ -18,8 +18,7 @@ from scipy.ndimage import map_coordinates, gaussian_filter1d
 from scipy.spatial import cKDTree
 
 from centre import world
-import photo_sovetskaya
-from highways import SIDEWALK, GREEN
+
 
 root=Path(__file__).resolve().parents[1]
 data=root/"data"
@@ -48,8 +47,17 @@ for p in [(432,162),(456,124),(614,409)]:
 blocked.extend([Polygon([world(x,z) for x,z in [(s*a,v) for a,v in [(4.8,53),(4.8,89),(12.6,89),(12.6,53)]]]) for s in [-1,1]])
 obstacles=STRtree(blocked)
 roads=STRtree([LineString([p,q]) for row in transport["routes"] for p,q in zip(row["path"],row["path"][1:])])
-trees=np.concatenate([np.fromfile(data/(key+'trees.bin'),'<f').reshape(-1,6) for key in ('','city_','avenue_')])
-trunks=cKDTree(trees[~np.isin(trees[:,3],[7,9])][:,[0,2]])
+def wood():
+    # Use the actual trunks registered for collisions (including avenue
+    # replacements). The source map is still useful during an initial bake.
+    log=root/'build/walk_trees.bin'
+    if log.exists():
+        return np.fromfile(log,'<f').reshape(-1,3)
+    raw=np.concatenate([np.fromfile(data/(key+'trees.bin'),'<f').reshape(-1,6) for key in ('','city_','avenue_')])
+    fallback=raw[~np.isin(raw[:,3],[7,9])][:,[0,2]]
+    return np.column_stack((fallback,np.full(len(fallback),.36)))
+timber=wood()
+trunks=cKDTree(timber[:,:2])
 central=np.asarray(Image.open(data/'splat1.bin'))
 outer=np.asarray(Image.open(data/'city_splat1.bin'))
 h1=np.fromfile(data/'height.bin','<f').reshape(land['nz'],land['nx'])
@@ -68,7 +76,7 @@ def surface(xy):
     return h,paving.T
 
 def clearance(xy,extra=.0):
-    ok=trunks.query(xy,distance_upper_bound=1.5)[0]>.842+extra
+    ok=trunks.query(xy,distance_upper_bound=1.5)[0]>max(.731,.842+extra)
     p=shapely.points(xy)
     ok[obstacles.query(p,predicate='dwithin',distance=.696+extra)[0]]=False
     ok[roads.query(p,predicate='dwithin',distance=2.14+extra)[0]]=False
@@ -92,6 +100,7 @@ def runs(valid):
     return zip(np.flatnonzero(marks==1),np.flatnonzero(marks==-1))
 
 def corridor(line,width,street):
+    import photo_sovetskaya
     # Dynamic programming through parallel sample columns, with a penalty
     # for bending and a hard cut if no adjacent free point exists.
     guide=samples(line,.61)
@@ -161,6 +170,8 @@ def split_path(p,length):
         yield path,bool(np.all(clear))
 
 def guides():
+    import photo_sovetskaya
+    from highways import SIDEWALK, GREEN
     for k in ('lower promenade','upper lakeside loop','park to Ikhlas','branch crossings','garden west',
               'playing fields','swan lake to oil monument','victory avenue','gorky east','gorky west',
               'lodge','fair','wedding hall to stage','osipenko yard','spring','quay and dock','skate plaza',

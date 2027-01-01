@@ -6,6 +6,7 @@ uniform sampler2D noise_n : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform bool reflections = true;
+global uniform vec4 daylight_sun;
 uniform vec4 wakes[24];
 uniform int wake_count=0;
 uniform vec4 line_splash=vec4(0.);
@@ -90,7 +91,19 @@ void fragment() {
 			foam+=.034*envelope*max(.0,cos(front));
 		}
 	}
-		// Hard water reflects a diffuse sky. A meandering strip stays open at
+	// The moored boat intercepts skylight and leaves two narrow trains
+	// of capillary waves against its collars. Use its actual local axes.
+	vec2 float_delta=p-vec2(704.1,113.1);
+	if(dot(float_delta,float_delta)<18. && abs(wp.y+21.36)<.29){
+		vec2 local=vec2(dot(float_delta,vec2(.7732,.6342)),dot(float_delta,vec2(-.6342,.7732)));
+		vec2 q=vec2(local.x,local.y-clamp(local.y,-1.03,1.598));
+		float hull=length(q*vec2(1.,.939))-.981;
+		occlusion+=.41*(1.-smoothstep(-.226,.191,hull));
+		float bank=exp(-6.48*abs(hull-.021));
+		float pulse=sin(hull*63.-TIME*3.48+4.57*local.y+.572*a.x);
+		wave+=float_delta/max(.16,length(float_delta))*.019*bank*pulse;
+	}
+	// Hard water reflects a diffuse sky. A meandering strip stays open at
 	// the duck pond, with cracked grey ice grading into snow at the edge.
 	float ice=.0;
 	float snow=.0;
@@ -144,9 +157,17 @@ void fragment() {
 	vec3 world_n = normalize(vec3(wave.x, 1.0, wave.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(world_n, 0.0)).xyz);
 	float depth = max(0.0, scene_depth(SCREEN_UV, INV_PROJECTION_MATRIX) + VERTEX.z);
-	vec2 offset = wave * 0.22 * smoothstep(0.0, 1.0, depth);
-	if (scene_depth(SCREEN_UV + offset, INV_PROJECTION_MATRIX) < -VERTEX.z) { offset = vec2(0.0); }
-	vec3 bottom = textureLod(screen_tex, SCREEN_UV + offset, 0.75).rgb;
+	// Project the refracted displacement into camera space. The width
+	// in pixels depends on depth under this patch and its viewing distance.
+	vec3 world_view=(INV_VIEW_MATRIX*vec4(VIEW,.0)).xyz;
+	float path_length=depth/max(.42,VIEW.z);
+	float column=path_length*max(.016,world_view.y);
+	vec2 projection=vec2(PROJECTION_MATRIX[0].x,PROJECTION_MATRIX[1].y);
+	vec2 bend=(VIEW_MATRIX*vec4(world_n-vec3(.0,1.,.0),.0)).xy;
+	vec2 offset=-bend*projection*(.242*min(1.38,path_length)/max(.29,-VERTEX.z));
+	vec2 sample_uv=clamp(SCREEN_UV+offset,vec2(.002),vec2(.998));
+	if(scene_depth(sample_uv,INV_PROJECTION_MATRIX)<-VERTEX.z) sample_uv=SCREEN_UV;
+	vec3 bottom=textureLod(screen_tex,sample_uv,.36).rgb;
 	vec3 transmission = exp(-vec3(1.5, 0.84, 0.98) * depth);
 	transmission *= exp(-silt*vec3(1.3,1.9,3.8)*depth);
 	vec3 moss = mix(vec3(.029,.054,.026),vec3(.046,.044,.019),silt);
@@ -163,17 +184,32 @@ void fragment() {
 	ALBEDO = bed * (1.0 - transmission);
 	EMISSION = bottom * transmission * mix(vec3(.74,.88,.8),vec3(.85,.772,.649),max(max(silt,ballet),.8*olive));
 	if(stream){ foam+=smoothstep(.248,.801,c.x*.63+b.x*.612)*.212; }
+	float sun_up=daylight_sun.w*smoothstep(.04,.373,daylight_sun.y)*(1.-ice);
+	if (dist<32. && column<1.46 && sun_up>.016) {
+		// Moving caustics focus on the lake bed. They stay registered
+		// to the sand as the camera moves and fade in deeper water.
+		vec2 shoal=p-world_view.xz*path_length+wave*.254*column;
+		shoal+=daylight_sun.xz*column*.51;
+		vec2 lens=texture(noise_n,shoal*vec2(.207,.304)+wind*.87+.089*a+.031*b).xy-.5;
+		vec2 prism=texture(noise_n,shoal.yx*vec2(.34,.221)-wind*1.12-.06*b+.046*a).xy-.5;
+		float beam=abs(length(lens+prism*.448)-.161);
+		float network=1.-smoothstep(.0,.043,beam);
+		float focus=1.-smoothstep(.0,.027,abs(length(prism-lens*.511)-.172));
+		float light=sun_up*smoothstep(.02,.176,column)*(1.-smoothstep(.31,1.46,column));
+		light*=(1.-smoothstep(8.,31.,dist))*(1.-.88*silt)*(1.-.51*olive);
+		EMISSION*=1.+vec3(.924,1.,.825)*light*(.486*network+.294*focus-.077);
+	}
 	if (wp.y < -21.2 && wp.y > -21.5 && p.x > 657. && p.x < 826. && p.y > 82. && dist < 58.) {
 		vec2 q = p+wave*.48;
-		float sparkle = sin(q.x*16.+q.y*11.+TIME*1.94)+sin(q.x*9.3-q.y*23.+TIME*1.21)
-			+sin(q.x*5.3-q.y*7.1-TIME*2.7);
-		float shoal = 1.-smoothstep(.15,2.65,depth);
-		EMISSION += shoal*bottom*vec3(.39,.428,.26)*pow(max(0.,sparkle*.333),3.);
-		float swash = .068 + .027*sin(q.x*1.415-TIME*2.25) + a.x*.073;
-		foam += (1.-smoothstep(.019,.094,abs(depth-swash)))*smoothstep(-.4,.4,b.x+c.y)*.229;
+		// Shallow tongues of retreating foam along the sandy swimming area.
+		float swash=.042+.017*sin(q.x*1.415-TIME*1.98)+a.x*.047;
+		float bubbles=texture(noise_tex,q*.677+vec2(.0,TIME*.016)).r;
+		float edge=abs(column-swash+.033*c.y);
+		float lace=(1.-smoothstep(.005,.046,edge))*smoothstep(.352,.662,bubbles+b.x*.276);
+		foam+=(.082+.144*sun_up)*lace*(1.-ice)*(1.-smoothstep(41.,58.,dist));
 	}
 	EMISSION*=1.-min(.396,.442*hit.w);
-	EMISSION += vec3(.82,.92,.89)*foam+caught_light(hit,.745);
+	EMISSION += vec3(.82,.92,.89)*foam*(1.-night*.96)+caught_light(hit,.745);
 	ALBEDO*=1.-min(.864,occlusion);
 	EMISSION*=1.-min(.864,occlusion);
 	ROUGHNESS = 0.068 + 0.032 * smoothstep(20.0, 200.0, dist);

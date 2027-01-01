@@ -1,10 +1,9 @@
-"""Interiors, curved framed car windows, instrument clusters and travellers.
+"""Interiors, curved framed car windows, instrument clusters and steering joints.
 
 Everything shares the body axes with tools/road_cars.py. The clear panes are
 batched separately so no exterior sheet ends up behind the window glass.
 """
 from moving_mesh import *
-import citizens,portrait
 from scipy.interpolate import PchipInterpolator
 
 SHELL=colour("ffffff",.1)
@@ -31,20 +30,6 @@ SIGNAL=swatch("fff6df",6)
 HANDLE=swatch("e8b042",1)
 RECLINE=rotation(X,-.162)
 
-class Profile(citizens.Citizen):
-    def __init__(self,index):
-        Mesh.__init__(self)
-        self.i=index
-        self.female=index>=4
-        self.hi=False
-        self.winter=False
-        self.cool=False
-        self.rng=np.random.default_rng(814+index)
-        self.profile=portrait.profile(index)
-        self.mapping=None
-        self.sections=10
-        self.head()
-
 class Cabin(Mesh):
     def padded(self,p,w,d,h,c,sides=12,rot=RECLINE):
         # Rounded cross-sections and rolled edges of injection moulded seats.
@@ -60,10 +45,12 @@ class Cabin(Mesh):
             self.patch(np.stack([q[j],np.broadcast_to(center,q[j].shape)]),c,rot@Y*side)
 
     def seat(self,base,dy,shade,at_back=False):
-        x,y,z=base
-        self.padded(base+vec(0.,.144,.21),.442,.448,.132,PAD,12,np.eye(3))
-        self.padded(base+vec(0.,.474,.018),.443,.12,.622,shade)
-        self.padded(base+vec(.0,.498,.054),.286,.106,.521,PAD)
+        # A low front seat leaves room to bend the knees and sit on
+        # the cushion. Retain the height and bolster of the headrest.
+        sink=.0 if at_back else .203
+        self.padded(base+vec(0.,.144-sink,.249),.454,.474,.132,PAD,12,np.eye(3))
+        self.padded(base+vec(0.,.474-sink*.5,.018),.443,.12,.622+sink,shade)
+        self.padded(base+vec(.0,.498-sink*.5,.054),.286,.106,.521+sink,PAD)
         for s in (-1,1):
             self.ellipsoid(base+vec(.166*s,.476,.066),[.048,.272,.072],shade,9,6,RECLINE)
             self.tube([base+vec(.062*s,.713,-.013),base+vec(.062*s,.756+dy,-.023)],.0072,SILVER,6)
@@ -76,66 +63,8 @@ class Cabin(Mesh):
             for y1 in [.328,.454,.538,.627]:
                 self.tube([base+vec(k,y1,.104-(y1-.48)*.14)for k in [-.129,.0,.129]],.0022,TRIM,4)
 
-    def person(self,index,eye,top,steer=None):
-        # Lower detail version of the same original adult heads as in town.
-        model=Profile(index)
-        verts,tri=model.arrays()
-        palette=citizens.palettes()[index*16+index+1,:,:3]/255.
-        skin=palette[0]
-        rot=rotation(Y,[.0,.084,.093,-.012,.025,-.18,.038,.129][index])
-        verts[:,:3]=eye+(verts[:,:3]-vec(0.,1.6382,0.))@rot.T
-        verts[:,3:6]=verts[:,3:6]@rot.T
-        slots=np.floor(verts[:,13]*16.).astype(int)
-        verts[:,10:13]*=palette[slots]
-        verts[:,13]=np.where(slots==15,(24.5+index)/32.,(16.5+index)/32.)
-        verts[:,8:10]=[eye[0],eye[2]]
-        self.v.append(verts)
-        self.t.append(tri+self.n)
-        self.n+=len(verts)
-        dress=swatch(top,8+index)
-        hand=np.r_[skin,(8.5+index)/32.]
-        # A continuous collar, shoulder line and shirt with a real curved
-        # seatbelt resting across the clavicle. Finish at waist height.
-        levels=np.array([[-.721,.173,.127,.072],[-.518,.149,.106,.062],[-.391,.163,.114,.05],
-                         [-.316,.177,.107,.041],[-.244,.2,.08,.019],[-.207,.182,.075,.014],
-                         [-.184,.141,.069,.004],[-.169,.087,.067,.002],[-.156,.064,.06,.0]])
-        y,w,d,z=[v[:,None]for v in levels.T]
-        angle=np.linspace(0.,math.tau,20)[None,:]
-        rel=coords(w*np.sin(angle),y,z+d*np.cos(angle))
-        self.patch(eye+rel,dress,rel+Y*.336,True)
-        accessory=np.r_[dress[:3]*.71,dress[3]]
-        self.tube(eye+rel[-1],.008,accessory,6,True)
-        outer=1. if eye[0]>0. else -1.
-        q=eye+np.array([[.203*outer,-.149,-.102],[.159*outer,-.173,-.006],
-                         [.127*outer,-.194,.068],[.108*outer,-.243,.101],
-                         [.078*outer,-.324,.152],[.049*outer,-.394,.167],
-                         [-.013*outer,-.517,.181],[-.127*outer,-.699,.161],[-.211*outer,-.741,.016]])
-        self.patch(np.stack([q-.022*X,q+.022*X]),swatch("202225",8+index),Z)
-        for s in (-1,1):
-            shoulder=eye+vec(s*.153,-.239,.012)
-            elbow=eye+vec(s*.197,-.493,.19)
-            target=eye+vec(s*.149,-.657,.369) if steer is None else steer+vec(s*.166,.036,-.006)
-            wrist=target+normal(elbow-target)*.063
-            self.tube([shoulder+Y*.018,shoulder,elbow,wrist],[.046,.075,.062,.047],dress,9)
-            self.ellipsoid(shoulder,[.069,.068,.071],dress,9,7)
-            self.ellipsoid(target,[.034,.053,.039],hand,11,7)
-            if steer is not None:
-                # The knuckles wrap around the rim, thumb on the inner edge.
-                for digit in range(4):
-                    m=target+Y*(.026-digit*.0175)
-                    self.tube([m+vec(.024*s,.0,-.013),m+vec(.031*s,.0,.013),m+vec(.016*s,.0,.032),
-                               m+vec(-.008*s,.0,.027)], [.0098,.01,.0094,.0076],hand,6,caps=True)
-                self.tube([target+vec(-.019*s,.009,-.018),target+vec(-.027*s,.021,.0),
-                           target+vec(-.016*s,.042,.016)], [.012,.013,.008],hand,7)
-            self.tube([wrist,target],.031,hand,8)
-            self.ellipsoid(target+vec(-s*.031,.014,-.023),[.017,.041,.016],hand,7,5)
-            if steer is None:
-                pant=swatch("262e39",8+index)
-                self.tube([eye+vec(.121*s,-.732,.041),eye+vec(.135*s,-.73,.441),
-                           eye+vec(.118*s,-1.093,.486)],[.079,.077,.051],pant,8)
-                self.ellipsoid(eye+vec(.121*s,-1.121,.548),(.069,.057,.118),swatch("262423",8+index),9,5)
-
     def wheel(self,p):
+        pivot=len(self.v)
         a=np.linspace(0,math.tau,39)
         up=normal(Y+Z*.304)
         self.tube(p+.167*(np.sin(a)[:,None]*up+np.cos(a)[:,None]*X),.0175,MAT,8,True)
@@ -147,6 +76,8 @@ class Cabin(Mesh):
             self.tube([p+vec(s*.028,-.012,.0),p-up*.159+X*(s*.029)],.012,MAT,6)
         self.disk(p-Z*.028,-Z,.018,SILVER,12)
         self.disk(p-Z*.029,-Z,.012,MAT,12)
+        for part in self.v[pivot:]:
+            part[:,8:10]=p[1:3]
 
     def dashboard(self,p,side=.379):
         # Instruments sit in a recessed binnacle, the display is angled up.
@@ -174,10 +105,10 @@ class Cabin(Mesh):
     def car(self,car):
         ht=car.rise
         extra=[.0,.024,.052,-.015][car.i]
-        base=.457+extra
+        base=.441+.78*ht
         shade=[swatch("37373a",1),swatch("43332b",1),swatch("282d33",1),swatch("41444a",1)][car.i]
         # Floor, sill liners, dashboard and upholstered door armrests.
-        self.box((.0,.326,.0),(1.524,.093,2.81),TRIM)
+        self.box((.0,.194,.0),(1.524,.093,2.81),TRIM)
         self.padded(vec(.0,.832+ht,.818),1.517,.553,.226,PAD,14,np.eye(3))
         self.padded(vec(.0,.858+ht,.7),1.474,.314,.18,TRIM,18,rotation(X,-.078))
         for s in (-1,1):
@@ -186,7 +117,7 @@ class Cabin(Mesh):
                 self.box([.729*s,.725+ht,z],[.07,.062,.469],TRIM)
                 self.box([.7*s,.827+ht,z+.136],[.046,.022,.107],SILVER)
                 self.tube([vec(.72*s,.77+ht,z+.061),vec(.691*s,.77+ht,z-.084)],.011,SILVER,6)
-            self.seat(vec(.378*s,base,-.146),-.011+extra*.84,shade)
+            self.seat(vec(.378*s,base,-.286),-.011,shade)
             self.seat(vec(.367*s,base-.068,-1.003),-.027+extra*.68,shade,True)
         self.padded(vec(.0,.674+extra,-.063),.226,.518,.13,PAD,12,np.eye(3))
         self.padded(vec(.0,.666+extra,.217),.222,.302,.084,SILVER,12,np.eye(3))
@@ -206,8 +137,6 @@ class Cabin(Mesh):
         self.box(mirror-Z*.023,[.207,.056,.009],swatch("73818b",2))
         for s in (-1,1):
             self.padded(car.canopy(.851,1.,s*.54)-Y*.04,.332,.143,.019,PIPING,10)
-        self.person([3,5,0,4][car.i],vec(.378,1.241+extra*1.471,.049),
-                    ["415674","743731","988e76","6c8a93"][car.i],wheel)
 
 def strip(mesh,a,b,shade,normal_):
     mesh.patch(np.stack([a,b]),shade,normal_)
@@ -226,7 +155,7 @@ def wiper(b,anchor,top,q):
     b.joint=(0,0)
     b.ellipsoid(anchor,[.016,.016,.018],RUBBER,9,6)
 
-def car_glass(b):
+def car_glass(b,openings=None):
     # Side openings share their boundary curves with the pillars and seals.
     u,v=uvgrid(24,12)
     b.patch(b.canopy(v,1.,2.*u-1.),SHELL,Y)
@@ -241,6 +170,9 @@ def car_glass(b):
         sections=[(a0,division-.023),(division+.019,.95)]
         if b.rack or b.i==3:
             sections=[(a0,.209),(.232,division-.023),(division+.019,.95)]
+        if openings is not None:
+            sections=openings
+            a0=sections[0][0]
         def edge(x,t):
             back=np.maximum(.0,1.-(x-a0)/.091)
             front=np.maximum(.0,1.-(.95-x)/.195)

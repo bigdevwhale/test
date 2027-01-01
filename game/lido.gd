@@ -116,25 +116,8 @@ func tower(f: Transform3D) -> void:
 	rect(board,1.721,.19)
 
 func craft() -> void:
-	# Two-tone rigid inflatable rescue boat at the shoreline.
 	var f := Transform3D(Basis(U,-.687),Vector3(704.1,y+.062,113.1))
-	for sign_ in [-1,1]:
-		var p := f*Vector3(.791*sign_,.129,.068)
-		var a := p+f.basis.z*1.605
-		var b := p-f.basis.z*1.154
-		var c := f*Vector3(.491*sign_,.247,-1.752)
-		var d := f*Vector3(0,.329,-1.966)
-		var tint := Color("66726b")
-		pipe(PackedVector3Array([a,b,c,d]),.266,tint,"paint",18)
-		ball(a,Vector3.ONE*.266,tint,"paint",16)
-		for j in 4:
-			var q := f*Vector3(sign_*.789,.137,1.501-j*.841)
-			rod(q-f.basis.z*.029,q+f.basis.z*.029,.278,ORANGE)
-		rod(a+U*.264,b+U*.265,.017,CHALK)
-	part(f,Vector3(0,-.221,-.067),1.387,.129,3.224,Color("586260"))
-	for z in [.774,-.542]:part(f,Vector3(0,.172,z),1.291,.058,.332,WOOD,"wood")
-	part(f,Vector3(0,.071,1.689),.326,.616,.256,METAL)
-	ball(f*Vector3(0,.637,1.768),Vector3(.246,.197,.379),DARK,"enamel",14,f.basis)
+	preload("res://game/nature/rescue_craft.gd").new(t).place(f)
 	rect(f,1.959,3.445)
 
 func awning() -> void:

@@ -169,16 +169,16 @@ func fence(item: Dictionary) -> void:
 		for j in n:
 			var p := a.lerp(b,float(j)/n)
 			var q := a.lerp(b,float(j+1)/n)
-			var m := t.gy((p.x+q.x)*.5,(p.y+q.y)*.5)
-			var low := minf(t.gy(p.x,p.y).y,t.gy(q.x,q.y).y)
+			var m := frontage((p.x+q.x)*.5,(p.y+q.y)*.5)
+			var low := minf(m.y,minf(frontage(p.x,p.y).y,frontage(q.x,q.y).y))
 			var f := Transform3D(turn,Vector3(m.x,low,m.z))
 			var w := p.distance_to(q)-.08
 			var tall := top-low
-			part(f,Vector3(0,-.5,0),w+.08,.72,.2,Color("77736b"),"stone")
+			part(f,Vector3(0,-.5,0),w+.08,.75,.2,Color("77736b"),"stone")
 			part(f,Vector3(0,.24,0),w,tall-.24,.045,col,"steel_wall")
 			for y: float in [.26,tall-.06]:part(f,Vector3(0,y,0),w,.06,.07,post,"enamel")
 			for k: Vector2 in ([p,q] if j==0 else [q]):
-				var o := t.gy(k.x,k.y)
+				var o := frontage(k.x,k.y)
 				part(Transform3D(turn,o),Vector3(0,-.4,0),.09,top-o.y+.44,.09,post,"enamel")
 
 # Tower of Stepnoy 13: brick from the ground, windows in dark frames on the

@@ -24,6 +24,10 @@ def write(name, field):
 
 
 def ploughed(name):
+    return clearance(survey(name), name == 'exposure')
+
+
+def survey(name):
     core = name == 'exposure'
     # Splat rasters are sampled at cell centres just like the terrain shader.
     src = image('splat1' if core else 'city_splat1')
@@ -43,6 +47,11 @@ def ploughed(name):
             else:
                 if key=='park_surface':weight *= 1.-np.clip((x*.5+x0-291.)/28.,0,1)*np.clip((z*.5+z0+133.)/29.,0,1)
                 old[:,:,1] = np.rint(old[:,:,1]+(detail[:,:,2].astype('f')-old[:,:,1])*weight)
+    return src
+
+
+def clearance(src, core):
+    """Signed snow edge from a BGR survey at the exposure resolution."""
     hard = np.max(src[:,:,1:], axis=2)
     # A dirt footpath is compacted by walkers, with much less snow moved.
     hard = np.maximum(hard, (src[:,:,0]*.806).astype('u1'))
@@ -83,6 +92,10 @@ def footsteps():
 
 def main():
     cv2.setNumThreads(3)
+    # Roads, yards and their trees are already placed. Paint only the
+    # connections between the surveyed footways before clearing the snow.
+    import crosswalk_aprons
+    crosswalk_aprons.stamp(DATA)
     for name in ('exposure','city_exposure'):
         old = image(name)
         signed = ploughed(name)

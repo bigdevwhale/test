@@ -262,37 +262,80 @@ func walk()->void:
 			part(square,Vector3(x,-FALL-.162,z),width,h,depth+.002,GRIT,"stone")
 
 
+func spring_finishes(f:Transform3D)->void:
+	var stone:=ShaderMaterial.new()
+	stone.shader=preload("res://game/sh/spring_stone.gdshader")
+	stone.set_shader_parameter("mineral",preload("res://tex/coast_sand_01_d.jpg"))
+	stone.set_shader_parameter("stone_normal",preload("res://tex/coast_sand_01_n.jpg"))
+	stone.set_shader_parameter("honed",true)
+	stone.set_shader_parameter("bath",true)
+	var clamps:=ShaderMaterial.new()
+	clamps.shader=preload("res://game/sh/spring_metal.gdshader")
+	for finish:ShaderMaterial in [stone,clamps]:
+		finish.set_shader_parameter("site",f.affine_inverse())
+		finish.set_shader_parameter("noise_tex",t.world.tex.noise_tex)
+		finish.set_shader_parameter("aggregate",t.world.tex.aggregate)
+	t.mats.ya_cap=stone
+	t.mats.ya_metal=clamps
+
 func basin()->void:
 	# The dark polished disk sits under the bowed part of the retaining
 	# wall. A black pipe enters at the side and bends into its centre.
 	var f:=at(-12.986,20.781,-FALL)
+	spring_finishes(f)
 	var end:=pos(f,.0,.0,-3.992)
-	var rock:=Color("333c42")
+	var rock:=Color("485359")
 	var inner:=Color("343f40")
-	rod(f.origin-U*.327,f.origin+U*.086,2.053,rock,"stone",64)
-	rod(f.origin+U*.085,f.origin+U*.113,2.007,inner,"stone",64)
+	rod(f.origin-U*.327,f.origin+U*.086,2.053,rock,"ya_cap",64)
+	rod(f.origin+U*.085,f.origin+U*.113,2.007,inner,"ya_cap",64)
 	obstacle(f.origin,2.056,32)
 	for i in 48:
 		var q:=f.rotated_local(U,TAU*i/48.)
 		var c:=rock.lightened(.011+.031*sin(3.733*i))
-		part(q,Vector3(.0,.072,1.977),.262,.198,.127,c,"stone")
-		part(q,Vector3(.0,.268,1.977),.268,.038,.157,TRIM_YA,"stone")
+		part(q,Vector3(.0,.072,1.977),.262,.198,.127,c,"ya_cap")
+		part(q,Vector3(.0,.268,1.977),.258,.038,.157,Color("90948c"),"ya_cap")
+	# Slim steel edging reflects moving water between each pair of blocks.
+	ring(f.origin+U*.269,U,1.903,.009,TRIM_YA,"ya_metal",86,8)
 	var p:=f*Vector3(.0,.557,.0)
-	part(end,Vector3(.0,-.196,-.139),.575,.837,.558,rock,"stone")
-	part(end,Vector3(.0,.628,-.139),.652,.108,.592,GRIT,"stone")
+	part(end,Vector3(.0,-.196,-.139),.575,.837,.558,rock,"ya_cap")
+	part(end,Vector3(.0,.628,-.139),.652,.108,.592,GRIT,"ya_cap")
 	rect(pos(end,.0,.0,-.139),.574,.837)
 	var inlet:=end*Vector3(.0,.582,.137)
-	rod(inlet-U*.239,inlet+U*.21,.161,TRIM_YA,"steel",20)
-	rod(inlet-f.basis.z*.061,p-f.basis.z*.153,.062,Color("282d2e"),"enamel",20)
+	rod(inlet-U*.239,inlet+U*.21,.161,TRIM_YA,"ya_metal",20)
+	rod(inlet-f.basis.z*.061,p-f.basis.z*.153,.062,Color("282d2e"),"ya_metal",20)
 	var points:=PackedVector3Array()
 	for i in 12:
 		var a:=PI*.5*i/11.
 		points.append(p-f.basis.z*(.161-.161*sin(a))-U*(.161-.161*cos(a)))
-	pipe(points,.069,Color("c7cacc"),"enamel",16)
+	pipe(points,.069,Color("c7cacc"),"ya_metal",16)
 	var low:=p-U*.155
-	rod(low-U*.273,low,.057,Color("a7a9a7"),"enamel",16)
-	rod(low-U*.042,low+U*.016,.069,ZINC,"steel",16)
-	rod(low-U*.198,low-U*.144,.072,RAIL,"enamel",16)
+	rod(low-U*.273,low,.057,Color("a7a9a7"),"ya_metal",16)
+	# Leave radial clearance around the swept elbow even at the last
+	# segment of the bend. The retaining band covers both cut edges.
+	rod(low-U*.042,low+U*.018,.076,ZINC,"ya_metal",24)
+	ring(low+U*.016,U,.075,.0026,TRIM_YA,"ya_metal",24,6)
+	ring(low-U*.04,U,.074,.0026,TRIM_YA,"ya_metal",24,6)
+	rod(low-U*.198,low-U*.144,.072,Color("5b6162"),"ya_metal",24)
+	# The pipe crosses the coping on a saddle. Two flanges close
+	# around a dark gasket just before the elbow.
+	var d:=f.basis.z
+	var saddle:=p-d*1.98
+	part(f,Vector3(.0,.306,-1.98),.289,.019,.137,RAIL,"ya_metal")
+	rod(saddle-U*.234,saddle-U*.056,.035,TRIM_YA,"ya_metal",16)
+	ring(saddle,d,.068,.011,TRIM_YA,"ya_metal",24)
+	var joint:=p-d*.467
+	rod(joint-d*.082,joint+d*.082,.076,RAIL,"ya_metal",28)
+	rod(joint-d*.015,joint+d*.015,.105,Color("262423"),"ya_metal",32)
+	for s:float in [-1.,1.]:
+		rod(joint+d*(s*.022-.011),joint+d*(s*.022+.011),.111,Color("777f7e"),"ya_metal",32)
+	for i in 6:
+		var theta:=i*PI/3.
+		var nut:=joint+.092*(f.basis.x*cos(theta)+U*sin(theta))
+		rod(nut-d*.048,nut+d*.048,.0117,ZINC,"ya_metal",6)
+	for s:float in [-1.,1.]:
+		var bolt:=saddle+f.basis.x*(.103*s)-U*.233
+		rod(bolt,bolt+U*.019,.015,ZINC,"ya_metal",6)
+	ring(low-U*.142,U,.068,.005,Color("b89c64"),"ya_metal",24)
 	t.rail(Town.v2(inlet),Town.v2(p))
 	var water:=CylinderMesh.new()
 	water.top_radius=1.928
